@@ -65,11 +65,70 @@ class DecisionConfigTest {
             DecisionProtocol.Google,
             DecisionConfig.inferredProtocol("https://proxy.example/decide", DecisionConfig.GOOGLE_MODEL),
         )
+        assertEquals(
+            DecisionProtocol.Google,
+            DecisionConfig.inferredProtocol("https://proxy.example/decide", DecisionConfig.LEGACY_GOOGLE_MODEL),
+        )
+        assertFalse(DecisionConfig.isGoogleEndpoint("https://openrouter.ai/api/v1/decisions"))
+        assertTrue(DecisionConfig.isOpenRouterEndpoint("https://openrouter.ai/api/v1/decisions"))
+        assertTrue(DecisionConfig.isOpenRouterEndpoint("https://openrouter.ai/api/v1/systemone"))
+        assertFalse(DecisionConfig.isOpenRouterEndpoint(DecisionConfig.GOOGLE_ENDPOINT))
+        assertEquals("https://openrouter.ai/api/v1/decisions", DecisionConfig.OPEN_ROUTER_ENDPOINT)
+        assertEquals("google/gemini-decision-2", DecisionConfig.OPEN_ROUTER_MODEL)
+        assertEquals("gemini-decision-2", DecisionConfig.GOOGLE_MODEL)
+        assertEquals("gemini-decision-1", DecisionConfig.LEGACY_GOOGLE_MODEL)
         val decodedLegacy = Json.decodeFromString<DecisionConfig>(
             """{"enabled":true,"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0"}""",
         )
         assertEquals(DecisionProtocol.SystemOne, decodedLegacy.protocol)
+        assertEquals(emptyList<String>(), decodedLegacy.fallbacks)
+        assertTrue(decodedLegacy.ultrafastSteps)
+        assertFalse(decodedLegacy.allowFreeOnNotices)
+        assertTrue(decodedLegacy.fastFrontDesk)
         assertEquals(DecisionProtocol.Google, Json.decodeFromString<DecisionConfig>("{}").protocol)
+    }
+
+    @Test fun catalogSpecsReflectCapabilitiesAndFreeTrialLogging() {
+        val geminiOr = DecisionCatalog.specOf(DecisionCatalog.GEMINI_DECISION_2_OR)
+        assertTrue(geminiOr.supportsImages)
+        assertTrue(geminiOr.supportsLowDetail)
+        assertFalse(geminiOr.isFreeTrialLogged)
+        assertEquals(255, geminiOr.maxQuestions)
+
+        val luna = DecisionCatalog.specOf(DecisionCatalog.GPT_6_LUNA_OR)
+        assertTrue(luna.supportsImages)
+        assertFalse(luna.supportsLowDetail)
+        assertFalse(luna.isFreeTrialLogged)
+        assertEquals(200, luna.maxQuestions)
+
+        val nemotron = DecisionCatalog.specOf(DecisionCatalog.NEMOTRON_FREE_OR)
+        assertFalse(nemotron.supportsImages)
+        assertTrue(nemotron.isFreeTrialLogged)
+
+        val lingdt = DecisionCatalog.specOf(DecisionCatalog.LINGDT_FREE_OR)
+        assertFalse(lingdt.supportsImages)
+        assertTrue(lingdt.isFreeTrialLogged)
+
+        val customFree = DecisionCatalog.specOf("vendor/custom-model:free")
+        assertFalse(customFree.supportsImages)
+        assertTrue(customFree.isFreeTrialLogged)
+        assertEquals(200, customFree.maxQuestions)
+
+        val geminiDirect = DecisionCatalog.specOf(DecisionConfig.GOOGLE_MODEL)
+        assertFalse(geminiDirect.supportsImages)
+        assertFalse(geminiDirect.isFreeTrialLogged)
+        assertEquals(1000, geminiDirect.maxQuestions)
+
+        assertEquals(
+            listOf(
+                DecisionCatalog.GEMINI_DECISION_2_OR,
+                DecisionCatalog.GPT_6_LUNA_OR,
+                DecisionCatalog.NEMOTRON_FREE_OR,
+                DecisionCatalog.LINGDT_FREE_OR,
+                DecisionCatalog.JEV_OR,
+            ),
+            DecisionCatalog.OPEN_ROUTER_MODELS,
+        )
     }
 
     @Test fun aliyunTokenPlanPresetConstantsAreStable() {

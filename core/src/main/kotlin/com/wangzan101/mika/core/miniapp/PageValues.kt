@@ -6,8 +6,12 @@ import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.model.decision.DecisionCallOptions
 import com.wangzan101.mika.core.model.decision.DecisionChoice
 import com.wangzan101.mika.core.model.decision.DecisionModel
+import com.wangzan101.mika.core.model.decision.DecisionQuestion
+import com.wangzan101.mika.core.model.decision.DecisionResult
+import com.wangzan101.mika.core.model.decision.DecisionState
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -197,6 +201,35 @@ object PageValues {
         override suspend fun choose(
             state: JsonElement, instructions: String, options: Map<String, String>, applicability: String?,
         ): DecisionChoice = inner.choose(forModel(state), forModel(instructions), options.mapValues { forModel(it.value) }, applicability?.let(::forModel))
+
+        override suspend fun evaluate(
+            state: DecisionState,
+            questions: Map<String, DecisionQuestion>,
+            options: DecisionCallOptions,
+        ): DecisionResult {
+            val renderedState = when (state) {
+                is DecisionState.Json -> DecisionState.Json(forModel(state.value))
+                is DecisionState.Multimodal -> DecisionState.Multimodal(forModel(state.text), state.images)
+            }
+            val renderedQuestions = questions.mapValues { (_, q) ->
+                when (q) {
+                    is DecisionQuestion.Noul -> q.copy(
+                        instructions = forModel(q.instructions),
+                        trueCriteria = q.trueCriteria?.let(::forModel),
+                        falseCriteria = q.falseCriteria?.let(::forModel),
+                    )
+                    is DecisionQuestion.Choice -> q.copy(
+                        instructions = forModel(q.instructions),
+                        criteria = q.criteria.mapValues { forModel(it.value) },
+                    )
+                    is DecisionQuestion.Score -> q.copy(
+                        instructions = forModel(q.instructions),
+                        levels = q.levels.map(::forModel),
+                    )
+                }
+            }
+            return inner.evaluate(renderedState, renderedQuestions, options)
+        }
     }
 
     private fun forModel(json: JsonElement): JsonElement = when (json) {

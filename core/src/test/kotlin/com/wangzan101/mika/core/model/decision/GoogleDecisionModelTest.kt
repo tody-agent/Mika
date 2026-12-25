@@ -117,7 +117,7 @@ class GoogleDecisionModelTest {
 
         val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
         assertEquals(setOf("model", "input", "questions"), body.keys)
-        assertEquals("gemini-decision-1", body["model"]!!.jsonPrimitive.content)
+        assertEquals("gemini-decision-2", body["model"]!!.jsonPrimitive.content)
         assertTrue(body["input"]!!.jsonPrimitive.isString)
         assertEquals(state.toString(), body["input"]!!.jsonPrimitive.content)
 

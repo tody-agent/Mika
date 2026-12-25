@@ -1,15 +1,16 @@
 package com.wangzan101.mika.core.model.decision
 
 import com.wangzan101.mika.core.model.HttpSupport
-import com.wangzan101.mika.core.model.ModelAccessErrors
 import com.wangzan101.mika.core.model.KeyLedger
+import com.wangzan101.mika.core.model.ModelAccessErrors
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.core.model.headerOrReject
+import com.wangzan101.mika.core.model.usage.ConversationMeter
+import com.wangzan101.mika.core.model.usage.RunUsageTally
 import com.wangzan101.mika.core.model.withKeyRotationOnFailure
 import com.wangzan101.mika.core.net.NetProxy
-import com.wangzan101.mika.core.model.usage.RunUsageTally
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -32,46 +33,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-/** Typed question specification for the Google Gemini Decisions API. */
-sealed interface DecisionQuestion {
-    val instructions: String
-
-    data class Noul(override val instructions: String) : DecisionQuestion
-
-    data class Choice(
-        override val instructions: String,
-        val criteria: Map<String, String>,
-    ) : DecisionQuestion
-
-    data class Score(
-        override val instructions: String,
-        val levels: List<String>,
-    ) : DecisionQuestion
-}
-
-/** Calibrated answer returned by the Google Gemini Decisions API. */
-sealed interface DecisionAnswer {
-    val confidence: Double?
-
-    data class Noul(
-        val noul: Double,
-        override val confidence: Double? = null,
-    ) : DecisionAnswer
-
-    data class Choice(
-        val choice: String,
-        val probabilities: Map<String, Double>,
-        override val confidence: Double? = null,
-    ) : DecisionAnswer
-
-    data class Score(
-        val score: String,
-        val probabilities: Map<String, Double>,
-        override val confidence: Double? = null,
-    ) : DecisionAnswer
-}
-
-/** Gemini Developer API (`gemini-decision-1`) client supporting native batched decision evaluation. */
+/** Gemini Developer API (`gemini-decision-2` / legacy `gemini-decision-1`) client supporting batched decision evaluation. */
 class GoogleDecisionModel(
     endpoint: String = DecisionConfig.GOOGLE_ENDPOINT,
     apiKey: String,
@@ -81,11 +43,14 @@ class GoogleDecisionModel(
     private val keySupplier: (() -> String?)? = null,
     /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
     private val keyLedger: KeyLedger? = null,
+    private val timeoutMs: Long = TIMEOUT_MS.toLong(),
+    private val beforeCall: (() -> Unit)? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
         ?.takeUnless { DecisionConfig.isAiPlatformEndpoint(endpoint) || it.host.endsWith("aiplatform.googleapis.com") }
         ?: throw DecisionError.InvalidRequest()
     private val modelName = model.trim()
+    private val spec = DecisionCatalog.specOf(modelName)
     private val key = apiKey.trim().also {
         if (it.isEmpty() || it.any { ch -> ch.code !in 33..126 } ||
             modelName.isEmpty() || modelName.any { ch -> ch.isISOControl() }
@@ -93,8 +58,9 @@ class GoogleDecisionModel(
             throw DecisionError.InvalidRequest()
         }
     }
+    private val maxCallMs = timeoutMs.takeIf { it > 0 } ?: TIMEOUT_MS.toLong()
     private val client = http.newBuilder()
-        .callTimeout(http.callTimeoutMillis.takeIf { it in 1..TIMEOUT_MS }?.toLong() ?: TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+        .callTimeout(http.callTimeoutMillis.takeIf { it in 1..maxCallMs }?.toLong() ?: maxCallMs, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .followSslRedirects(false)
@@ -111,10 +77,10 @@ class GoogleDecisionModel(
             put("choice", DecisionQuestion.Choice(instructions, options))
             if (applicability != null) put("applicable", DecisionQuestion.Noul(applicability))
         }
-        val answers = execute(state, questions, minCriteria = 1)
-        val choice = answers["choice"] as? DecisionAnswer.Choice ?: throw DecisionError.InvalidResponse()
+        val result = execute(state, questions, minCriteria = 1)
+        val choice = result.answers["choice"] as? DecisionAnswer.Choice ?: throw DecisionError.InvalidResponse()
         val applicable = if (applicability != null) {
-            (answers["applicable"] as? DecisionAnswer.Noul)?.noul ?: throw DecisionError.InvalidResponse()
+            (result.answers["applicable"] as? DecisionAnswer.Noul)?.noul ?: throw DecisionError.InvalidResponse()
         } else null
         return DecisionChoice(choice.choice, choice.probabilities.getValue(choice.choice), applicable)
     }
@@ -122,23 +88,35 @@ class GoogleDecisionModel(
     suspend fun evaluate(
         input: JsonElement,
         questions: Map<String, DecisionQuestion>,
-    ): Map<String, DecisionAnswer> = execute(input, questions, minCriteria = 2)
+    ): Map<String, DecisionAnswer> = execute(input, questions, minCriteria = 2).answers
+
+    override suspend fun evaluate(
+        state: DecisionState,
+        questions: Map<String, DecisionQuestion>,
+        options: DecisionCallOptions,
+    ): DecisionResult {
+        if (state is DecisionState.Multimodal) throw DecisionError.NoEligibleModel()
+        if (options.disallowFreeTrialLogged && spec.isFreeTrialLogged) throw DecisionError.NoEligibleModel()
+        val json = (state as DecisionState.Json).value
+        return execute(json, questions, minCriteria = 1)
+    }
 
     private suspend fun execute(
         input: JsonElement,
         questions: Map<String, DecisionQuestion>,
         minCriteria: Int,
-    ): Map<String, DecisionAnswer> {
+    ): DecisionResult {
         val context = currentCoroutineContext()
+        context.ensureActive()
+        validateQuestions(questions, minCriteria)
+        beforeCall?.invoke()
         var issued = 0
         var usage: Usage? = null
         try {
-            context.ensureActive()
-            validateQuestions(questions, minCriteria)
             val payload = buildPayload(input, questions)
-            val root = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
+            val root = withKeyRotationOnFailure(::resolveKey, keyLedger) { currentKey ->
                 val request = Request.Builder().url(url)
-                    .headerOrReject("x-goog-api-key", key.orEmpty())
+                    .headerOrReject("x-goog-api-key", currentKey.orEmpty())
                     .header("Accept", "application/json")
                     .post(payload.toString().toRequestBody(JSON))
                     .build()
@@ -150,7 +128,8 @@ class GoogleDecisionModel(
                     ?: throw DecisionError.InvalidResponse()
             }
             usage = usage(root)
-            return parseAnswers(root, questions)
+            val modelUsed = string(root["model"])?.takeIf { it.isNotBlank() } ?: modelName
+            return DecisionResult(parseAnswers(root, questions), modelUsed)
         } catch (error: CancellationException) {
             throw error
         } catch (error: DecisionError) {
@@ -163,12 +142,15 @@ class GoogleDecisionModel(
             throw error
         } catch (error: ModelError.ModelNotAvailable) {
             throw error
+        } catch (error: ModelError.ProactiveBudgetExceeded) {
+            throw error
         } catch (error: ModelError.Proxy) {
             throw ModelError.Proxy(error.failure)
         } catch (_: Exception) {
             throw DecisionError.Network()
         } finally {
             context[RunUsageTally]?.add(usage, httpAttempts = issued)
+            runCatching { context[ConversationMeter]?.record(usage, issued) }
             runCatching { onUsage(usage, issued) }
         }
     }
@@ -228,6 +210,12 @@ class GoogleDecisionModel(
                             is DecisionQuestion.Noul -> {
                                 put("type", "noul")
                                 put("instructions", question.instructions)
+                                if (question.trueCriteria != null || question.falseCriteria != null) {
+                                    putJsonObject("criteria") {
+                                        question.trueCriteria?.let { put("true", it) }
+                                        question.falseCriteria?.let { put("false", it) }
+                                    }
+                                }
                             }
                             is DecisionQuestion.Choice -> {
                                 put("type", "choice")
@@ -260,14 +248,19 @@ class GoogleDecisionModel(
         val parsed = LinkedHashMap<String, DecisionAnswer>(questions.size)
         for ((id, question) in questions) {
             val answer = answers[id] as? JsonObject ?: throw DecisionError.InvalidResponse()
+            val type = string(answer["type"])
+            if (type == "refusal") {
+                parsed[id] = DecisionAnswer.Refusal
+                continue
+            }
             val confidence = optionalProbability(answer["confidence"])
             parsed[id] = when (question) {
                 is DecisionQuestion.Noul -> {
-                    if (string(answer["type"]) != "noul") throw DecisionError.InvalidResponse()
+                    if (type != "noul") throw DecisionError.InvalidResponse()
                     DecisionAnswer.Noul(probability(answer["noul"]), confidence)
                 }
                 is DecisionQuestion.Choice -> {
-                    if (string(answer["type"]) != "choice") throw DecisionError.InvalidResponse()
+                    if (type != "choice") throw DecisionError.InvalidResponse()
                     val selected = string(answer["choice"])?.takeIf { it in question.criteria }
                         ?: throw DecisionError.InvalidResponse()
                     val raw = (answer["probabilities"] as? JsonObject)
@@ -280,7 +273,7 @@ class GoogleDecisionModel(
                     )
                 }
                 is DecisionQuestion.Score -> {
-                    if (string(answer["type"]) != "score") throw DecisionError.InvalidResponse()
+                    if (type != "score") throw DecisionError.InvalidResponse()
                     val selected = string(answer["score"])?.takeIf { it in question.levels }
                         ?: throw DecisionError.InvalidResponse()
                     val raw = scoreProbabilities(answer)
