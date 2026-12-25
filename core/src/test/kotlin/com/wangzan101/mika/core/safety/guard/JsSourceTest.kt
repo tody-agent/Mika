@@ -59,6 +59,6 @@ class JsSourceTest {
         bad("x = 1\n<!-- /*\nimport('x')")
         bad("x = 1\n  --> /*\nimport('x')")
         bad("const s = 'a\\\r\n'; import('x')")
-        bad("const r = /a\\\nimport('x')")
+        bad("if (a) /a\\\nimport('x')/")
     }
 }
