@@ -279,7 +279,9 @@ class VerifiedDownload(
                             val next = current.resolve(location) ?: throw IOException("invalid redirect URL")
                             if (next.scheme != "http" && next.scheme != "https") throw IOException("unsupported redirect scheme")
                             if (current.isHttps && !next.isHttps) throw IOException("refusing HTTPS downgrade redirect")
-                            if (!startIsLocal && isPrivateTarget(next.host)) throw IOException("refusing redirect to local address")
+                            if (!startIsLocal && (current.isHttps || client.proxy == null) && isPrivateTarget(next.host)) {
+                                throw IOException("refusing redirect to local address")
+                            }
                             nextUrl = next
                         } else {
                             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")

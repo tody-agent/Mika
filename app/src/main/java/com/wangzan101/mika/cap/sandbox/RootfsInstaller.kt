@@ -266,7 +266,7 @@ class RootfsInstaller(
             MikaLog.w(TAG, "package index unreachable ($updated), keeping $safePackages for later: ${updateOut.takeLast(2000)}")
             return safePackages
         }
-        val (code, out) = apk(listOf("add", "-q", "--") + safePackages)
+        val (code, out) = apk(listOf("add", "-q") + safePackages)
         if (code == 0) return emptyList()
         if (isTransientApkFailure(out)) {
             MikaLog.w(TAG, "package download failed ($code), keeping $safePackages for later: ${out.takeLast(2000)}")
@@ -277,7 +277,7 @@ class RootfsInstaller(
             return emptyList()
         }
         return safePackages.filter { name ->
-            val (c, o) = apk(listOf("add", "-q", "--", name))
+            val (c, o) = apk(listOf("add", "-q", name))
             if (c == 0) return@filter false
             val keep = isTransientApkFailure(o)
             MikaLog.w(TAG, if (keep) "keeping $name for later ($c): ${o.takeLast(2000)}" else "dropping user package $name ($c): ${o.takeLast(2000)}")

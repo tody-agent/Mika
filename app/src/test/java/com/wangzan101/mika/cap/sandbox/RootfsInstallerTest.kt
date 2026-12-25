@@ -178,7 +178,7 @@ class RootfsInstallerTest {
         dirs.ensureBindSources(ws)
         assertFalse("moved only once", File(dirs.home, "b").exists())
         val after = ProcRunner.argv(dirs, ws, "", 5, network = false, standIns = emptyList(), command = listOf("true"), devices = emptyList())
-        val i = after.indexOf("${dirs.home.path}:/root")
+        val i = after.indexOf("${dirs.homeFor(ws).path}:/root")
         assertEquals("-b", after[i - 1])
     }
 
