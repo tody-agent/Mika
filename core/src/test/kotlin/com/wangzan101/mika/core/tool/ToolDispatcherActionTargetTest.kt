@@ -41,7 +41,7 @@ class ToolDispatcherActionTargetTest {
         val (target, before) = d.interfaces.lastActionTarget()!!
         assertEquals(Selector("button", "新建", "n:id/new", listOf(800, 900, 999, 999), 0, uniqueAtRecord = true), target)
         // 时间样式的字、目标自己、列表里的条目都不当锚点
-        assertEquals(Anchors("com.notes", listOf("备忘录", "全部笔记")), before)
+        assertEquals(Anchors("com.notes", listOf("备忘录", "全部笔记"), skeleton = listOf("新建", "备忘录", "全部笔记")), before)
     }
 
     @Test fun coordinateTapCapturesElementAtPoint() = runTest {
@@ -105,6 +105,6 @@ class ToolDispatcherActionTargetTest {
             el("@e10", "button", "完成", listOf(800, 0, 999, 60), clickable = true),
         )
         // 输入框里的字是内容不是界面,不当锚点
-        assertEquals(Anchors("com.notes", listOf("新笔记", "完成")), d.interfaces.peek()?.let(d.interfaces::anchorsAfter))
+        assertEquals(Anchors("com.notes", listOf("新笔记", "完成"), skeleton = listOf("备忘录", "新笔记", "完成")), d.interfaces.peek()?.let(d.interfaces::anchorsAfter))
     }
 }

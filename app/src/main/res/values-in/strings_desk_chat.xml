@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d sedang berjalan</string>
     <string name="desk_pill_waiting">· %1$d perlu Anda</string>
     <string name="desk_card_preparing">Bersiap</string>
+    <string name="desk_fast_dispatched">Sedang dikerjakan…</string>
 </resources>

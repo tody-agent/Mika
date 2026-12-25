@@ -386,6 +386,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             { id, first -> com.wangzan101.mika.frontdesk.titleDeskConversation(app, id, first) },
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
             kotlinx.coroutines.Dispatchers.IO,
+            fastDispatch = fast@{ id, rawText, prior, exec ->
+                val ds = com.wangzan101.mika.settings.DecisionSettings.get(app)
+                val cfg = ds.state.value
+                if (!cfg.enabled || !cfg.fastFrontDesk) return@fast null
+                val dec = ds.createModel() ?: return@fast null
+                val views = desks.desk(id).active.value
+                val taskId = com.wangzan101.mika.core.frontdesk.DeskFastDispatch(dec)
+                    .tryDispatch(rawText, prior, views, exec, via = null) ?: return@fast null
+                val ack = com.wangzan101.mika.i18n.AppLanguage.resources(app)
+                    .getString(com.wangzan101.mika.R.string.desk_fast_dispatched)
+                taskId to ack
+            },
         )
     }
 

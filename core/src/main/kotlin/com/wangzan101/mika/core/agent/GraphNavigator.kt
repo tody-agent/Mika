@@ -159,9 +159,10 @@ internal class GraphNavigator(
         val read = looked?.content
         if (read != null) {
             val id = "graph_handback"
+            val note = Feedback["replay_screen_header"]
             history += Message(
                 Role.Assistant,
-                listOf(Part.Text("$head\n${Feedback["replay_screen_header"]}"), Part.ToolCall(id, dumpTool, "{}")),
+                listOf(Part.Text(Feedback.format("replay.handback", "head" to head, "note" to note)), Part.ToolCall(id, dumpTool, "{}")),
                 Author.Mika,
             )
             history += Message(Role.Tool, listOf(Part.ToolResult(id, read.toString(), isError = false, looked.observations.map { it.tag })), Author.Mika)
@@ -169,7 +170,8 @@ internal class GraphNavigator(
                 history += Message(Role.User, listOf(Part.Text(Feedback["action_frame_note"]), tools.modelImage(png, shotId)), Author.Mika)
             }
         } else {
-            history += ctx.notice("graph_nav", "$head\n${Feedback["replay_no_screen"]}")
+            val note = Feedback["replay_no_screen"]
+            history += ctx.notice("graph_nav", Feedback.format("replay.handback", "head" to head, "note" to note))
         }
         // Keep recovery off on clean completion so UltrafastStepper can take over immediately on the target page.
         if (out !is ReplayOutcome.Completed) track.markRecovery()

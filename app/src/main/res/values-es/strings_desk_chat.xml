@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d en curso</string>
     <string name="desk_pill_waiting">· %1$d te necesitan</string>
     <string name="desk_card_preparing">Preparando</string>
+    <string name="desk_fast_dispatched">En ello…</string>
 </resources>

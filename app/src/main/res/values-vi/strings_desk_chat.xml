@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d việc đang làm</string>
     <string name="desk_pill_waiting">· %1$d việc cần bạn</string>
     <string name="desk_card_preparing">Đang chuẩn bị</string>
+    <string name="desk_fast_dispatched">Đang thực hiện…</string>
 </resources>

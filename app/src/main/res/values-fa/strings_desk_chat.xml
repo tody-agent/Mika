@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d در حال انجام</string>
     <string name="desk_pill_waiting">· %1$d منتظر شما</string>
     <string name="desk_card_preparing">در حال آماده‌سازی</string>
+    <string name="desk_fast_dispatched">در حال انجام…</string>
 </resources>

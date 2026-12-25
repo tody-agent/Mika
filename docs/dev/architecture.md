@@ -787,7 +787,7 @@ REST 和长连接都经 `NetProxy`。
   每组入口工具(调用它就把整组带出来)带一句短说明,取 `prompts/entries/<工具名>.md`(任务那边收着这组时看到的入口说明)的第一句;其余只列名字。
   整段从 `allTools()` 现生成,工具增删、改名自动跟上,不另手抄;只是知识,前台仍然只谈话和派活,不能自己调。
   每次生成逐字节一样,提示词缓存不受影响。
-- **模型与人格**:前台模型按「通话方式」里选的自定 / 轻 / 主模型及备援链构建(`app/frontdesk/DeskModel.kt`);人格和后台任务同一套(`DeskPersonas`)。
+- **模型与人格**:前台模型按「通话方式」里选的自定 / 轻 / 主模型及备援链构建(`app/frontdesk/DeskModel.kt`);人格和后台任务同一套(`DeskPersonas`)。开启决策模型后,纯文本直发指令在无未完成任务且无附加引用时可先经 `DeskFastDispatch`(`core/frontdesk/DeskFastDispatch.kt`)一次判定后直接派单;`DeskBrain` 的漏开工检查也优先走 `DecisionModel`,不确定或出错时回退到原聊天模型。
 
 ## 19. AI 电话与语音通话
 
@@ -795,18 +795,18 @@ REST 和长连接都经 `NetProxy`。
 
 ## 20. 屏图
 
-屏图(`core/screen/map/`)是每个 App 一张页面结构图:节点是结构页(按骨架锚点认,`ScreenNode`、`ScreenId`),边是点击导航(`ScreenGraph`)。
+屏图(`core/screen/map/`)是每个 App 一张页面结构图:节点是结构页(按骨架锚点与选中标签 `selectedAnchors` 认,`ScreenNode`、`ScreenId`),边是点击导航(`ScreenGraph` v2,导航边附带 `Selector` 供零模型回放点击)。
 
-- **怎么长**:任务收尾时,`RunLearning` 把本次运行记录里各动作前后的骨架锚点重放成屏和边的片段(`ScreenMapBuilder`,同一批记录重放结果逐字节相同),再按屏编号并进已存的图(`ScreenMapGrower`)。只学对话界面发起的运行;失败只计数,不影响任务结局。
-- **存在哪**:`app/knowledge/FileScreenMapStore.kt`,每个 App 一份 `screens.json`,和 App 知识放在一起;读写失败等于没有图。
-- **怎么用**:进入一个 App、给模型补 App 知识(APP.md)时,有图的 App 再接一段页面结构(`AgentLoop.injectKnowledge`,每个 App 每次运行只试一次;`ScreenMapRender` 渲染成紧凑文字)。经验回放时(`RouteReplay`、`core/learn/replay/Replayer.kt`)用 `ScreenRecognizer` 认屏(纯函数、不调模型,不确定就不认):走偏时告诉模型落在了哪一屏,并附上图。
+- **怎么长**:任务收尾时,`RunLearning` 把本次运行记录里各动作前后的骨架锚点与选中标签重放成屏和边的片段(`ScreenMapBuilder`,仅对导航动作存选择器,不存输入文本;同一批记录重放结果逐字节相同),再按屏编号并进已存的图(`ScreenMapGrower`)。只学对话界面发起的运行;失败只计数,不影响任务结局。
+- **存在哪**:`app/knowledge/FileScreenMapStore.kt`,每个 App 一份 `screens.json`(旧版结构读取时自动忽略重建),和 App 知识放在一起;读写失败等于没有图。
+- **怎么用**:进入一个 App、给模型补 App 知识(APP.md)时,有图的 App 再接一段页面结构(`AgentLoop.injectKnowledge`,每个 App 每次运行只试一次;`ScreenMapRender` 渲染成紧凑文字)。经验回放时(`RouteReplay`、`core/learn/replay/Replayer.kt`)用 `ScreenRecognizer` 认屏(纯函数、不调模型,不确定就不认):走偏时告诉模型落在了哪一屏,并附上图。开启决策模型且当前运行允许回放时,`GraphNavigator`(`core/agent/GraphNavigator.kt`)在每个前台 App 最多一次地用决策选定可达目标屏,再经 `Replayer.runTransitions` 走 BFS 路径;非环境跑偏时原子递增对应边的 `offTrack`,完成后直接交回给 `UltrafastStepper` 或主循环继续。
 
 ## 21. 通知主动学习
 
 设置 ›「读取通知」打开后,Mika 读用户勾选的 App 的通知(`app/proactive/NoticeListenerService.kt`,运行时 `ProactiveRuntime`),判定、提醒、归纳的逻辑在 `core/proactive/`。
 
 - **筛选**(`NoticeFilter`):先看包名(白名单、不是 Mika 自己、没被应用访问禁用),不在白名单里的连内容都不读;再看通知特征和有没有内容,去重后进内存里的收件箱(`NoticeInbox`)。锁屏期间的在解锁后补收(`CatchUp`)。
-- **判定**(`NoticeTriage`,批次与冷却在 `TriagePlanner`):按 App 分批请一次模型,判成忽略、记下或值得提醒;通知文字一律当不可信数据包好,工具列表为空、不重试。值得提醒的只在胶囊上给条数,用户点开时才写成对话里 Mika 的一条消息(`NoticeTalk`,不调模型)。
+- **判定**(`NoticeTriage`,批次与冷却在 `TriagePlanner`):按 App 分批请一次模型,判成忽略、记下或值得提醒;通知文字一律当不可信数据包好,工具列表为空、不重试。开启决策模型时优先在一次请求里整批判定(默认屏蔽可能记录日志的 `:free` 端点,需手动放行),拒绝、过半不确定或失败时整批回退到聊天模型。值得提醒的只在胶囊上给条数,用户点开时才写成对话里 Mika 的一条消息(`NoticeTalk`,不调模型)。
 - **归纳**(`NoticeLearn`):待归纳的通知先攒在 `LearnBuffer`,按 App 一批归纳成话题(`TopicPool`)和联系人(`ContactPool`);分段归纳和当日、周、月归纳在 `DigestPool`。都不存通知原文。
 - **选哪些 App**:每个 App 一个勾,勾上的读通知也归纳(`NoticeAllowStore`)。用户没改过名单时,打开主动能力先选上默认短信 App,之后收到消息类通知(`CATEGORY_MESSAGE` 或会话样式)的 App 自动勾上(`AppAutoPick`),用户一改就停。
 - **任务里用**:主动能力开着时,任务里能用 `notices_read` 查收到过的通知和各级归纳(通知原文加密存在本机最多两天)。不再自动把当日归纳带进任务开局(以前的「自动把今天的消息带进任务」已去掉),要用时由模型自己查。
