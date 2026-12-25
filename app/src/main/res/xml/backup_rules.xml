@@ -50,6 +50,14 @@
     <exclude domain="sharedpref" path="mika_voice_model_accounts.xml" />
     <!-- 剪贴板临时备份(加密、只服务本机) -->
     <exclude domain="sharedpref" path="task_recovery.xml" />
+    <!-- Local USB/MCP/helper/plugin state -->
+    <exclude domain="file" path="settings/mcp-usb.json" />
+    <exclude domain="file" path="settings/mcp-cache-verified/" />
+    <exclude domain="file" path="token-clients.json" />
+    <exclude domain="file" path="plugins/" />
+    <exclude domain="file" path="logs/" />
+    <exclude domain="sharedpref" path="builtin_helper.xml" />
+    <exclude domain="sharedpref" path="builtin_shell.xml" />
     <!-- 网页登录状态(Cookie)和网页缓存:登录凭据、体积大 -->
     <exclude domain="root" path="app_webview/" />
     <exclude domain="file" path="runs/" />

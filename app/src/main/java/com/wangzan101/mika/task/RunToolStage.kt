@@ -95,10 +95,12 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
         envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
-    val pluginTools = (service.application as MikaApp).plugins.toolSpecs()
+    val allowPlugins = allowed.plugins && !conditionCheck && !guest
+    val pluginTools = if (allowPlugins) (service.application as MikaApp).plugins.toolSpecs() else emptyList()
     val promptHook = com.wangzan101.mika.plugin.PluginPromptHook(
         (service.application as MikaApp).plugins, pluginRunner, { model.name },
         { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
+    val promptTransform: suspend (String) -> String = if (allowPlugins) ({ promptHook.transform(it) }) else ({ it })
     // 小应用(设计稿 §10.1):不是条件检查就装上;存好、写进去之后对话里画卡片(run::addMiniApp)。
     // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
     val miniApps = runCatching {
@@ -136,7 +138,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
                 // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
                 confirmations = runApproval.gate(), approvals = runApproval, autonomous = runApproval.startedAutonomous,
-                promptTransform = { promptHook.transform(it) },
+                promptTransform = promptTransform,
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
                 flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel)
@@ -155,14 +157,14 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     } else null
     val folders = if (allowsFolderGrants(sandbox.status(), runSpec)) sandbox.folderFiles as? GrantedFolderFiles else null
     // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
-    val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
+    val mediaImports = deviceImports ?: if (allowed.media && !runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId })
     } else null
     val tools = toolDispatcher(accessedPhone, model.capabilities.vision, catalog, recordFrames = true,
         vision = visionService,
-        phoneData = (service.application as MikaApp).phoneData.takeIf { !conditionCheck },
-        mediaImporter = mediaImports?.takeIf { !conditionCheck }?.let { imports ->
+        phoneData = (service.application as MikaApp).phoneData.takeIf { allowed.phoneData && !conditionCheck },
+        mediaImporter = mediaImports?.takeIf { allowed.media && !conditionCheck }?.let { imports ->
             val phoneData = (service.application as MikaApp).phoneData
             com.wangzan101.mika.core.cap.phonedata.MediaImporter { id, workspace ->
                 val (uri, name) = phoneData.mediaSource(id)
@@ -172,7 +174,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             }
         },
         phoneCalls = (service.application as MikaApp).callPort.takeIf {
-            !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
+            allowed.phoneCalls && !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
         },
         // settings_list、settings_set 一直给;能改的只有 SelfConfigImpl 列出的几项可逆偏好
         selfConfig = com.wangzan101.mika.settings.SelfConfigImpl(FeatureFlags.get(service)),
@@ -199,20 +201,20 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         deviceFiles = deviceImports?.takeIf { allowsDeviceFiles(runSpec) }?.let { imports ->
             AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), imports, folders)
         },
-        audio = audioPort,
-        image = imagePort,
+        audio = audioPort.takeIf { allowed.media },
+        image = imagePort.takeIf { allowed.media },
         // 存相册由用户在对话里说，不另外确认；张数内部固定
         imageSaveEnabled = true,
         imageAskBeforeSave = false,
         imageMaxPerTask = com.wangzan101.mika.settings.ImageSettingsState.MAX_PER_TASK,
-        video = videoPort,
-        videoGeneration = videoGenerationPort,
+        video = videoPort.takeIf { allowed.media },
+        videoGeneration = videoGenerationPort.takeIf { allowed.media },
         // 时长、比例、清晰度由模型每次按用户的话传;这里只是没说时的兜底
         videoMaxPerTask = com.wangzan101.mika.settings.VideoSettingsState.MAX_PER_TASK,
         videoDurationSec = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_DURATION_SEC,
         videoAspect = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_ASPECT,
         videoResolution = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_RESOLUTION,
-        transcribeProvider = ::transcribePort,
+        transcribeProvider = { transcribePort.takeIf { allowed.media } },
         // 存音频和存图片一样:用户在对话里叫存就存,不另外确认
         audioSaveEnabled = true,
         audioAskBeforeSave = false,
@@ -251,7 +253,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         // 不开浏览器读网页:一直给(直接取);网页搜索选了 Ollama 时先经 Ollama 取
         webFetch = searchSettings.fetch(),
         // 已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才登记 root 工具(子任务、条件检查不给)
-        root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() }
+        root = phoneServices.shellManager.root.takeIf { allowed.root && !conditionCheck && it.commandsAllowed() }
             ?.let { r -> RootCommands(RootShell::su, r::commandsAllowed) { a -> if (a == null) r.suGone() else r.commandsDenied(a) } },
         // 看/操作 Mika 自己:有自身端口(手机 UI 主任务)就都给
         self = selfPort,
@@ -260,7 +262,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         pluginArgsDir = java.io.File(service.cacheDir, "plugin-args"),
         miniapps = miniApps,
         // 设置里登录了 ChatGPT Skydive、这台手机开得了 WebRTC 才给(条件检查、子任务不给)
-        skydive = skydivePort(conditionCheck || provenance.origin == RunOrigin.Child))
+        skydive = skydivePort(!allowed.skydive || conditionCheck || provenance.origin == RunOrigin.Child))
     dispatcher = tools
     tools.manualControl = manualControl
     manualTargetNow = target@{

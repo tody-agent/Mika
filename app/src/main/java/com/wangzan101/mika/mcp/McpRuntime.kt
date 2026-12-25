@@ -129,7 +129,9 @@ class McpRuntime(
     else relaySettings.config.value.gateway?.let { g -> runCatching { RelayGateway.parse(g).toString().removeSuffix("/") }.getOrNull() }
 
     fun setRemoteMode(mode: String) {
+        val changed = remoteMode != mode
         tailscaleSettings.setMode(mode)
+        if (changed) oauth.revokeAll()
         apply()
     }
 
@@ -171,10 +173,16 @@ class McpRuntime(
 
     suspend fun unpairRelay() {
         setRelayEnabled(false)
-        relaySettings.pairing()?.let { RelayGateway(RelayGateway.parse(it.gateway), RelayGateway.http()).unpair(it.deviceToken) }
-        relaySettings.clear()
-        // 授权是对这个网关给的,换网关不带过去
-        oauth.revokeAll()
+        try {
+            relaySettings.pairing()?.let {
+                runCatching { RelayGateway(RelayGateway.parse(it.gateway), RelayGateway.http()).unpair(it.deviceToken) }
+                    .onFailure { e -> MikaLog.w(TAG, "remote unpair request failed; clearing local pairing", e) }
+            }
+        } finally {
+            relaySettings.clear()
+            // 授权是对这个网关给的,换网关不带过去
+            oauth.revokeAll()
+        }
     }
 
     fun listen(): McpModes.Listen = McpModes.listen(settings.enabled.value, usb.enabled.value)
@@ -247,7 +255,8 @@ class McpRuntime(
         val network = want == McpModes.Listen.PrivateNetworks
         val h = RemoteHost(tasks, { if (settings.enabled.value) settings.token() else null }, settings.port, allowAllInterfaces = network,
             serverVersion = BuildConfig.VERSION_NAME, onError = { MikaLog.w(TAG, "computer access server error", it) },
-            loopbackToken = usb::token, device = device.access, protocol = McpEndpoint, endpoints = endpoints, grants = tokenClients::grantFor)
+            loopbackToken = usb::token, device = device.access, protocol = McpEndpoint, endpoints = endpoints,
+            grants = { t -> if (settings.enabled.value) tokenClients.grantFor(t) else null })
         return try {
             h.start()
             host = h
@@ -276,10 +285,14 @@ class McpRuntime(
         if (_state.value is McpServerState.Listening) _state.value = McpServerState.Off
     }
 
-    /** 给电脑跑的「经 USB 连接」脚本:不带秘密,App 启动时写一次(外部存储不可用就跳过)。 */
+    /** 给电脑跑的「经 USB 连接」脚本:不带秘密,App 启动时写一次(外部存储不可用就跳过;Android 10 外部存储未隔离,不写脚本)。 */
     fun writeUsbScript() {
         val dir = context.getExternalFilesDir(null) ?: return
         val f = File(dir, McpUsb.SCRIPT)
+        if (android.os.Build.VERSION.SDK_INT in 1 until android.os.Build.VERSION_CODES.R) {
+            runCatching { f.delete() }
+            return
+        }
         val text = McpUsb.script(
             scriptPath = shortPath(f.absolutePath),
             helperScript = File(dir, HelperHandoff.USB_SCRIPT).absolutePath,

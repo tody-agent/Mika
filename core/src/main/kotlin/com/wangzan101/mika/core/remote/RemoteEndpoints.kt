@@ -55,22 +55,36 @@ class RemoteEndpoints(
     fun handle(req: HttpRequest, deviceAccess: Boolean = true): HttpResponse {
         // Relay adapters do not carry the phone's bearer token. They still get one isolated task namespace,
         // never the internal unscoped view.
-        val owner = req.accessOwner ?: "relay"
+        val oauthClient = req.accessClient
+        val isOAuth = oauthClient != null
+        val owner = oauthClient?.let { "oauth:${it.id}" } ?: req.accessOwner ?: "relay"
         val scopedTasks = tasks.scope(owner).let { scoped ->
             log?.let { RemoteTaskLog.origin(req).let { (via, from) -> LoggedRemoteTasks(scoped, it, via, from) } } ?: scoped
         }
         val service = RemoteTaskService(scopedTasks, records = records?.scope(owner))
-        // 亮屏/通话/小应用:MCP 工具和 HTTP 接口用同一份
-        val phone = PhoneTools(device.takeIf { deviceAccess }, calls.takeIf { deviceAccess }, miniapps(), miniappInstall)
+        // 亮屏/通话/小应用:MCP 工具和 HTTP 接口用同一份;OAuth 客户端受授权页范围约束,不暴露机主手机控制/小应用导入
+        val allowPhone = deviceAccess && !isOAuth
+        val phone = PhoneTools(device.takeIf { allowPhone }, calls.takeIf { allowPhone },
+            if (isOAuth) null else miniapps(), if (isOAuth) null else miniappInstall)
         if (protocol != null && req.path == protocol.path) return protocol.handle(req, service, phone, desk, serverVersion) { seen(req, it) }
         if (req.path == RemoteTaskApi.ROOT || req.path.startsWith("${RemoteTaskApi.ROOT}/")) {
             seen(req, req.header("x-mika-client")?.takeWhole(64))
+            if (isOAuth && (CompanionApi.owns(req.path) || oauthForbiddenApi(req.path))) {
+                return RemoteTaskApi.error(403, "insufficient_scope", "OAuth tokens cannot access phone conversations, history, or device controls")
+            }
             if (companionApi != null && CompanionApi.owns(req.path)) return companionApi.handle(req)
-            val api = RemoteTaskApi(service, serverVersion, device.takeIf { deviceAccess }, history, companion = companion != null, phone = phone)
+            val api = RemoteTaskApi(service, serverVersion, device.takeIf { allowPhone }, if (isOAuth) null else history,
+                companion = !isOAuth && companion != null, phone = phone)
             return api.handle(req)
         }
         return RemoteTaskApi.error(404, "not_found", "No such endpoint")
     }
+
+    private fun oauthForbiddenApi(path: String): Boolean =
+        path == "${RemoteTaskApi.ROOT}/history" || path.startsWith("${RemoteTaskApi.ROOT}/history/") ||
+            path == "${RemoteTaskApi.ROOT}/device" || path.startsWith("${RemoteTaskApi.ROOT}/device/") ||
+            path == "${RemoteTaskApi.ROOT}/calls" || path.startsWith("${RemoteTaskApi.ROOT}/calls/") ||
+            path == "${RemoteTaskApi.ROOT}/miniapps" || path.startsWith("${RemoteTaskApi.ROOT}/miniapps/")
 
     /** 近期连接按 [HttpRequest.connection] 记:优先认独立令牌,否则按来源和 User-Agent 区分。 */
     private fun seen(req: HttpRequest, name: String?) {

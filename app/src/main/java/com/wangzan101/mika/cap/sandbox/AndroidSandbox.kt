@@ -211,7 +211,12 @@ class AndroidSandbox internal constructor(
             // 命令结束(含超时、被杀、取消)就关掉桥:旧的名字和令牌不再能用
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
             try {
-                launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else "", extra = envOf(workspace)), timeoutSec * 1000L + FALLBACK_GRACE_MS)
+                launch(
+                    cmd,
+                    ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else "", extra = envOf(workspace)),
+                    timeoutSec * 1000L + FALLBACK_GRACE_MS,
+                    onStarted = { p -> session?.bindProcess(p) },
+                )
             } finally {
                 session?.close()
             }
@@ -387,11 +392,23 @@ class AndroidSandbox internal constructor(
      * [file] 已由 ShareRules 按工作区检查过;导出时经关口打开一次(根目录是它所在的那个工作区),额度按句柄上的大小算,
      * 复制也从这个句柄读。意外的错误只记在 Mika 这边,交出去的只有错误码和一句话,不带 Mika 的私有路径。
      */
-    override suspend fun share(file: File, name: String, download: Boolean): String {
+    override suspend fun share(file: File, name: String, download: Boolean): String =
+        shareInternal(file, name, download, expectedWorkspace = null)
+
+    override suspend fun share(workspace: String, file: File, name: String, download: Boolean): String =
+        shareInternal(file, name, download, expectedWorkspace = workspace)
+
+    private suspend fun shareInternal(file: File, name: String, download: Boolean, expectedWorkspace: String?): String {
         val keep = keeper.takeIf { !download }
         val export = keep ?: exporter ?: throw SandboxError("share_unavailable", "Saving files to Downloads is not available in this version.")
         val (within, rel) = withContext(Dispatchers.IO) { workspaceOf(file) }
             ?: throw SandboxError("path_outside_workspace", "Only files inside /workspace can be shared.", recoverable = true)
+        if (expectedWorkspace != null) {
+            val expectedDir = withContext(Dispatchers.IO) { dir(expectedWorkspace).canonicalFile }
+            if (within.canonicalFile != expectedDir) {
+                throw SandboxError("path_outside_workspace", "Only files inside the current /workspace can be shared.", recoverable = true)
+            }
+        }
         val opened = withContext(Dispatchers.IO) { files.openRead(within, rel) }
         return opened.use { g ->
             val reserved = g.size
@@ -482,10 +499,18 @@ class AndroidSandbox internal constructor(
     private fun syncClientScript() {
         val expected = bundledClient ?: return
         val rel = "usr/local/bin/mika"
+        val target = File(dirs.rootfs, rel)
         val matches = runCatching {
             dirs.gate.openRead(dirs.rootfs, rel).use { it.size == expected.size.toLong() && it.read(0, expected.size).contentEquals(expected) }
         }.getOrDefault(false)
-        if (!matches || !File(dirs.rootfs, rel).canExecute()) dirs.gate.replace(dirs.rootfs, rel, expected, mode = 493 /* 0755 */)
+        if (!matches || !target.canExecute()) {
+            target.parentFile?.setWritable(true, true)
+            target.setWritable(true, true)
+            dirs.gate.replace(dirs.rootfs, rel, expected, mode = 365 /* 0555 */)
+            runCatching { target.setWritable(false, false) }
+        } else if (target.canWrite()) {
+            runCatching { target.setWritable(false, false) }
+        }
     }
 
     override suspend fun verifyScript(skillPath: String, file: String): Boolean {
@@ -503,7 +528,7 @@ class AndroidSandbox internal constructor(
         onShare = { path, name ->
             val (f, n) = withContext(Dispatchers.IO) { ShareRules.check(this@AndroidSandbox, workspace, path, name) }
             // `mika share` 照旧存到「下载/Mika」(脚本和技能按这个写的)
-            share(f, n, download = true)
+            share(workspace, f, n, download = true)
         },
         info = {
             buildJsonObject { put("version", version); put("network", network); put("workspace", SandboxPaths.WORKSPACE) }
@@ -567,6 +592,7 @@ class AndroidSandbox internal constructor(
         internal suspend fun launch(
             cmd: List<String>, env: Map<String, String>, limitMs: Long,
             start: (ProcessBuilder) -> Process = ProcessBuilder::start,
+            onStarted: (Process) -> Unit = {},
         ): ProcOutcome {
             val begin = System.nanoTime()
             // 启动本身不可取消。withContext 把结果交回原协程时若已取消会丢掉结果,
@@ -581,6 +607,7 @@ class AndroidSandbox internal constructor(
                 throw e
             }
             val p = started!!
+            onStarted(p)
             // 读输出用普通线程:阻塞的 read 取消不了,放在协程里会让取消一直等下去
             val collector = OutputCollector(ProcRunner.OUTPUT_LIMIT)
             val reader = thread(isDaemon = true, name = "mika-sandbox-output") { runCatching { p.inputStream.use(collector::drain) } }

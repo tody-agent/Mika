@@ -137,7 +137,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     /** 有人要用助手却没有:看门狗起一个(配对过才行),脚本也备好给电脑用。 */
     fun need() {
         engine.need()
-        usbScript.refresh()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) usbScript.refresh()
     }
 
     /** 刷新 Shizuku 状态;若有变化立即通知引擎。 */
@@ -232,35 +232,50 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
 
         /**
-         * Shizuku 的 root 模式下 UserService 是 uid 0,建不了虚拟屏(见 [HelperHandoff.mustDropRoot])。
-         * 请它起一个内置助手:那个助手和 adbd 是 root 时一样先降成 shell 再起,经 provider 交接(口令、APK、签名照旧核对)。
-         * 交接到了就放掉 Shizuku 的这一个;没起成、没交接到就照旧用 root 的这一个。
+         * Shizuku 的 root 模式下 UserService 是 uid 0,只在 [HelperHub.rootBootstrap] 里用于引导降权。
+         * 请它起一个 UID 2000 内置助手并经 provider 交接;交接成功或失败/超时都立即卸载 root 服务(fail closed)。
          */
         private suspend fun dropRootShizukuHelper() {
-            val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
-            val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
-            if (!HelperHandoff.mustDropRoot(uid)) return
+            val found = withTimeoutOrNull(HANDOFF_WAIT_MS) {
+                kotlinx.coroutines.flow.merge(
+                    hub.shell.let { flow -> kotlinx.coroutines.flow.flow { flow.collect { if (it != null) emit(it to false) } } },
+                    hub.rootBootstrap.let { flow -> kotlinx.coroutines.flow.flow { flow.collect { if (it != null) emit(it to true) } } },
+                ).first()
+            } ?: return
+            if (!found.second) return
+            val bound = found.first
+            val uid = runCatching { bound.identity()[0] }.getOrNull()
+            if (uid == null || !HelperHandoff.mustDropRoot(uid)) {
+                hub.detachShizuku(bound)
+                shizuku.stopHelper()
+                return
+            }
             // 起一次内置助手(它自己再降成 shell);交接没等到就再起一次——第一次可能只是没来得及把 Binder 交上来。
             repeat(HANDOFF_ATTEMPTS) { attempt ->
                 val started = runCatching {
                     bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
                 }.getOrDefault(false)
                 if (!started) {
-                    MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
+                    MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; stopping root service")
                     launchStage("shizuku_root_shell_start_failed")
+                    hub.detachShizuku(bound)
+                    stopHelper()
                     return
                 }
-                if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } != null) {
+                if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } != null) {
                     Log.i(TAG, "shizuku runs as root: switched to a shell helper")
                     launchStage("shizuku_root_shell_switched")
+                    hub.detachShizuku(bound)
                     shizuku.stopHelper()
                     return
                 }
                 MikaLog.w(TAG, "shell helper from shizuku root did not hand off (attempt ${attempt + 1})")
             }
-            // 两次都没交接到:诊断能看出是起不来还是交接超时,通话音讯页也能据此提示改用无线调试
+            // 两次都没交接到:fail closed,卸载 root Shizuku 服务,不保留 UID 0 通道
             launchStage("shizuku_root_shell_handoff_timeout")
-            MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
+            MikaLog.w(TAG, "shell helper from shizuku root did not hand off; stopping root service")
+            hub.detachShizuku(bound)
+            stopHelper()
         }
 
         /**
@@ -305,13 +320,13 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
 
         override suspend fun launchHelperViaLocalPort() {
-            val tls = AndroidAdb.tls(AndroidAdb.identity(app))
-            launchOver { AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS) }
+            val tls = AndroidAdb.tls(AndroidAdb.legacyIdentity(app))
+            launchOver { AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS, allowLegacy = true) }
         }
 
         override suspend fun authorizeLocalPort(): Boolean = runCatching {
-            val tls = AndroidAdb.tls(AndroidAdb.pairingIdentity(app))
-            AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS, offerKey = true).close()
+            val tls = AndroidAdb.tls(AndroidAdb.legacyPairingIdentity(app))
+            AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS, offerKey = true, allowLegacy = true).close()
             Log.i(PAIRING_TAG, "local adb port accepted our key")
             true
         }.getOrElse {
@@ -333,7 +348,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val cm = app.getSystemService(ConnectivityManager::class.java)
             @Suppress("DEPRECATION")
             cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
-        }.getOrDefault(true)
+        }.getOrDefault(false)
 
         override suspend fun findPairingPorts(timeoutMs: Long): List<Int> =
             finder.findPorts(AdbServiceTypes.PAIRING, timeoutMs)

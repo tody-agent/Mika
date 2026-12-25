@@ -14,7 +14,7 @@ object JsSource {
     private data class State(val pos: Int, val slash: Slash, val stack: List<Char>)
 
     /** 之后的 `/` 一定是正则开头的关键字。 */
-    private val BEFORE_EXPRESSION = setOf("return", "typeof", "instanceof", "in", "new", "delete", "void", "throw", "case", "do", "else")
+    private val BEFORE_EXPRESSION = setOf("return", "typeof", "instanceof", "in", "new", "delete", "void", "throw", "case", "do", "else", "debugger", "extends")
     /** 可能是关键字也可能是变量名的词:之后的 `/` 两种读法都走。 */
     private val EITHER = setOf("of", "yield", "await", "let", "async", "get", "set", "static")
 
@@ -24,6 +24,7 @@ object JsSource {
         work += State(0, Slash.Regex, emptyList())
         while (work.isNotEmpty()) {
             val s = work.removeLast()
+            if (seen.size >= 4096) return true
             if (!seen.add(s)) continue
             if (Lexer(code, s) { work += it }.run()) return true
         }
@@ -41,9 +42,22 @@ object JsSource {
             while (i < n) {
                 val c = code[i]
                 when {
+                    i == 0 && c == '#' && peek(1) == '!' -> { while (i < n && !lineEnd(code[i])) i++ }
                     c.isWhitespace() -> i++
                     c == '/' && peek(1) == '/' -> { while (i < n && !lineEnd(code[i])) i++ }
                     c == '/' && peek(1) == '*' -> { val e = code.indexOf("*/", i + 2); i = if (e < 0) n else e + 2 }
+                    c == '<' && peek(1) == '!' && peek(2) == '-' && peek(3) == '-' -> {
+                        var e = i + 4
+                        while (e < n && !lineEnd(code[e])) e++
+                        fork(State(e, Slash.Regex, stack.toList()))
+                        i++; slash = Slash.Regex
+                    }
+                    c == '-' && peek(1) == '-' && peek(2) == '>' && atLineStart() -> {
+                        var e = i + 3
+                        while (e < n && !lineEnd(code[e])) e++
+                        fork(State(e, Slash.Regex, stack.toList()))
+                        i++; slash = Slash.Regex
+                    }
                     c == '/' -> when (slash) {
                         Slash.Divide -> { i++; slash = Slash.Regex }
                         Slash.Regex -> { if (!regex()) return false }
@@ -81,6 +95,11 @@ object JsSource {
         }
 
         private fun peek(k: Int): Char? = code.getOrNull(i + k)
+        private fun atLineStart(): Boolean {
+            var j = i - 1
+            while (j >= 0 && (code[j] == ' ' || code[j] == '\t' || code[j] == '\u000B' || code[j] == '\u000C' || code[j] == '\u00A0' || code[j] == '\uFEFF')) j--
+            return j < 0 || lineEnd(code[j])
+        }
         private fun lineEnd(c: Char) = c == '\n' || c == '\r' || c == ' ' || c == ' '
         private fun identStart(c: Char) = c == '$' || c == '_' || c == '\\' || c.isLetter()
         private fun identPart(c: Char) = identStart(c) || c.isDigit() || c == '‌' || c == '‍'
@@ -100,15 +119,18 @@ object JsSource {
             return out.toString()
         }
 
-        /** 字符串字面量;到行尾还没合上(且不是续行)为 false。 */
+        /** 字符串字面量;到行尾还没合上(且不是续行)为 false。ES2019+ 允许未转义的 U+2028/U+2029。 */
         private fun string(q: Char): Boolean {
             i++
             while (i < n) {
                 val c = code[i]
                 when {
-                    c == '\\' -> i += 2
+                    c == '\\' -> {
+                        if (i + 1 >= n) return false
+                        i += if (code[i + 1] == '\r' && peek(2) == '\n') 3 else 2
+                    }
                     c == q -> { i++; return true }
-                    lineEnd(c) -> return false
+                    c == '\n' || c == '\r' -> return false
                     else -> i++
                 }
             }
@@ -120,7 +142,10 @@ object JsSource {
             while (i < n) {
                 val c = code[i]
                 when {
-                    c == '\\' -> i += 2
+                    c == '\\' -> {
+                        if (i + 1 >= n) return false
+                        i += if (code[i + 1] == '\r' && peek(2) == '\n') 3 else 2
+                    }
                     c == '`' -> { i++; slash = Slash.Divide; return true }
                     c == '$' && peek(1) == '{' -> { stack += '`'; i += 2; slash = Slash.Regex; return true }
                     else -> i++
@@ -137,7 +162,10 @@ object JsSource {
                 val c = code[i]
                 when {
                     lineEnd(c) -> return false
-                    c == '\\' -> i += 2
+                    c == '\\' -> {
+                        if (i + 1 >= n || lineEnd(code[i + 1])) return false
+                        i += 2
+                    }
                     c == '[' -> { inClass = true; i++ }
                     c == ']' -> { inClass = false; i++ }
                     c == '/' && !inClass -> {

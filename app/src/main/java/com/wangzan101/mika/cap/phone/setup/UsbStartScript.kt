@@ -47,6 +47,10 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
     @Synchronized
     private fun write(connected: Boolean) {
         val f = file() ?: return
+        if (android.os.Build.VERSION.SDK_INT in 1 until android.os.Build.VERSION_CODES.R) {
+            runCatching { f.delete() }
+            return
+        }
         val text = runCatching {
             HelperHandoff.usbFile(
                 connected, app.applicationInfo.sourceDir, app.packageName, Process.myUid(), { ownCertPin(app) }, hub::usbNonce, f.absolutePath,

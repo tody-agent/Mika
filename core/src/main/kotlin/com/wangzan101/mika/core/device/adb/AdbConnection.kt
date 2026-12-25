@@ -210,6 +210,7 @@ class AdbConnection private constructor(
             timeoutMs: Int = 10_000,
             offerKey: Boolean = false,
             authWaitMs: Int = 60_000,
+            allowLegacy: Boolean = false,
         ): AdbConnection {
             val target = AdbHosts.ownSocketAddress(host, port) ?: throw AdbConnectionException(
                 AdbConnectionException.Reason.NOT_LOCAL,
@@ -225,7 +226,7 @@ class AdbConnection private constructor(
                 throw AdbConnectionException(AdbConnectionException.Reason.CONNECT_FAILED, "cannot connect to $host:$port", e)
             }
             try {
-                return handshake(plain, target, tls, timeoutMs, offerKey, authWaitMs)
+                return handshake(plain, target, tls, timeoutMs, offerKey, authWaitMs, allowLegacy)
             } catch (e: Throwable) {
                 runCatching { plain.close() }
                 throw e
@@ -233,7 +234,7 @@ class AdbConnection private constructor(
         }
 
         private fun handshake(
-            plain: Socket, target: InetSocketAddress, tls: AdbTls, timeoutMs: Int, offerKey: Boolean, authWaitMs: Int,
+            plain: Socket, target: InetSocketAddress, tls: AdbTls, timeoutMs: Int, offerKey: Boolean, authWaitMs: Int, allowLegacy: Boolean,
         ): AdbConnection {
             val out = plain.getOutputStream()
             out.write(AdbMessage(AdbMessage.CNXN, AdbMessage.VERSION, AdbMessage.MAX_PAYLOAD, HOST_BANNER).encode())
@@ -241,7 +242,10 @@ class AdbConnection private constructor(
             val first = AdbMessage.read(DataInputStream(plain.getInputStream()))
                 ?: throw AdbConnectionException(AdbConnectionException.Reason.PROTOCOL, "device closed the connection")
             return when (first.command) {
-                AdbMessage.CNXN -> finish(plain, DataInputStream(plain.getInputStream()), out, first, timeoutMs)
+                AdbMessage.CNXN -> {
+                    if (!allowLegacy) throw AdbConnectionException(AdbConnectionException.Reason.PROTOCOL, "plaintext CNXN refused when TLS is required")
+                    finish(plain, DataInputStream(plain.getInputStream()), out, first, timeoutMs)
+                }
                 AdbMessage.STLS -> {
                     out.write(AdbMessage(AdbMessage.STLS, AdbMessage.STLS_VERSION, 0).encode())
                     out.flush()
@@ -264,7 +268,10 @@ class AdbConnection private constructor(
                     if (cnxn.command != AdbMessage.CNXN) throw AdbConnectionException(AdbConnectionException.Reason.PROTOCOL, "expected CNXN, got $cnxn")
                     finish(ssl, input, ssl.outputStream, cnxn, timeoutMs)
                 }
-                AdbMessage.AUTH -> legacyAuth(plain, out, first, tls.identity, timeoutMs, offerKey, authWaitMs)
+                AdbMessage.AUTH -> {
+                    if (!allowLegacy) throw AdbConnectionException(AdbConnectionException.Reason.PROTOCOL, "legacy AUTH refused when TLS is required")
+                    legacyAuth(plain, out, first, tls.identity, timeoutMs, offerKey, authWaitMs)
+                }
                 else -> throw AdbConnectionException(AdbConnectionException.Reason.PROTOCOL, "unexpected $first")
             }
         }

@@ -165,8 +165,17 @@ class TaskService : Service() {
         // 通知按钮带着任务编号,只作用于那个任务(它已结束就不起作用);应用内的按钮作用于显示中的任务
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
-            ACTION_START -> begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
-                messageId = intent.getStringExtra(EXTRA_MESSAGE_ID), brief = intent.getStringExtra(EXTRA_BRIEF))
+            ACTION_START -> begin(
+                intent.getStringExtra(EXTRA_GOAL).orEmpty(),
+                intent.getStringExtra(EXTRA_CONVERSATION),
+                provenance = if (intent.getStringExtra(EXTRA_FROM_MCP) == "true") {
+                    RunProvenance(RunOrigin.Mcp, Attendance.Reachable)
+                } else {
+                    RunProvenance()
+                },
+                messageId = intent.getStringExtra(EXTRA_MESSAGE_ID),
+                brief = intent.getStringExtra(EXTRA_BRIEF),
+            )
             ACTION_ENQUEUE_FOLLOWUP -> {
                 val thread = intent.getStringExtra(EXTRA_CONVERSATION)
                 val text = intent.getStringExtra(EXTRA_GOAL).orEmpty()
@@ -178,8 +187,10 @@ class TaskService : Service() {
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
             // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队的也到此为止:派发时撑着的那把都可以放开
             ACTION_START_TRIGGER -> try {
+                val peer = triggerChannelPeer(intent)
+                val groupChat = intent.getBooleanExtra(EXTRA_TRIGGER_GROUP_CHAT, false) || peer?.group != null
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
-                    provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
+                    provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended, groupChat = groupChat),
                     triggerKey = intent.getStringExtra(EXTRA_TRIGGER_KEY),
                     triggerActionGoal = intent.getStringExtra(EXTRA_TRIGGER_ACTION),
                     triggerThreadId = intent.getStringExtra(EXTRA_TRIGGER_THREAD),
@@ -187,7 +198,7 @@ class TaskService : Service() {
                     preauthorizedCallNumber = intent.getStringExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER),
                     miniappScope = intent.getStringExtra(EXTRA_MINIAPP),
                     miniappFeed = intent.getStringExtra(EXTRA_MINIAPP_FEED),
-                    channelPeer = triggerChannelPeer(intent))
+                    channelPeer = peer)
             } finally { TriggerHandoffWake.release() }
             ACTION_START_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id ->
                 if ((application as com.wangzan101.mika.MikaApp).remoteTasks.claimStart(id)) {
@@ -396,6 +407,8 @@ class TaskService : Service() {
         internal const val EXTRA_PEER_GROUP = "peer_group"
         internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
         internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
+        internal const val EXTRA_TRIGGER_GROUP_CHAT = "trigger_group_chat"
+        internal const val EXTRA_FROM_MCP = "from_mcp"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
         /** 通知按钮所属任务的编号([TaskRun.key])。 */
@@ -450,8 +463,8 @@ class TaskService : Service() {
          * 进来的字去掉小应用页面值的标记(粘贴、分享、语音、前台转来的字碰巧带着这两个看不见的字符,不能被当成页面填进来的值);
          * 只有小应用页面派的活([startFromPage])带着标记进来。
          */
-        fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) =
-            send(context, startExtras(goal, conversationId, messageId, brief))
+        fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null, fromMcp: Boolean = false) =
+            send(context, startExtras(goal, conversationId, messageId, brief, fromMcp = fromMcp))
 
         /** 小应用页面派的活(ask_mika):目标里页面填进来的值带着 [PageValues.mark] 的标记,原样交给任务,交给模型时包成数据。 */
         fun startFromPage(context: Context, goal: String, conversationId: String) =
@@ -466,9 +479,14 @@ class TaskService : Service() {
 
         /** [start] 发出的请求带的几项;没有的不带。 */
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?,
-            fromPage: Boolean = false): List<Pair<String, String>> =
-            listOfNotNull(EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)), conversationId?.let { EXTRA_CONVERSATION to it },
-                messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to PageValues.plain(it) })
+            fromPage: Boolean = false, fromMcp: Boolean = false): List<Pair<String, String>> =
+            listOfNotNull(
+                EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)),
+                conversationId?.let { EXTRA_CONVERSATION to it },
+                messageId?.let { EXTRA_MESSAGE_ID to it },
+                brief?.let { EXTRA_BRIEF to PageValues.plain(it) },
+                if (fromMcp) EXTRA_FROM_MCP to "true" else null,
+            )
 
         /**
          * 用户明确选了「排队」:先在调用方把原话写进持久账本,再让服务认领。
@@ -526,6 +544,7 @@ class TaskService : Service() {
                         }
                         if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
                         if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
+                        if (channelPeer?.group != null) putExtra(EXTRA_TRIGGER_GROUP_CHAT, true)
                         // 条件检查那一轮不带渠道:只读检查,不该往渠道发;动作那一轮才发回建计划的渠道
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)

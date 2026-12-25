@@ -47,15 +47,15 @@ import com.wangzan101.mika.shell.IMikaShell
 class ShellService(
     /** 只接受这个 uid(Mika)的调用。 */
     internal val allowedUid: Int,
-    /** 静音记录放的目录;shell 身份能写的位置。 */
-    stateDir: File = File("/data/local/tmp"),
+    /** 静音记录放的目录;shell 身份能写的位置。null 时不读写磁盘(例如 root 引导模式)。 */
+    stateDir: File? = File("/data/local/tmp"),
 ) : IMikaShell.Stub() {
     internal val context: Context = ShellContext.create()
     internal val displays = HashMap<Int, VirtualDisplay>()
     internal var orientationWatch: DisplayOrientationWatch? = null
     internal val requestedOrientations = ConcurrentHashMap<Int, Int>()
     /** 被静音的包 → 静音前的 PLAY_AUDIO 模式("default" 表示原先未设置),落在 [stateDir] 里,进程被杀后下次启动接着恢复。 */
-    internal val muted = AudioMuteLedger(File(stateDir, "mika_audio_mute_$allowedUid"))
+    internal val muted = AudioMuteLedger(stateDir?.let { File(it, "mika_audio_mute_$allowedUid") })
     /** PLAY_AUDIO 拦不住、改给播放器套静音曲线的键([AppAudioKey])→ 套过的播放器编号;恢复 PLAY_AUDIO 时一并撤掉。 */
     internal val silencedPlayers = HashMap<String, MutableSet<Int>>()
     internal val callAudio = ShellCallAudio(context)
@@ -689,6 +689,11 @@ class ShellService(
         val socket = LocalSocket()
         return try {
             socket.connect(LocalSocketAddress(name, LocalSocketAddress.Namespace.ABSTRACT))
+            val creds = runCatching { socket.peerCredentials }.getOrNull()
+            if (creds == null || creds.uid != allowedUid || creds.pid != pid) {
+                MikaLog.w(TAG, "devtools socket peer mismatch for $name: uid=${creds?.uid} pid=${creds?.pid}")
+                return null
+            }
             ParcelFileDescriptor.dup(socket.fileDescriptor)
         } catch (e: Exception) {
             MikaLog.w(TAG, "devtools socket $name: ${e.message}")

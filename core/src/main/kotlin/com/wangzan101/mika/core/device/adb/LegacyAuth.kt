@@ -12,7 +12,10 @@ object LegacyAuth {
         0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14,
     )
 
+    const val TOKEN_BYTES = 20
+
     fun sign(identity: AdbIdentity, token: ByteArray): ByteArray {
+        require(token.size == TOKEN_BYTES) { "invalid adb auth token size: ${token.size}" }
         val size = (identity.publicKey.modulus.bitLength() + 7) / 8
         val payload = SHA1_PREFIX + token
         require(payload.size + 11 <= size) { "token too long: ${token.size}" }

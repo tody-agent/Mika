@@ -28,6 +28,7 @@ internal fun adbPairingName(applicationId: String, model: String): String {
 object AndroidAdb {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val WRAP_ALIAS = "mika_adb_key_wrap"
+    private const val LEGACY_WRAP_ALIAS = "mika_adb_tcpip_key_wrap"
     private const val TAG = "MikaAdbKey"
 
     // 设备端导出时不带 context;TLS 1.3 里空 context 与不带 context 的结果相同(RFC 8446 §7.5)
@@ -38,12 +39,20 @@ object AndroidAdb {
     }
 
     @Volatile private var source: AdbIdentitySource? = null
+    @Volatile private var legacySource: AdbIdentitySource? = null
 
     /** 本进程唯一的一份身份来源:配对和连接都从这里拿,拿到的是同一把钥匙。 */
     fun identities(context: Context): AdbIdentitySource = source ?: synchronized(this) {
-        source ?: AdbIdentitySource(keyStore(context), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
+        source ?: AdbIdentitySource(keyStore(context, "adb/adbkey.bin", WRAP_ALIAS), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
             MikaLog.w(TAG, msg, e)
         }.also { source = it }
+    }
+
+    /** 专用于本机 adb tcpip (5555) 老式认证的独立身份来源,不与无线调试 TLS 密钥混用。 */
+    fun legacyIdentities(context: Context): AdbIdentitySource = legacySource ?: synchronized(this) {
+        legacySource ?: AdbIdentitySource(keyStore(context, "adb/adbkey_tcpip.bin", LEGACY_WRAP_ALIAS), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
+            MikaLog.w(TAG, msg, e)
+        }.also { legacySource = it }
     }
 
     /** 连接用的身份;存着的钥匙读不出时抛 [com.wangzan101.mika.core.device.adb.AdbKeyUnreadableException]。 */
@@ -52,28 +61,37 @@ object AndroidAdb {
     /** 配对用的身份:存着的钥匙读不出时换一把新的(见 [AdbIdentitySource.forPairing])。 */
     fun pairingIdentity(context: Context): AdbIdentity = identities(context).forPairing()
 
+    /** 老式 tcpip 端口连接用身份。 */
+    fun legacyIdentity(context: Context): AdbIdentity = legacyIdentities(context).forConnect()
+
+    /** 老式 tcpip 端口授权用身份。 */
+    fun legacyPairingIdentity(context: Context): AdbIdentity = legacyIdentities(context).forPairing()
+
     fun tls(identity: AdbIdentity) = AdbTls(identity, exporter)
 
     /** 删除钥匙和本进程里的缓存(「解除配对」用);设备那边的授权记录要由用户在系统设置里撤销。 */
-    fun forget(context: Context) = identities(context).forget()
+    fun forget(context: Context) {
+        identities(context).forget()
+        legacyIdentities(context).forget()
+    }
 
     /** 钥匙文件 + 包装它的 Keystore 密钥:清掉时两样一起删。 */
-    private fun keyStore(context: Context): AdbKeyStore {
-        val file = WrappedKeyFile(File(context.applicationContext.noBackupFilesDir, "adb/adbkey.bin")) { wrappingKey() }
+    private fun keyStore(context: Context, relPath: String, wrapAlias: String): AdbKeyStore {
+        val file = WrappedKeyFile(File(context.applicationContext.noBackupFilesDir, relPath)) { wrappingKey(wrapAlias) }
         return object : AdbKeyStore by file {
             override fun clear() {
                 file.clear()
-                runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(WRAP_ALIAS) }
+                runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(wrapAlias) }
             }
         }
     }
 
-    private fun wrappingKey(): SecretKey {
+    private fun wrappingKey(wrapAlias: String): SecretKey {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (ks.getKey(WRAP_ALIAS, null) as? SecretKey)?.let { return it }
+        (ks.getKey(wrapAlias, null) as? SecretKey)?.let { return it }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         gen.init(
-            KeyGenParameterSpec.Builder(WRAP_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(wrapAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)

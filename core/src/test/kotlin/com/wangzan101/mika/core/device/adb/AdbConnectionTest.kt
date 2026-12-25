@@ -244,7 +244,7 @@ class AdbConnectionTest {
     @Test
     fun legacyAuthPortIsUnauthorized() {
         FakeAdbd(emptyList(), FakeAdbd.Mode.LEGACY_AUTH).use { d ->
-            val e = assertThrows(AdbConnectionException::class.java) { AdbConnection.open("127.0.0.1", d.port, tls) }
+            val e = assertThrows(AdbConnectionException::class.java) { AdbConnection.open("127.0.0.1", d.port, tls, allowLegacy = true) }
             assertEquals(AdbConnectionException.Reason.UNAUTHORIZED, e.reason)
         }
     }
@@ -252,14 +252,14 @@ class AdbConnectionTest {
     @Test
     fun legacyAuthSignsWithAnAuthorizedKey() {
         FakeAdbd(listOf(TestTls.client), FakeAdbd.Mode.LEGACY_AUTH).use { d ->
-            AdbConnection.open("127.0.0.1", d.port, tls).use { c -> assertEquals("p\n", c.exec("echo p").readText()) }
+            AdbConnection.open("127.0.0.1", d.port, tls, allowLegacy = true).use { c -> assertEquals("p\n", c.exec("echo p").readText()) }
         }
     }
 
     @Test
     fun legacyAuthOffersKeyAndConnectsOnceAllowed() {
         FakeAdbd(emptyList(), FakeAdbd.Mode.LEGACY_AUTH, allowOfferedKey = true).use { d ->
-            AdbConnection.open("127.0.0.1", d.port, tls, offerKey = true).use { c -> assertTrue(c.banner.startsWith("device::")) }
+            AdbConnection.open("127.0.0.1", d.port, tls, offerKey = true, allowLegacy = true).use { c -> assertTrue(c.banner.startsWith("device::")) }
             assertTrue(d.received.any { it.command == AdbMessage.AUTH && it.arg0 == AdbMessage.AUTH_RSAPUBLICKEY })
         }
     }
@@ -267,8 +267,22 @@ class AdbConnectionTest {
     @Test
     fun deviceWithoutAuthSkipsTls() {
         FakeAdbd(emptyList(), FakeAdbd.Mode.PLAIN).use { d ->
-            AdbConnection.open("127.0.0.1", d.port, tls).use { c -> assertEquals("p\n", c.exec("echo p").readText()) }
+            AdbConnection.open("127.0.0.1", d.port, tls, allowLegacy = true).use { c -> assertEquals("p\n", c.exec("echo p").readText()) }
         }
+    }
+
+    @Test
+    fun tlsModeRefusesLegacyAuthAndPlaintextCnxn() {
+        FakeAdbd(listOf(TestTls.client), FakeAdbd.Mode.LEGACY_AUTH).use { d ->
+            val e = assertThrows(AdbConnectionException::class.java) { AdbConnection.open("127.0.0.1", d.port, tls) }
+            assertEquals(AdbConnectionException.Reason.PROTOCOL, e.reason)
+        }
+        FakeAdbd(emptyList(), FakeAdbd.Mode.PLAIN).use { d ->
+            val e = assertThrows(AdbConnectionException::class.java) { AdbConnection.open("127.0.0.1", d.port, tls) }
+            assertEquals(AdbConnectionException.Reason.PROTOCOL, e.reason)
+        }
+        assertThrows(IllegalArgumentException::class.java) { LegacyAuth.sign(TestTls.client, ByteArray(19)) }
+        assertThrows(IllegalArgumentException::class.java) { LegacyAuth.sign(TestTls.client, ByteArray(21)) }
     }
 
     @Test

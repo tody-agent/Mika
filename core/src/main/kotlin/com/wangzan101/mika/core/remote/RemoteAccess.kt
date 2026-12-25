@@ -85,8 +85,12 @@ class RemoteAccess(
         if (now - f.since > windowMs) { f.count = 0; f.since = now }
         f.count++
         if (f.count >= maxFailures) { f.lockedUntil = now + lockMs; f.count = 0; f.since = now }
-        // 地址多了只留最近的,不让表无限长
-        if (failures.size > 256) failures.entries.minByOrNull { it.value.since }?.let { failures.remove(it.key) }
+        // 地址多了只留最近的,不让表无限长;优先清掉未在冷却期的条目,避免攻击者挤掉正在锁定的记录
+        if (failures.size > 256) {
+            val victim = failures.entries.filter { it.value.lockedUntil <= now }.minByOrNull { it.value.since }
+                ?: failures.entries.minByOrNull { it.value.lockedUntil }
+            victim?.let { failures.remove(it.key) }
+        }
     }
 
     companion object {

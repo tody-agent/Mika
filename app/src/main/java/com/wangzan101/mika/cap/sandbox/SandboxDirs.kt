@@ -37,6 +37,9 @@ class SandboxDirs internal constructor(
     val mcpCache: File get() = File(root, "mcp-cache")
     /** 用户家目录(沙箱里的 /root):放在根文件系统之外,换运行环境时不动;重置时随 `files/sandbox/` 一起删。 */
     val home: File get() = File(root, "home")
+    /** Per-workspace isolated /root directories so one workspace cannot read another's dotfiles or caches. */
+    val homes: File get() = File(root, "homes")
+    fun homeFor(workspace: File): File = File(homes, workspace.name)
 
     /** 一个工作区对应一个目录:项目为 `p-<ID>`,对话为 `c-<ID>` 或 `h-<哈希>`(与 `p-` 永不撞名)。 */
     fun workspace(key: WorkspaceKey): File = File(work, dirName(key))
@@ -61,8 +64,13 @@ class SandboxDirs internal constructor(
      * 它建出的工作区会留下来,在设置的「已用空间」里列成「已删除的对话」,可以清掉。
      */
     suspend fun deleteWorkDir(dirName: String) {
-        if (withContext(Dispatchers.IO) { !Files.exists(File(work, dirName).toPath(), LinkOption.NOFOLLOW_LINKS) }) return
-        exclusiveWrite { gate.deleteTree(work, dirName) }
+        val hasWork = withContext(Dispatchers.IO) { Files.exists(File(work, dirName).toPath(), LinkOption.NOFOLLOW_LINKS) }
+        val hasHome = withContext(Dispatchers.IO) { Files.exists(File(homes, dirName).toPath(), LinkOption.NOFOLLOW_LINKS) }
+        if (!hasWork && !hasHome) return
+        exclusiveWrite {
+            if (Files.exists(File(work, dirName).toPath(), LinkOption.NOFOLLOW_LINKS)) gate.deleteTree(work, dirName)
+            if (Files.exists(File(homes, dirName).toPath(), LinkOption.NOFOLLOW_LINKS)) gate.deleteTree(homes, dirName)
+        }
     }
 
     /**
@@ -70,7 +78,7 @@ class SandboxDirs internal constructor(
      * 而标准错误并进了命令输出,模型会看到。技能目录还没同步时就是空目录。
      */
     fun ensureBindSources(workspace: File) {
-        for (d in listOf(workspace, skills, tmp, mcpCache)) d.mkdirs()
+        for (d in listOf(workspace, homeFor(workspace), skills, tmp, mcpCache)) d.mkdirs()
         ensureHome()
     }
 

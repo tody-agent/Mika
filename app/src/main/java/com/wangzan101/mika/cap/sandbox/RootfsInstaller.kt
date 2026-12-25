@@ -255,29 +255,37 @@ class RootfsInstaller(
      * 不让一个坏包拖住其他包、也不无限重试。
      */
     private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): List<String> {
+        val safePackages = packages.filter { name ->
+            APK_PKG_NAME.matches(name).also { ok ->
+                if (!ok) MikaLog.w(TAG, "dropping invalid package name: $name")
+            }
+        }
+        if (safePackages.isEmpty()) return emptyList()
         val (updated, updateOut) = apk(listOf("update", "-q"))
         if (updated != 0) {
-            MikaLog.w(TAG, "package index unreachable ($updated), keeping $packages for later: ${updateOut.takeLast(2000)}")
-            return packages
+            MikaLog.w(TAG, "package index unreachable ($updated), keeping $safePackages for later: ${updateOut.takeLast(2000)}")
+            return safePackages
         }
-        val (code, out) = apk(listOf("add", "-q") + packages)
+        val (code, out) = apk(listOf("add", "-q", "--") + safePackages)
         if (code == 0) return emptyList()
         if (isTransientApkFailure(out)) {
-            MikaLog.w(TAG, "package download failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
-            return packages
+            MikaLog.w(TAG, "package download failed ($code), keeping $safePackages for later: ${out.takeLast(2000)}")
+            return safePackages
         }
-        if (packages.size == 1) {
-            MikaLog.w(TAG, "dropping user package $packages ($code): ${out.takeLast(2000)}")
+        if (safePackages.size == 1) {
+            MikaLog.w(TAG, "dropping user package $safePackages ($code): ${out.takeLast(2000)}")
             return emptyList()
         }
-        return packages.filter { name ->
-            val (c, o) = apk(listOf("add", "-q", name))
+        return safePackages.filter { name ->
+            val (c, o) = apk(listOf("add", "-q", "--", name))
             if (c == 0) return@filter false
             val keep = isTransientApkFailure(o)
             MikaLog.w(TAG, if (keep) "keeping $name for later ($c): ${o.takeLast(2000)}" else "dropping user package $name ($c): ${o.takeLast(2000)}")
             keep
         }
     }
+
+    private val APK_PKG_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
 
     private fun writePending(packages: List<String>) {
         AtomicFiles.write(pendingPackages, packages.joinToString("\n", postfix = "\n"), durable = true)

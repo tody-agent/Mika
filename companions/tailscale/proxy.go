@@ -36,10 +36,23 @@ func newProxy(upstream, secret string) http.Handler {
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			// The caller giving up (its own timeout) also lands here; the reason tells it apart from Mika not answering.
-			log.Printf("%s %s failed: %v", r.Method, r.URL.Path, err)
+			log.Printf("%s %s failed: %v", sanitizeLog(r.Method, 16), sanitizeLog(r.URL.Path, 200), err)
 			http.Error(w, "Mika is not answering", http.StatusBadGateway)
 		},
 	}
+}
+
+func sanitizeLog(s string, max int) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '?'
+		}
+		return r
+	}, s)
+	if len(s) > max {
+		return s[:max] + "..."
+	}
+	return s
 }
 
 // logRequests writes one line per request to stderr (Mika keeps it in tailscale.log): method, path, status, time.
@@ -49,7 +62,7 @@ func logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
-		log.Printf("%s %s -> %d in %s", r.Method, r.URL.Path, sw.status, time.Since(start).Round(time.Millisecond))
+		log.Printf("%s %s -> %d in %s", sanitizeLog(r.Method, 16), sanitizeLog(r.URL.Path, 200), sw.status, time.Since(start).Round(time.Millisecond))
 	})
 }
 

@@ -3,6 +3,9 @@ package com.wangzan101.mika.cap.phone.shell
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.core.workspace.runCatchingLogged
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
 
 /**
  * 被 Mika 静音的 App → 静音前的 PLAY_AUDIO 模式,同时落在文件里:内置助手进程在静音中被杀、
@@ -13,7 +16,9 @@ class AudioMuteLedger(private val file: File?) {
     private val modes = LinkedHashMap<String, String>()
 
     init {
-        val text = runCatching { file?.takeIf { it.isFile }?.readText() }.getOrNull().orEmpty()
+        val text = runCatching {
+            file?.takeIf { Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS) }?.readText()
+        }.getOrNull().orEmpty()
         modes.putAll(parse(text))
     }
 
@@ -39,10 +44,24 @@ class AudioMuteLedger(private val file: File?) {
     private fun save() {
         val f = file ?: return
         runCatchingLogged("audio mute ledger write") {
+            val targetPath = f.toPath()
             if (modes.isEmpty()) {
-                f.delete()
+                Files.deleteIfExists(targetPath)
             } else {
-                if (!AtomicFiles.write(f, format(modes), durable = false, move = AtomicFiles.Move.Rename)) error("rename failed")
+                val parent = f.parentFile?.toPath() ?: error("missing parent directory")
+                if (Files.isSymbolicLink(parent)) error("refusing symlink parent")
+                val tmp = Files.createTempFile(parent, f.name + ".", ".tmp")
+                try {
+                    Files.write(tmp, format(modes).toByteArray(Charsets.UTF_8))
+                    if (Files.isSymbolicLink(targetPath)) Files.delete(targetPath)
+                    try {
+                        Files.move(tmp, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    } catch (_: Exception) {
+                        if (!tmp.toFile().renameTo(f)) error("rename failed")
+                    }
+                } finally {
+                    Files.deleteIfExists(tmp)
+                }
             }
         }
     }

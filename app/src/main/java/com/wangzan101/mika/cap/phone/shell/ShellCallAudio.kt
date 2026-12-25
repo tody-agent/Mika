@@ -524,7 +524,7 @@ internal class ShellCallAudio(private val context: Context) {
         } ?: "")
 
         /** 手机麦克风仍按要求静音着;静音会连注入上行一起静掉的机型不静音,不查(见 VendorFamily.callMuteSilencesInjectedUplink)。 */
-        private fun handsetMicMuteHeld(): Boolean = !MUTE_SILENCES_UPLINK || manager.isMicrophoneMute
+        private fun handsetMicMuteHeld(): Boolean = MUTE_SILENCES_UPLINK || manager.isMicrophoneMute
 
         fun requireCallMicrophoneMute() {
             // Telecom owns this state. AudioManager writes race its authoritative state,

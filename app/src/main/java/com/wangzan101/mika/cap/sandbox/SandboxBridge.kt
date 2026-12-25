@@ -58,6 +58,8 @@ class SandboxBridge(
         private val onPhone: (suspend (String, JsonObject) -> JsonObject)?,
     ) : Closeable {
         @Volatile private var closed = false
+        @Volatile private var boundPid: Int = -1
+        private val pidLatch = java.util.concurrent.CountDownLatch(1)
         private val clients = Collections.synchronizedSet(mutableSetOf<LocalSocket>())
         private val gate = ProgressGate()
         /** 进行中的导出都在这里;会话关闭时一起取消,不再往下写。 */
@@ -66,13 +68,44 @@ class SandboxBridge(
         private val phoneLock = Mutex()
         private val acceptor = thread(isDaemon = true, name = "mika-bridge-accept") { acceptLoop() }
 
+        /** Bind this session to the launched sandbox root process so unrelated same-UID processes cannot connect. */
+        fun bindProcess(process: Process) {
+            val pid = runCatching {
+                val f = process.javaClass.getDeclaredField("pid")
+                f.isAccessible = true
+                f.getInt(process)
+            }.getOrNull()?.takeIf { it > 0 } ?: -1
+            boundPid = pid
+            pidLatch.countDown()
+        }
+
+        private fun isDescendantOf(peerPid: Int, rootPid: Int): Boolean {
+            if (peerPid <= 0 || rootPid <= 0) return false
+            var cur = peerPid
+            repeat(32) {
+                if (cur == rootPid) return true
+                if (cur <= 1) return false
+                val ppid = runCatching {
+                    java.io.File("/proc/$cur/status").useLines { lines ->
+                        lines.firstOrNull { it.startsWith("PPid:") }?.substringAfter("PPid:")?.trim()?.toIntOrNull()
+                    }
+                }.getOrNull() ?: return false
+                if (ppid == cur) return false
+                cur = ppid
+            }
+            return false
+        }
+
         private fun acceptLoop() {
             while (!closed) {
                 val s = try { server.accept() } catch (e: IOException) { break }
                 if (closed) { runCatching { s.close() }; break }
                 // 同一身份才接;连接太多就拒(一条命令用不着很多)
-                val uid = runCatching { s.peerCredentials.uid }.getOrNull()
-                if (uid != Process.myUid() || clients.size >= MAX_CONNECTIONS) { runCatching { s.close() }; continue }
+                val creds = runCatching { s.peerCredentials }.getOrNull()
+                if (creds == null || creds.uid != Process.myUid() || clients.size >= MAX_CONNECTIONS) { runCatching { s.close() }; continue }
+                runCatching { pidLatch.await(5, java.util.concurrent.TimeUnit.SECONDS) }
+                val rootPid = boundPid
+                if (closed || rootPid <= 0 || !isDescendantOf(creds.pid, rootPid)) { runCatching { s.close() }; continue }
                 runCatching { s.soTimeout = CLIENT_TIMEOUT_MS }
                 clients += s
                 thread(isDaemon = true, name = "mika-bridge-conn") { serve(s) }
@@ -127,6 +160,7 @@ class SandboxBridge(
         override fun close() {
             if (closed) return
             closed = true
+            pidLatch.countDown()
             work.cancel()
             // accept() 不一定因 close 返回:自己连上去把它叫醒(连不上就重试),到期限为止;再关
             val deadline = System.currentTimeMillis() + WAKE_DEADLINE_MS

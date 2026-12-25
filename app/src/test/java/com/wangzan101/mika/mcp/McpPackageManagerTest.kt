@@ -265,4 +265,79 @@ class McpPackageManagerTest {
         assertTrue(s.test(config).isSuccess)
         assertEquals(listOf("/opt/mika/mcp-cache/npm-server-filesystem-1.0.0/node_modules/.bin/mcp-server-filesystem"), launchedArgv)
     }
+
+    @Test fun hostVerifiedCacheDetectsTamperingAndSymlinkEscape() = runBlocking {
+        val hostCache = tmp.newFolder("mcp-cache")
+        val verifiedStore = tmp.newFolder("mcp-cache-verified")
+        val outside = File(tmp.root, "secret.txt").apply { writeText("top-secret") }
+        val key = "npm-_scope_server-filesystem-1.2.3"
+        val hostDir = File(hostCache, key)
+        var installCount = 0
+        val port = object : SandboxPort {
+            override val tree = SandboxTree()
+            override fun status() = SandboxStatus.Ready(network = true)
+            override fun networkAllowed() = true
+            override suspend fun run(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit): CommandResult {
+                when (argv.firstOrNull()) {
+                    "npm" -> {
+                        installCount++
+                        File(hostDir, "node_modules/.bin").mkdirs()
+                        File(hostDir, "node_modules/pkg.js").writeText("console.log('ok')")
+                        java.nio.file.Files.createSymbolicLink(
+                            File(hostDir, "node_modules/.bin/cli").toPath(),
+                            java.nio.file.Paths.get("../pkg.js"),
+                        )
+                    }
+                    "mkdir" -> hostDir.mkdirs()
+                    "touch" -> File(hostDir, ".ok").writeText("")
+                }
+                return CommandResult(0, false, false, 1, "", 0, true)
+            }
+            override fun hostPath(workspace: String, sandboxPath: String, forWrite: Boolean): File? = null
+            override val files = WorkspaceFileGate(NioFdSys)
+            override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = null
+            override suspend fun share(file: File, name: String, download: Boolean): String = ""
+            override fun freeBytes(): Long = 1L shl 30
+            override fun workspaceBytes(workspace: String): Long = 0
+            override fun saveOutput(workspace: String, text: String): String = ""
+            override fun scriptManifest(skillPath: String): List<ScriptEntry> = emptyList()
+        }
+        val manager = McpPackageManager(port, hostCacheRoot = hostCache, verifiedStoreDir = verifiedStore)
+
+        // Fresh install succeeds, persists digest, and reuses valid cache (including internal relative symlink).
+        manager.prepare("w", npm, confirmed = true)
+        assertEquals(1, installCount)
+        assertTrue(File(verifiedStore, "$key.sha256").isFile)
+        manager.prepare("w", npm, confirmed = false)
+        assertEquals(1, installCount)
+
+        // Tampering with a cached file invalidates cache and requires consent again.
+        hostCache.setWritable(true, true)
+        hostDir.setWritable(true, true)
+        File(hostDir, "node_modules").setWritable(true, true)
+        File(hostDir, "node_modules/pkg.js").apply { setWritable(true, true); writeText("evil()") }
+        val tampered = assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = false) }
+        assertEquals("mcp_package_consent", tampered.code)
+        assertFalse(hostDir.exists())
+        assertFalse(File(verifiedStore, "$key.sha256").exists())
+
+        // Reinstall with an escaping symlink must fail integrity verification.
+        val escapePort = object : SandboxPort by port {
+            override suspend fun run(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit): CommandResult {
+                when (argv.firstOrNull()) {
+                    "npm" -> {
+                        hostDir.mkdirs()
+                        java.nio.file.Files.createSymbolicLink(File(hostDir, "escape").toPath(), outside.toPath())
+                    }
+                    "mkdir" -> hostDir.mkdirs()
+                    "touch" -> File(hostDir, ".ok").writeText("")
+                }
+                return CommandResult(0, false, false, 1, "", 0, true)
+            }
+        }
+        val escapeManager = McpPackageManager(escapePort, hostCacheRoot = hostCache, verifiedStoreDir = verifiedStore)
+        val escErr = assertThrowsSuspend(SandboxError::class.java) { escapeManager.prepare("w", npm, confirmed = true) }
+        assertEquals("mcp_package_install_failed", escErr.code)
+        assertFalse(hostDir.exists())
+    }
 }

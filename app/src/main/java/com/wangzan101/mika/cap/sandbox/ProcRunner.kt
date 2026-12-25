@@ -58,8 +58,12 @@ object ProcRunner {
         addAll(devices)
         addAll(listOf("-b", "/proc", "-b", "/sys"))
         for (s in standIns) addAll(listOf("-b", "${File(dirs.procStandIns, s).path}:/proc/$s"))
-        // 家目录在根文件系统之外([SandboxDirs.ensureHome]);还没搬成时不绑,照旧用根文件系统里的 /root
-        if (Files.isDirectory(dirs.home.toPath(), LinkOption.NOFOLLOW_LINKS)) addAll(listOf("-b", "${dirs.home.path}:${SandboxPaths.HOME}"))
+        // Prefer isolated per-workspace /root when created on disk; preserve legacy dirs.home fallback for existing installs/tests.
+        val wsHome = dirs.homeFor(workspace)
+        when {
+            Files.isDirectory(wsHome.toPath(), LinkOption.NOFOLLOW_LINKS) -> addAll(listOf("-b", "${wsHome.path}:${SandboxPaths.HOME}"))
+            Files.isDirectory(dirs.home.toPath(), LinkOption.NOFOLLOW_LINKS) -> addAll(listOf("-b", "${dirs.home.path}:${SandboxPaths.HOME}"))
+        }
         addAll(
             listOf(
                 "-b", "${workspace.path}:${SandboxPaths.WORKSPACE}",

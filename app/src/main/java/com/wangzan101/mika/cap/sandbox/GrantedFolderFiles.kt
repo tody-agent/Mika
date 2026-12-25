@@ -301,6 +301,9 @@ class GrantedFolderFiles(
         val uri = existing?.let { document(tree.uri, it.id) } ?: Docs.createDocument(resolver,
             document(tree.uri, parent.id), if (name.endsWith(".md", true)) "text/markdown" else "text/plain", name)
             ?: fail("folder_write_failed", "The file could not be created.")
+        if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT || uri.authority != tree.uri.authority) {
+            fail("folder_access_denied", "The provider returned an unexpected document URI.")
+        }
         commitVerifiedWrite(old, bytes,
             check = { if (metadata(uri).name != name) fail("folder_name_changed", "The provider changed the requested file name.") },
             write = { writeBytes(uri, it) },

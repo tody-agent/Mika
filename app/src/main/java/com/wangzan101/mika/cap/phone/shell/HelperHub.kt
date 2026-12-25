@@ -46,6 +46,10 @@ class HelperHub internal constructor(
     /** 现在手里的助手接口;助手进程死了就变回 null。 */
     val shell: StateFlow<IMikaShell?> = _shell.asStateFlow()
 
+    private val _rootBootstrap = MutableStateFlow<IMikaShell?>(null)
+    /** Shizuku root mode UserService kept strictly for bootstrapping a UID 2000 shell helper; never exposed as hub.shell. */
+    internal val rootBootstrap: StateFlow<IMikaShell?> = _rootBootstrap.asStateFlow()
+
     private val _restores = MutableStateFlow<HelperRestoreReport?>(null)
     /** 助手交接时报来的「Mika 被杀后由它拉起来」的记录(诊断信息用);没拉过为 null。 */
     val restores: StateFlow<HelperRestoreReport?> = _restores.asStateFlow()
@@ -138,6 +142,7 @@ class HelperHub internal constructor(
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             _shell.value = null
+            _rootBootstrap.value = null
         }
     }
 
@@ -175,6 +180,7 @@ class HelperHub internal constructor(
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             _shell.value = shell
+            _rootBootstrap.value = null
         }
         if (extras?.containsKey(HelperHandoff.KEY_RESTORED_AT) == true) {
             _restores.value = HelperRestoreReport(
@@ -192,6 +198,7 @@ class HelperHub internal constructor(
     /**
      * Attach a helper binder obtained from Shizuku's UserService.
      * Verifies the remote identity runs as shell (2000) or root (0) and links death cleanup.
+     * Root (UID 0) binders are stored only in [rootBootstrap] and never published to [shell].
      */
     @Synchronized
     fun attachShizuku(binder: IBinder): IMikaShell? {
@@ -200,6 +207,26 @@ class HelperHub internal constructor(
         if (ids == null || ids.size < 2 || (ids[0] != HelperHandoff.SHELL_UID && ids[0] != 0)) {
             MikaLog.w(TAG, "shizuku helper identity rejected: ${ids?.contentToString()}")
             return null
+        }
+        if (ids[0] == 0) {
+            try {
+                binder.linkToDeath(
+                    {
+                        synchronized(deviceFilesLock) {
+                            _rootBootstrap.compareAndSet(shell, null)
+                        }
+                    },
+                    0,
+                )
+            } catch (_: Exception) {
+                return null
+            }
+            handoffDiagnostics.clear()
+            synchronized(deviceFilesLock) {
+                _rootBootstrap.value = shell
+            }
+            Log.i(TAG, "shizuku root bootstrap pid ${ids[1]} attached")
+            return shell
         }
         try {
             binder.linkToDeath(
@@ -216,6 +243,7 @@ class HelperHub internal constructor(
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             _shell.value = shell
+            _rootBootstrap.value = null
         }
         Log.i(TAG, "shizuku helper pid ${ids[1]} uid ${ids[0]} attached")
         return shell
@@ -223,16 +251,21 @@ class HelperHub internal constructor(
 
     /** Detach the Shizuku-backed helper and release any resources it held for Mika. */
     fun detachShizuku(shell: IMikaShell? = null) {
-        val target = synchronized(deviceFilesLock) {
+        val targets = synchronized(deviceFilesLock) {
+            val out = mutableListOf<IMikaShell>()
             val current = _shell.value
-            if (shell == null || current === shell) {
+            if (current != null && (shell == null || current === shell)) {
                 _shell.value = null
-                current
-            } else {
-                null
+                out += current
             }
+            val bootstrap = _rootBootstrap.value
+            if (bootstrap != null && (shell == null || bootstrap === shell)) {
+                _rootBootstrap.value = null
+                out += bootstrap
+            }
+            out
         }
-        if (target != null) {
+        targets.forEach { target ->
             detachScope.launch { runCatching { target.releaseAll() } }
         }
     }

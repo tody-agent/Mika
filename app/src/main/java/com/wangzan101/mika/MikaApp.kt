@@ -164,7 +164,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.mcp.McpRuntime(this, settings,
             com.wangzan101.mika.settings.McpUsbSettings(settingsDir,
                 bootId = { android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.BOOT_COUNT) ?: "null" },
-                infoFile = { getExternalFilesDir(null)?.let { java.io.File(it, com.wangzan101.mika.core.mcp.McpUsb.INFO_FILE) } },
+                infoFile = {
+                    getExternalFilesDir(null)?.let { dir ->
+                        val f = java.io.File(dir, com.wangzan101.mika.core.mcp.McpUsb.INFO_FILE)
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) f
+                        else { runCatching { f.delete() }; null }
+                    }
+                },
                 migrateTaskOwner = { remoteTasks.migrateOwner(it, com.wangzan101.mika.core.remote.RemoteOwnership.USB) }),
             remoteTasks, deviceAccess,
             com.wangzan101.mika.settings.RelaySettings(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-relay")),
@@ -192,7 +198,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 }
             },
             catalog = com.wangzan101.mika.settings.McpCatalogAssets.load(this),
-            packageProvisioner = com.wangzan101.mika.mcp.McpPackageManager(AndroidSandbox(this, SandboxState.get(this))),
+            packageProvisioner = com.wangzan101.mika.mcp.McpPackageManager(
+                AndroidSandbox(this, SandboxState.get(this)),
+                hostCacheRoot = SandboxDirs(this).mcpCache,
+                verifiedStoreDir = java.io.File(filesDir, "settings/mcp-cache-verified"),
+            ),
         )
     }
     /** 已安装的插件:zip 安装、启停与只读技能;任务开始时给技能目录一份固定快照。 */

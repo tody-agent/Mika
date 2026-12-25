@@ -241,34 +241,74 @@ class VerifiedDownload(
 
     companion object {
         private const val PART = ".part"
+        private const val MAX_REDIRECTS = 10
+
+        private fun isRedirect(code: Int) = code == 301 || code == 302 || code == 303 || code == 307 || code == 308
+
+        private fun isPrivateTarget(host: String): Boolean {
+            if (com.wangzan101.mika.core.net.LocalHosts.isPrivateOrMesh(host)) return true
+            val addrs = try {
+                java.net.InetAddress.getAllByName(host)
+            } catch (_: IOException) {
+                return false
+            }
+            return addrs.any { addr ->
+                addr.isLoopbackAddress || addr.isAnyLocalAddress || addr.isLinkLocalAddress ||
+                    addr.isSiteLocalAddress || addr.isMulticastAddress ||
+                    com.wangzan101.mika.core.net.LocalHosts.isPrivateOrMesh(addr.hostAddress.orEmpty())
+            }
+        }
 
         /** 把 [url] 下到 [file]:边下边报进度(已下、总共,不知道总共为 -1);不是 2xx、或没下完整就抛错,不留目标文件。 */
         suspend fun fetch(http: OkHttpClient, url: String, file: File, onCall: (Call) -> Unit = {}, progress: (Long, Long) -> Unit) {
             val part = File(file.path + PART)
+            val client = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
+            var current = with(okhttp3.HttpUrl.Companion) { url.toHttpUrlOrNull() } ?: throw IOException("invalid download URL")
+            val startIsLocal = com.wangzan101.mika.core.net.LocalHosts.isPrivateOrMesh(current.host)
             try {
-                val call = http.newCall(Request.Builder().url(url).build())
-                onCall(call)
-                coroutineContext.ensureActive()
-                call.execute().use { resp ->
-                    if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-                    val body = resp.body ?: throw IOException("empty body")
-                    val size = body.contentLength()
-                    var done = 0L
-                    progress(0, size)
-                    body.byteStream().use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                out.write(buf, 0, n)
-                                done += n
-                                progress(done, size)
+                var hops = 0
+                while (true) {
+                    val call = client.newCall(Request.Builder().url(current).build())
+                    onCall(call)
+                    coroutineContext.ensureActive()
+                    var nextUrl: okhttp3.HttpUrl? = null
+                    call.execute().use { resp ->
+                        if (isRedirect(resp.code)) {
+                            if (hops >= MAX_REDIRECTS) throw IOException("too many redirects")
+                            val location = resp.header("Location") ?: throw IOException("HTTP ${resp.code}")
+                            val next = current.resolve(location) ?: throw IOException("invalid redirect URL")
+                            if (next.scheme != "http" && next.scheme != "https") throw IOException("unsupported redirect scheme")
+                            if (current.isHttps && !next.isHttps) throw IOException("refusing HTTPS downgrade redirect")
+                            if (!startIsLocal && isPrivateTarget(next.host)) throw IOException("refusing redirect to local address")
+                            nextUrl = next
+                        } else {
+                            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                            val body = resp.body ?: throw IOException("empty body")
+                            val size = body.contentLength()
+                            var done = 0L
+                            progress(0, size)
+                            body.byteStream().use { input ->
+                                part.outputStream().use { out ->
+                                    val buf = ByteArray(64 * 1024)
+                                    while (true) {
+                                        coroutineContext.ensureActive()
+                                        val n = input.read(buf)
+                                        if (n < 0) break
+                                        out.write(buf, 0, n)
+                                        done += n
+                                        progress(done, size)
+                                    }
+                                }
                             }
+                            if (size >= 0 && done != size) throw IOException("incomplete download")
                         }
                     }
-                    if (size >= 0 && done != size) throw IOException("incomplete download")
+                    if (nextUrl != null) {
+                        current = nextUrl!!
+                        hops++
+                        continue
+                    }
+                    break
                 }
                 coroutineContext.ensureActive()
                 if (!part.renameTo(file)) throw IOException("cannot move download")

@@ -56,14 +56,14 @@ object RunRecordExport {
         return Payload(json, jsonl)
     }
 
-    /** 所有字符串再过 [Redactor.text];嵌套 JSON 文本再过 [Redactor.pageData](含 Key、JWT、凭据字段)。 */
+    /** 所有字符串再过 [Redactor.evidence];嵌套 JSON 文本再过 [Redactor.pageData](含 Key、JWT、凭据字段);去掉输入框提示字段。 */
     fun redact(element: JsonElement): JsonElement = when (element) {
-        is JsonObject -> JsonObject(element.mapValues { (key, value) ->
-            if (key in JSON_TEXT && value is JsonPrimitive && value.isString) JsonPrimitive(Redactor.pageData(value.content))
+        is JsonObject -> JsonObject(element.entries.filterNot { (key, _) -> key == "inputs" || key == "focused" }.associate { (key, value) ->
+            key to if (key in JSON_TEXT && value is JsonPrimitive && value.isString) JsonPrimitive(Redactor.evidence(Redactor.pageData(value.content)))
             else redact(value)
         })
         is JsonArray -> JsonArray(element.map(::redact))
-        is JsonPrimitive -> if (element.isString) JsonPrimitive(Redactor.text(element.content)) else element
+        is JsonPrimitive -> if (element.isString) JsonPrimitive(Redactor.evidence(element.content)) else element
     }
 
     private fun kotlinx.serialization.json.JsonObjectBuilder.putNullable(key: String, value: String?) {

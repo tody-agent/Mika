@@ -48,7 +48,11 @@ class SandboxState internal constructor(
 
     /** 「允许沙箱联网」,默认开(本地定制:开箱即可联网,无需去设置里手动开)。 */
     var networkAllowed: Boolean
-        get() = settings()["networkAllowed"]?.jsonPrimitive?.booleanOrNull ?: true
+        get() {
+            if (!settingsFile.exists()) return true
+            val parsed = runCatching { Json.parseToJsonElement(settingsFile.readText()).jsonObject }.getOrNull() ?: return false
+            return parsed["networkAllowed"]?.jsonPrimitive?.booleanOrNull ?: true
+        }
         set(value) { putSetting("networkAllowed", JsonPrimitive(value)); refresh() }
 
     /** 断网过滤器装不上时的原因(启动器自检得出);不挡安装,但断网时命令会被拒绝。 */

@@ -49,5 +49,16 @@ class JsSourceTest {
         fine("const r = (a + b) / 2; return r / 3")
         fine("return /a\\/b[/]c/g.test(s) ? x / y : 0")
         fine("const s = 'a/b'; const t = s.split('/')")
+        fine("const s = 'a\u2028import(x)'; return s")
+    }
+
+    @Test fun lexerHardeningCatchesCommentAndKeywordBypasses() {
+        bad("debugger /'/; import('x'); '/")
+        bad("class A extends /'/ {} import('x'); '/")
+        bad("#!/usr/bin/env node\nimport('x')")
+        bad("x = 1\n<!-- /*\nimport('x')")
+        bad("x = 1\n  --> /*\nimport('x')")
+        bad("const s = 'a\\\r\n'; import('x')")
+        bad("const r = /a\\\nimport('x')")
     }
 }

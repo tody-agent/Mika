@@ -77,7 +77,8 @@ class PluginRegistry(
     /** 重新扫目录对账;启动时和安装后调用。 */
     fun reload() = synchronized(lock) {
         root.mkdirs()
-        val stored = readRegistry()
+        val load = readRegistry()
+        val stored = load.records
         val known = stored.associateBy { it.id }
         val found = mutableListOf<PluginRecord>()
         val dirs = root.listFiles()
@@ -99,7 +100,8 @@ class PluginRegistry(
                 id = manifest.id,
                 name = manifest.name,
                 version = manifest.version,
-                enabled = old?.enabled ?: true,
+                // Fail closed when an existing registry.json is corrupt rather than silently re-enabling plugins.
+                enabled = old?.enabled ?: !load.corrupt,
                 installedAt = old?.installedAt ?: dir.lastModified(),
                 skillNames = manifest.skills.map { it.name },
                 description = manifest.description,
@@ -108,14 +110,15 @@ class PluginRegistry(
         }
         val next = found.sortedBy { it.name.lowercase() }
         _plugins.value = next
-        if (next != stored) writeRegistry(next)
+        if (!load.corrupt && next != stored) writeRegistry(next)
     }
 
     /** 安装器成功把目录换入后登记;同 id 升级保留原来的启用状态和安装时间。 */
     fun install(record: PluginRecord) = synchronized(lock) {
         val old = _plugins.value.firstOrNull { it.id == record.id }
+        val addsPermissions = old != null && record.permissions.any { it !in old.permissions }
         val merged = record.copy(
-            enabled = old?.enabled ?: true,
+            enabled = if (addsPermissions) false else (old?.enabled ?: true),
             installedAt = old?.installedAt ?: record.installedAt,
         )
         val next = (_plugins.value.filter { it.id != merged.id } + merged).sortedBy { it.name.lowercase() }
@@ -143,11 +146,13 @@ class PluginRegistry(
     fun pluginDir(id: String): File? =
         if (PluginManifest.ID.matches(id) && _plugins.value.any { it.id == id }) File(root, id) else null
 
-    private fun readRegistry(): List<PluginRecord> {
-        if (!file.isFile) return emptyList()
-        return runCatching { json.decodeFromString<RegistryFile>(file.readText()).plugins }
+    private data class RegistryLoad(val records: List<PluginRecord>, val corrupt: Boolean)
+
+    private fun readRegistry(): RegistryLoad {
+        if (!file.isFile) return RegistryLoad(emptyList(), corrupt = false)
+        return runCatching { RegistryLoad(json.decodeFromString<RegistryFile>(file.readText()).plugins, corrupt = false) }
             .onFailure { log("could not read $REGISTRY", it) }
-            .getOrDefault(emptyList())
+            .getOrElse { RegistryLoad(emptyList(), corrupt = true) }
     }
 
     private fun writeRegistry(records: List<PluginRecord>) {

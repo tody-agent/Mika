@@ -20,6 +20,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strings"
 	"sync"
@@ -150,6 +151,8 @@ func main() {
 	hs := &http.Server{
 		Handler:           logRequests(newProxy(upstream, secret)),
 		ReadHeaderTimeout: 30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    16 << 10,
 		ConnContext:       withCaller,
 	}
 	err = hs.Serve(ln)
@@ -202,6 +205,21 @@ func listenFunnel(ctx context.Context, srv *tsnet.Server, lc *local.Client, user
 
 type callerKey struct{}
 
+// normalizeCaller collapses IPv6 addresses to /64 prefixes so rotating IIDs share one cooldown bucket.
+func normalizeCaller(raw string) string {
+	addr, err := netip.ParseAddr(raw)
+	if err != nil {
+		return raw
+	}
+	addr = addr.Unmap()
+	if addr.Is6() {
+		if p, err := addr.Prefix(64); err == nil {
+			return p.Masked().String()
+		}
+	}
+	return addr.String()
+}
+
 // withCaller remembers who is really calling: for Funnel connections that is the client on the
 // internet, not the Funnel relay the TCP connection comes from.
 func withCaller(ctx context.Context, c net.Conn) context.Context {
@@ -209,10 +227,10 @@ func withCaller(ctx context.Context, c net.Conn) context.Context {
 		c = tc.NetConn()
 	}
 	if fc, ok := c.(*ipn.FunnelConn); ok {
-		return context.WithValue(ctx, callerKey{}, fc.Src.Addr().String())
+		return context.WithValue(ctx, callerKey{}, normalizeCaller(fc.Src.Addr().String()))
 	}
 	if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
-		return context.WithValue(ctx, callerKey{}, host)
+		return context.WithValue(ctx, callerKey{}, normalizeCaller(host))
 	}
 	return ctx
 }

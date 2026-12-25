@@ -80,3 +80,18 @@ func TestNetworkPutsAndroidDNSBeforeFallbacks(t *testing.T) {
 		t.Fatalf("dns %v", got)
 	}
 }
+
+func TestNormalizeCallerAndSanitizeLog(t *testing.T) {
+	if got := normalizeCaller("2001:db8:abcd:1234::1"); got != "2001:db8:abcd:1234::/64" {
+		t.Fatalf("ipv6 normalize got %q", got)
+	}
+	if got := normalizeCaller("203.0.113.7"); got != "203.0.113.7" {
+		t.Fatalf("ipv4 normalize got %q", got)
+	}
+	if got := sanitizeLog("GET\r\n\t/mcp", 16); strings.ContainsAny(got, "\r\n\t") {
+		t.Fatalf("control chars not stripped: %q", got)
+	}
+	if got := sanitizeLog(strings.Repeat("a", 300), 200); got != strings.Repeat("a", 200)+"..." {
+		t.Fatalf("expected truncated string with ellipsis, got len=%d %q", len(got), got)
+	}
+}

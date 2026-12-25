@@ -79,6 +79,10 @@ interface SandboxPort {
      */
     suspend fun share(file: File, name: String, download: Boolean = false): String
 
+    /** Same as [share], scoped to [workspace] so implementations reject files resolved outside it. */
+    suspend fun share(workspace: String, file: File, name: String, download: Boolean = false): String =
+        share(file, name, download)
+
     fun freeBytes(): Long
     fun workspaceBytes(workspace: String): Long
 

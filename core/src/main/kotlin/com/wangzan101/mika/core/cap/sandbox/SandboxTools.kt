@@ -789,7 +789,7 @@ internal class SandboxTools(
             } }
         }
         val download = a.bool("download", false)
-        val saved = sandbox.share(f, name, download)
+        val saved = sandbox.share(ws, f, name, download)
         // 存到「下载」时回存到哪;放进对话时回对话里显示的名字。没有对话可放时 share 自己存到「下载」,路径照样回
         return ToolExecution(okObj { if (download || saved.startsWith("Download/")) put("savedAs", saved) else put("shown", saved) })
     }

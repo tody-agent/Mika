@@ -48,15 +48,17 @@ class RemoteOAuth(
         val approvedAt: Long? = null, val lastUsedAt: Long? = null,
         val accessHash: String? = null, val accessExpires: Long = 0,
         val refreshHash: String? = null, val refreshExpires: Long = 0,
+        val issuer: String? = null,
     )
     @Serializable private data class Stored(val clients: List<Client> = emptyList())
-    private class Pending(val client: String, val redirect: String, val challenge: String, val expires: Long)
+    private class Pending(val client: String, val redirect: String, val challenge: String, val expires: Long, val issuer: String)
 
     private val random = SecureRandom()
     private val clientMap = LinkedHashMap<String, Client>()
     private val pending = HashMap<String, Pending>()
     private var failures = 0
     private var lockedUntil = 0L
+    private var codeIssuedAt = clock()
     private val lastSavedUse = HashMap<String, Long>()
 
     private val mutableCode = MutableStateFlow(newDigits())
@@ -72,7 +74,10 @@ class RemoteOAuth(
     }
 
     /** 换一个授权码(设置页「换一个」,也在每次授权成功后自动换)。 */
-    fun newCode() { mutableCode.value = newDigits() }
+    fun newCode() {
+        codeIssuedAt = clock()
+        mutableCode.value = newDigits()
+    }
 
     @Synchronized fun remove(id: String) { if (clientMap.remove(id) != null) persist() }
 
@@ -90,10 +95,13 @@ class RemoteOAuth(
 
     /** 访问令牌有效时是哪个授权过的客户端(并记一下用过的时间);无效为 null。 */
     @Synchronized fun clientFor(token: String): ClientRef? {
-        if (issuer() == null) return null
+        val currentIssuer = issuer() ?: return null
         val now = clock()
         val h = hash(token)
-        val c = clientMap.values.firstOrNull { it.accessHash != null && RemoteAccess.same(it.accessHash, h) && it.accessExpires > now } ?: return null
+        val c = clientMap.values.firstOrNull {
+            it.accessHash != null && RemoteAccess.same(it.accessHash, h) && it.accessExpires > now &&
+                (it.issuer == null || it.issuer == currentIssuer)
+        } ?: return null
         clientMap[c.id] = c.copy(lastUsedAt = now)
         // 用过的时间十分钟写一次盘,不让每个请求都写
         if (now - (lastSavedUse[c.id] ?: 0) > 10 * 60_000L) { lastSavedUse[c.id] = now; persist() } else publish()
@@ -148,7 +156,7 @@ class RemoteOAuth(
         if (redirects.isEmpty() || redirects.size > 10 || !redirects.all(::validRedirect))
             return oauthError(400, "invalid_redirect_uri", "redirect_uris must be https URLs or loopback http URLs")
         val name = (o["client_name"] as? JsonPrimitive)?.content?.trim()?.takeWhole(80)?.takeIf { it.isNotEmpty() } ?: URI(redirects.first()).host
-        val client = Client(token(16), name, redirects, clock())
+        val client = Client(token(16), name, redirects, clock(), issuer = issuer())
         synchronized(this) {
             // 没授权过的登记最多留 [MAX_PENDING] 个、7 天;谁都能登记,不能让它把存储撑大
             val now = clock()
@@ -174,8 +182,9 @@ class RemoteOAuth(
     /** 授权请求里核对过的那几项。核对不过时不能跳回对方(跳转地址本身可能是假的),直接出错误页。 */
     private class AuthRequest(val client: Client, val redirect: String, val state: String?, val challenge: String)
 
-    private fun parseAuth(p: Map<String, String>): Pair<AuthRequest?, String?> {
+    private fun parseAuth(base: String, p: Map<String, String>): Pair<AuthRequest?, String?> {
         val client = synchronized(this) { p["client_id"]?.let { clientMap[it] } } ?: return null to "unknown_client"
+        if (client.issuer != null && client.issuer != base) return null to "unknown_client"
         val redirect = p["redirect_uri"] ?: client.redirects.singleOrNull() ?: return null to "bad_redirect"
         if (redirect !in client.redirects) return null to "bad_redirect"
         if (p["response_type"] != "code") return null to "bad_request"
@@ -185,7 +194,7 @@ class RemoteOAuth(
     }
 
     private fun authorizePage(req: HttpRequest, base: String, p: Map<String, String>, error: String?): HttpResponse {
-        val (auth, problem) = parseAuth(p)
+        val (auth, problem) = parseAuth(base, p)
         val t = texts(req)
         if (auth == null) return html(400, t.page(t.title(null), "<p class=\"who\">${esc(t.problem(problem))}</p>"))
         val host = URI(auth.redirect).host ?: auth.redirect
@@ -218,23 +227,27 @@ class RemoteOAuth(
 
     private fun authorizeSubmit(req: HttpRequest, base: String): HttpResponse {
         val p = form(req.body.toString(Charsets.UTF_8))
-        val (auth, _) = parseAuth(p)
+        val (auth, _) = parseAuth(base, p)
         if (auth == null) return authorizePage(req, base, p, null)
         if (p["action"] != "allow") return redirect(auth, base, "error" to "access_denied")
         val given = p["code"].orEmpty().filter { it.isDigit() }
         val now = clock()
         synchronized(this) {
             if (lockedUntil > now) return authorizePage(req, base, p, "locked")
+            if (now - codeIssuedAt > CODE_DISPLAY_TTL) {
+                newCode()
+                return authorizePage(req, base, p, "wrong")
+            }
             if (given.length != 6 || !RemoteAccess.same(given, code.value)) {
                 failures++
-                if (failures >= maxFailures) { failures = 0; lockedUntil = now + lockMs }
+                if (failures >= maxFailures) { failures = 0; lockedUntil = now + lockMs; newCode() }
                 return authorizePage(req, base, p, "wrong")
             }
             failures = 0
             newCode()
             pending.entries.removeAll { it.value.expires < now }
             val issued = token(32)
-            pending[hash(issued)] = Pending(auth.client.id, auth.redirect, auth.challenge, now + CODE_TTL)
+            pending[hash(issued)] = Pending(auth.client.id, auth.redirect, auth.challenge, now + CODE_TTL, base)
             return redirect(auth, base, "code" to issued)
         }
     }
@@ -249,26 +262,28 @@ class RemoteOAuth(
     // ---- 令牌 ----
 
     private fun token(p: Map<String, String>): HttpResponse {
+        val currentIssuer = issuer() ?: return notFound()
         val now = clock()
         val clientId = p["client_id"] ?: return oauthError(400, "invalid_client", "client_id is required")
         synchronized(this) {
             val client = clientMap[clientId] ?: return oauthError(400, "invalid_client", "Unknown client")
+            if (client.issuer != null && client.issuer != currentIssuer) return oauthError(400, "invalid_client", "Unknown client")
             return when (p["grant_type"]) {
                 "authorization_code" -> {
                     val issued = p["code"]?.let { pending.remove(hash(it)) }
-                    if (issued == null || issued.expires < now || issued.client != clientId)
+                    if (issued == null || issued.expires < now || issued.client != clientId || issued.issuer != currentIssuer)
                         return oauthError(400, "invalid_grant", "Authorization code is invalid or expired")
                     if (p["redirect_uri"] != null && p["redirect_uri"] != issued.redirect)
                         return oauthError(400, "invalid_grant", "redirect_uri does not match")
                     val verifier = p["code_verifier"] ?: return oauthError(400, "invalid_grant", "code_verifier is required")
                     if (!RemoteAccess.same(s256(verifier), issued.challenge)) return oauthError(400, "invalid_grant", "PKCE verification failed")
-                    grant(client.copy(approvedAt = client.approvedAt ?: now), now)
+                    grant(client.copy(approvedAt = client.approvedAt ?: now, issuer = currentIssuer), now)
                 }
                 "refresh_token" -> {
                     val given = p["refresh_token"]?.let(::hash)
                     if (given == null || client.refreshHash == null || !RemoteAccess.same(given, client.refreshHash) || client.refreshExpires < now)
                         return oauthError(400, "invalid_grant", "Refresh token is invalid or expired")
-                    grant(client, now)
+                    grant(client.copy(issuer = currentIssuer), now)
                 }
                 else -> oauthError(400, "unsupported_grant_type", "Only authorization_code and refresh_token are supported")
             }
@@ -366,13 +381,16 @@ class RemoteOAuth(
         const val ACCESS_TTL = 3600_000L
         const val REFRESH_TTL = 90 * DAY
         private const val CODE_TTL = 5 * 60_000L
+        private const val CODE_DISPLAY_TTL = 10 * 60_000L
         private const val MAX_PENDING = 20
+        private const val MAX_REDIRECT_LENGTH = 2048
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
         /** 网关和手机都只转发、只处理这些路径。 */
         fun owns(path: String) = path.startsWith(RESOURCE_METADATA) || path == SERVER_METADATA || path.startsWith("/oauth/")
 
         private fun validRedirect(u: String): Boolean {
+            if (u.length > MAX_REDIRECT_LENGTH) return false
             val uri = runCatching { URI(u) }.getOrNull() ?: return false
             if (uri.fragment != null || uri.host.isNullOrEmpty() || uri.userInfo != null) return false
             return uri.scheme == "https" || (uri.scheme == "http" && uri.host in setOf("localhost", "127.0.0.1", "[::1]", "::1"))
@@ -397,8 +415,17 @@ class RemoteOAuth(
         private fun jsonResponse(status: Int, o: JsonObject) = HttpResponse.json(status, o.toString())
         private fun oauthError(status: Int, error: String, description: String, headers: Map<String, String> = emptyMap()) =
             HttpResponse.json(status, buildJsonObject { put("error", error); put("error_description", description) }.toString(), headers)
-        private fun html(status: Int, page: String) =
-            HttpResponse(status, page.toByteArray(Charsets.UTF_8), mapOf("Content-Type" to "text/html; charset=utf-8"))
+        private fun html(status: Int, page: String) = HttpResponse(
+            status,
+            page.toByteArray(Charsets.UTF_8),
+            mapOf(
+                "Content-Type" to "text/html; charset=utf-8",
+                "Cache-Control" to "no-store",
+                "X-Frame-Options" to "DENY",
+                "X-Content-Type-Options" to "nosniff",
+                "Content-Security-Policy" to "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+            ),
+        )
 
         private const val STYLE = "*{box-sizing:border-box;margin:0;padding:0}" +
             "body{font-family:-apple-system,'PingFang SC','Noto Sans SC',Roboto,'Helvetica Neue',sans-serif;background:#F2F2F5;color:#1C1C1E;line-height:1.5}" +

@@ -19,9 +19,9 @@ import com.wangzan101.mika.core.run.RunProvenance
  * | Child       |            |       |         |         |       |       |         |           |           |
  */
 data class OriginCapabilities(
-    /** spawn_agent 子代理。 */
     /** 不管「自主模式」开没开,付款、打电话、卸载清空照样先问(电脑交来的任务:别人能让 Mika 动手的入口)。 */
     val alwaysAsk: Boolean = false,
+    /** spawn_agent 子代理。 */
     val childAgents: Boolean = false,
     /** 看/操作 Mika 自己的界面。 */
     val selfPort: Boolean = false,
@@ -37,13 +37,35 @@ data class OriginCapabilities(
     val channelOwner: Boolean = false,
     /** 图片、声音、视频、转写(生成、保存到相册等),各自的功能开关打开时才真给。 */
     val media: Boolean = false,
+    /** 手机数据(短信、联系人、通话记录、日历、设置、剪贴板等)。 */
+    val phoneData: Boolean = false,
+    /** 拨打/接听/挂断蜂窝电话。 */
+    val phoneCalls: Boolean = false,
+    /** root 命令工具(另需用户开启 root 命令开关)。 */
+    val root: Boolean = false,
+    /** Skydive 远程控制工具。 */
+    val skydive: Boolean = false,
+    /** 插件工具与提示词钩子(带用户环境变量)。 */
+    val plugins: Boolean = false,
 ) {
     companion object {
         fun of(run: RunProvenance): OriginCapabilities = when {
-            run.ownerTask -> OriginCapabilities(childAgents = true, selfPort = run.origin == RunOrigin.Ui, deviceImports = true,
-                schedule = run.origin != RunOrigin.Trigger, scheduleAdmin = run.origin != RunOrigin.Trigger,
-                notices = true, channelOwner = true, media = true)
-            run.origin == RunOrigin.Channel -> OriginCapabilities(schedule = true, scheduleAdmin = true)
+            run.ownerTask -> OriginCapabilities(
+                childAgents = true,
+                selfPort = run.origin == RunOrigin.Ui,
+                deviceImports = true,
+                schedule = run.origin != RunOrigin.Trigger,
+                scheduleAdmin = run.origin != RunOrigin.Trigger,
+                notices = true,
+                channelOwner = true,
+                media = true,
+                phoneData = true,
+                phoneCalls = true,
+                root = true,
+                skydive = true,
+                plugins = true,
+            )
+            run.origin == RunOrigin.Channel -> OriginCapabilities()
             run.origin == RunOrigin.Mcp -> OriginCapabilities(alwaysAsk = true, childAgents = true)
             else -> OriginCapabilities()
         }

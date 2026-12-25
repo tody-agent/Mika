@@ -64,7 +64,11 @@ class DeskRegistry(
             app.conversations,
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
-            { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
+            { words, child, brief ->
+                val parent = app.conversations.deskParent(child) ?: child
+                val fromMcp = ExternalDeskEntry.isExternalConversation(app.filesDir, app.conversations, parent)
+                TaskService.start(app, words, child, brief = brief, fromMcp = fromMcp)
+            },
             // 任务总数上限:开进程时按设备定好,任务服务每次决定开始还是排队时照样发布,两边看的是同一个数(手机座位另算)。
             { app.taskState.parallelLimit.value.max },
             scope,

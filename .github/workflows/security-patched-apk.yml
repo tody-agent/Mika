@@ -1,0 +1,79 @@
+name: Security Patched APK
+
+on:
+  push:
+    branches:
+      - security/audit-fixes-and-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build security-patched Mika APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: companions/tailscale/go.mod
+          cache: true
+          cache-dependency-path: |
+            companions/tailscale/go.sum
+            companions/relay/go.sum
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Go companion tests
+        run: |
+          go -C companions/relay test -v ./...
+          go -C companions/tailscale test -v ./...
+      - name: Gradle JVM unit tests
+        run: ./gradlew :core:test :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Build perf APKs (non-debuggable, v1/v2/v3 signed)
+        run: ./gradlew :app:assemblePerf --no-daemon --stacktrace
+      - name: Stage and checksum APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la app/build/outputs/apk/perf/
+          mkdir -p dist
+          cp app/build/outputs/apk/perf/app-arm64-v8a-perf.apk dist/Mika-v0.1.72-security-patched-arm64.apk
+          cp app/build/outputs/apk/perf/app-universal-perf.apk dist/Mika-v0.1.72-security-patched-universal.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+      - name: Upload patched APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mika-security-patched-apks
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mika-security-test-results
+          path: |
+            core/build/test-results/test
+            core/build/reports/tests/test
+            app/build/test-results/testDebugUnitTest
+            app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 7

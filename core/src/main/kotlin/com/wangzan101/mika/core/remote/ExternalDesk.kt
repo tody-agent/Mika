@@ -25,8 +25,14 @@ interface ExternalDesk {
     /** 对话里的一个文件,从 [offset] 起读一段。 */
     fun file(conversation: String, id: String, offset: Long): FileChunk
 
+    /** 按调用方鉴权读取对话里的文件;旧实现可继续只覆写 [file]。 */
+    fun file(caller: Caller, conversation: String, id: String, offset: Long): FileChunk = file(conversation, id, offset)
+
     /** 传文件进来:和任务 API 同一份分块上传;手机不支持文件时为 null。 */
     val uploads: RemoteUploads?
+
+    /** 按调用方隔离分块上传。 */
+    fun uploadsFor(caller: Caller): RemoteUploads? = uploads?.scope(caller.key) ?: uploads
 
     /** [caller] 的一次调用最多攥多久不回(见 [ClientHolds]);不由对方填。 */
     fun holdMs(caller: Caller): Long = ClientHolds.START_MS

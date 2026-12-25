@@ -96,7 +96,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val agent = AgentLoop(
         model, tools,
         basePrompt,
-        promptTransform = { promptHook.transform(it) },
+        promptTransform = if (OriginCapabilities.of(provenance).plugins && !conditionCheck && !guest) ({ promptHook.transform(it) }) else ({ it }),
         gate = stepGate(ph, taskGate) { dispatcher?.surface }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
         appKinds = com.wangzan101.mika.cap.phone.SystemAppKinds(service),
         // 选渠道用的事实:装了哪些 App、在 Mika 里登录过哪些网站、有没有内置浏览器(不是主人在说话时不给)

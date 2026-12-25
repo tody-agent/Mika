@@ -51,7 +51,7 @@ class TailscaleNode(
     private val mutable = MutableStateFlow<State>(State.Off)
     val state: StateFlow<State> = mutable.asStateFlow()
 
-    private val secret = ByteArray(32).also(SecureRandom()::nextBytes).let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+    @Volatile private var secret = newSecret()
     private var ingress: MiniHttpServer? = null
     private var process: Process? = null
     private var stdin: Writer? = null
@@ -87,11 +87,17 @@ class TailscaleNode(
         stateDir.mkdirs()
         val p = synchronized(this) {
             if (job == null) return null
+            val runSecret = newSecret()
+            secret = runSecret
+            val logFile = File(stateDir.parentFile, "tailscale.log")
+            if (logFile.isFile && logFile.length() > MAX_LOG_BYTES) {
+                runCatching { logFile.writeBytes(ByteArray(0)) }
+            }
             ProcessBuilder(binary.absolutePath).apply {
                 environment().putAll(mapOf("MIKA_TS_DIR" to stateDir.absolutePath, "MIKA_TS_UPSTREAM" to "127.0.0.1:$port",
-                    "MIKA_TS_SECRET" to secret, "MIKA_TS_HOSTNAME" to hostname, "HOME" to stateDir.absolutePath))
+                    "MIKA_TS_SECRET" to runSecret, "MIKA_TS_HOSTNAME" to hostname, "HOME" to stateDir.absolutePath))
                 // 子进程自己的日志(登录、Funnel、证书)留一份最近一次的,排查用;安卓上没有 Redirect.DISCARD
-                redirectError(ProcessBuilder.Redirect.to(File(stateDir.parentFile, "tailscale.log")))
+                redirectError(ProcessBuilder.Redirect.to(logFile))
             }.start().also { proc ->
                 process = proc
                 stdin = proc.outputStream.bufferedWriter()
@@ -180,10 +186,13 @@ class TailscaleNode(
         const val BINARY = "libmikats.so"
         private const val HEADER_SECRET = "x-mika-tailscale"
         private const val HEADER_CALLER = "x-mika-caller"
-        private val CALLER = Regex("[0-9A-Fa-f.:]{2,45}")
+        private const val MAX_LOG_BYTES = 1_048_576L
+        private val CALLER = Regex("[0-9A-Fa-f.:/]{2,49}")
         private val ANY = InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
         /** 子进程连的是 127.0.0.1;安卓的 getLoopbackAddress() 给的是 ::1,所以写死。 */
         private val LOOPBACK = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         private val json = Json { ignoreUnknownKeys = true }
+        private fun newSecret(): String =
+            ByteArray(32).also(SecureRandom()::nextBytes).let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
     }
 }

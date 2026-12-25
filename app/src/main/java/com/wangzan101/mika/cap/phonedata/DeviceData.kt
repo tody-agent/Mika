@@ -251,9 +251,11 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     suspend fun settingWrite(args: JsonObject): JsonObject {
         val ns = namespace(args)
         val key = args.s("target") ?: args.s("key") ?: return failResult("missing_target", "target is the setting key.")
+        if (!SETTING_KEY.matches(key)) return failResult("bad_target", "Invalid setting key.")
         val value = args.s("value")
         val before = setting(ns, key)
-        val cmd = if (value == null) "settings delete $ns $key" else "settings put $ns $key ${PermissionCommands.quote(value)}"
+        val quotedKey = PermissionCommands.quote(key)
+        val cmd = if (value == null) "settings delete $ns $quotedKey" else "settings put $ns $quotedKey ${PermissionCommands.quote(value)}"
         if (!shell.ok(cmd)) runCatching {
             when (ns) {
                 "secure" -> Settings.Secure.putString(resolver, key, value)
@@ -318,10 +320,12 @@ internal class DeviceData(private val context: Context, private val shell: Shell
 
     suspend fun app(args: JsonObject): JsonObject {
         val pkg = args.s("target") ?: return failResult("missing_target", "target is the package name.")
+        if (!PKG_NAME.matches(pkg)) return failResult("bad_target", "Invalid package name.")
         val op = args.s("op") ?: return failResult("missing_op", "op is force_stop, disable, enable, uninstall, clear_data, grant or revoke.")
         val u = shell.user
         if (op == "grant" || op == "revoke") {
             val perm = args.s("value") ?: return failResult("missing_value", "value is the permission name.")
+            if (!PERM_NAME.matches(perm)) return failResult("bad_value", "Invalid permission name.")
             fun granted() = JsonPrimitive(pm.checkPermission(perm, pkg) == PackageManager.PERMISSION_GRANTED)
             val before = granted()
             shell.run("pm $op --user $u $pkg $perm") ?: return failResult("shell_unavailable", "Changing permissions needs the built-in helper.")
@@ -397,6 +401,9 @@ internal class DeviceData(private val context: Context, private val shell: Shell
 
     private companion object {
         val TOGGLES = listOf("wifi", "bluetooth", "mobile_data", "airplane", "location", "nfc", "dnd", "auto_rotate")
+        val SETTING_KEY = Regex("^[A-Za-z0-9_.:-]{1,128}$")
+        val PKG_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
+        val PERM_NAME = Regex("^[A-Za-z][A-Za-z0-9_.]*$")
         const val LOCATION_WAIT_MS = 15_000L
     }
 }

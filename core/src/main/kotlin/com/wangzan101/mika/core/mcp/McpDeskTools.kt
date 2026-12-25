@@ -108,7 +108,7 @@ class McpDeskTools(
                     reply(held(caller) { desk.read(caller, conversation, cursor, it) })
                 }
             }
-            FILE -> file(args)
+            FILE -> file(caller, args)
             else -> throw RemoteToolError("Unknown tool: $name")
         }
     } catch (e: ExternalDesk.Refused) {
@@ -167,10 +167,10 @@ class McpDeskTools(
         return McpToolOutput(structured, text)
     }
 
-    private fun file(args: JsonObject): McpToolOutput {
+    private fun file(caller: ExternalDesk.Caller, args: JsonObject): McpToolOutput {
         string(args, "conversation")?.let { conversation ->
             val id = string(args, "file_id") ?: throw RemoteToolError("file_id is required to fetch a file")
-            val chunk = desk.file(conversation, id, (long(args, "offset") ?: 0L).also { if (it < 0) throw RemoteToolError("offset must be at least 0") })
+            val chunk = desk.file(caller, conversation, id, (long(args, "offset") ?: 0L).also { if (it < 0) throw RemoteToolError("offset must be at least 0") })
             val data = Base64.getEncoder().encodeToString(chunk.data)
             val structured = buildJsonObject {
                 put("name", chunk.name); put("mime", chunk.mime); put("size", chunk.size)
@@ -182,7 +182,7 @@ class McpDeskTools(
             return if (chunk.mime.startsWith("image/")) McpToolOutput(structured, "${chunk.name} (${chunk.size} bytes)", chunk.mime to data)
             else McpToolOutput(structured)
         }
-        val uploads = desk.uploads ?: throw RemoteToolError("This phone cannot take files")
+        val uploads = desk.uploadsFor(caller) ?: throw RemoteToolError("This phone cannot take files")
         val id = string(args, "upload_id")
         if (id == null) {
             val name = string(args, "name") ?: throw RemoteToolError("Give name and size to start sending, upload_id to continue, or conversation and file_id to fetch")

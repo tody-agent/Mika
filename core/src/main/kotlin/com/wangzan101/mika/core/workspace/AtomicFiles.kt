@@ -51,6 +51,7 @@ object AtomicFiles {
         fallback: Fallback = Fallback.None,
         temp: File = tempFor(target),
     ): Boolean {
+        if (Files.isSymbolicLink(temp.toPath())) Files.delete(temp.toPath())
         if (durable) FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
         else temp.writeBytes(bytes)
         if (replace(temp, target, move)) return true

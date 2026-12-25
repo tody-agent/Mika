@@ -35,17 +35,22 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
      * 观察里的 [Observation.inputs] 是那一次输入框里的字;[Observation.authored] 是助手自己写的东西(跑的命令):原样出现在里面的行是回显,不记。
      */
     fun add(o: Observation, step: Int = o.step, atMs: Long = o.atMs): Observation? {
-        val ins = o.inputs?.names?.map(::norm)?.filter { it.isNotEmpty() }
+        val rawIns = o.inputs?.names?.map { norm(Redactor.text(it)) }?.filter { it.isNotEmpty() }
+        val ins = rawIns?.let { list ->
+            if (afterTakeover) list.filter { n -> typed.any { it in n } } else list
+        }
+        val rawFocused = o.inputs?.focused?.let { norm(Redactor.text(it)) }?.takeIf { it.isNotEmpty() }
+        val focused = rawFocused?.takeIf { f -> !afterTakeover || typed.any { it in f } }
         var lines = Redactor.text(o.text).lines()
         // 接管时用户自己填的字(输入框里不是助手打的)不留
-        if (afterTakeover && ins != null) lines = lines.filterNot { l -> norm(l).let { n -> n in ins && typed.none { it in n } } }
+        if (afterTakeover && rawIns != null) lines = lines.filterNot { l -> norm(l).let { n -> n in rawIns && typed.none { it in n } } }
         o.authored?.let(::norm)?.takeIf { it.isNotEmpty() }?.let { a -> lines = lines.filterNot { l -> norm(l).let { it.isNotEmpty() && it in a } } }
         val t = clip(o.kind, lines.joinToString("\n"))
         if (t.isBlank()) return null
         val place = o.place?.let { it.copy(name = Redactor.text(it.name)) }
         // 回显已经去掉了,记下的这条不再带着助手自己写的东西
         return insert(o.copy(text = t, place = place, step = step, atMs = atMs, id = ++seq, authored = null,
-            inputs = ins?.let { InputHints(it, o.inputs.focused?.let(::norm)?.takeIf { f -> f.isNotEmpty() }) },
+            inputs = ins?.let { InputHints(it, focused) },
             title = o.title?.let(Redactor::text)?.takeIf { it.isNotBlank() }))
     }
 

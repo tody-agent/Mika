@@ -29,7 +29,7 @@ data class PluginManifest(
      */
     fun validate(currentAppVersion: String = BuildConfig.VERSION_NAME): List<String> = buildList {
         if (schema != SCHEMA) add(ERR_SCHEMA)
-        if (!ID.matches(id)) add(ERR_ID)
+        if (!ID.matches(id) || id.endsWith(".json", ignoreCase = true)) add(ERR_ID)
         if (name.isBlank()) add(ERR_NAME)
         if (!SemVer.isValid(version)) add(ERR_VERSION)
         if (kind != KIND_CAPABILITY) add(ERR_KIND)

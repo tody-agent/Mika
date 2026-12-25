@@ -388,7 +388,7 @@ var requestHeaders = map[string]bool{"authorization": true, "origin": true, "x-m
 
 // v3 phones also take the browser's language, for the consent page. A v2 phone closes the tunnel on unknown headers.
 var requestHeadersV3 = map[string]bool{"accept-language": true}
-var responseHeaders = map[string]bool{"content-type": true, "allow": true, "retry-after": true, "www-authenticate": true, "mcp-protocol-version": true, "location": true}
+var responseHeaders = map[string]bool{"content-type": true, "allow": true, "retry-after": true, "www-authenticate": true, "mcp-protocol-version": true, "location": true, "cache-control": true, "x-frame-options": true, "x-content-type-options": true, "content-security-policy": true}
 
 func proxyFailure(w http.ResponseWriter, r *http.Request, status int, code string) {
 	if r.URL.Path == "/oauth/authorize" {
@@ -413,6 +413,10 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(r.URL.RawQuery) > 8192 {
 		reject(414, "query_too_large")
+		return
+	}
+	if strings.ContainsAny(r.URL.RawQuery, "#\r\n") {
+		reject(400, "invalid_query")
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
@@ -455,7 +459,13 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	defer func() { l.mu.Lock(); delete(l.pending, id); l.mu.Unlock() }()
 	ctx, cancel := context.WithTimeout(r.Context(), g.requestTimeout)
 	defer cancel()
-	if err = l.send(ctx, frame{Type: "request", ID: id, Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Headers: headers, Body: body, Client: g.client(r)}); err != nil {
+	if r.Context().Err() != nil {
+		return
+	}
+	sendCtx, stopSend := context.WithTimeout(context.Background(), 10*time.Second)
+	err = l.send(sendCtx, frame{Type: "request", ID: id, Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Headers: headers, Body: body, Client: g.client(r)})
+	stopSend()
+	if err != nil {
 		l.close()
 		reject(502, "delivery_unknown")
 		return

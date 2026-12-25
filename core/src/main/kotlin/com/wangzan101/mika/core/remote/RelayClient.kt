@@ -116,12 +116,15 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
             if (f.type == "cancel") { synchronized(jobs) { jobs[f.id]?.cancel() }; return }
             val body = runCatching { Base64.getDecoder().decode(f.body) }.getOrNull()
             if (f.type != "request" || f.method !in setOf("GET", "POST", "DELETE") || !relayPath(f.path) || f.status != 0 ||
-                f.query.length > 8192 || f.query.any { it == '#' || it == '\r' || it == '\n' } || !CLIENT.matches(f.client) ||
-                body == null || body.size > MAX_BODY || !validHeaders(f.headers)) { reject(webSocket); return }
+                !CLIENT.matches(f.client) || body == null || body.size > MAX_BODY || !validHeaders(f.headers)) { reject(webSocket); return }
             synchronized(jobs) {
                 // Reusing an ID is a protocol violation, including after the original request completed.
                 if (!seen.add(f.id)) { reject(webSocket); return }
                 if (seen.size > 4096) { webSocket.close(1001, "Reconnect"); finished.complete(false); return }
+                if (f.query.length > 8192 || f.query.any { it == '#' || it == '\r' || it == '\n' }) {
+                    reply(webSocket, f.id, RemoteTaskApi.error(400, "invalid_query", "Invalid query string"))
+                    return
+                }
                 if (jobs.size >= 8) { reply(webSocket, f.id, HttpResponse.json(429, "{\"error\":\"device_busy\"}")); return }
                 val job = workers.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
                     try {
@@ -154,7 +157,14 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
                 reply(ws, id, RemoteTaskApi.error(502, "response_too_large", "Response exceeds relay limit"))
                 return
             }
-            val headers = response.headers.mapKeys { it.key.lowercase() }.filterKeys { it in RESPONSE_HEADERS }
+            val headers = response.headers.mapKeys { it.key.lowercase() }
+                .filterKeys { it in RESPONSE_HEADERS }
+                .mapValues { (_, v) -> v.replace("\r", "").replace("\n", "") }
+            val headerBytes = headers.entries.sumOf { it.key.toByteArray(Charsets.UTF_8).size + it.value.toByteArray(Charsets.UTF_8).size }
+            if ((headers.size > 16 || headerBytes > 8192) && response.status != 502) {
+                reply(ws, id, RemoteTaskApi.error(502, "response_too_large", "Response headers exceed relay limit"))
+                return
+            }
             if (!ws.send(json.encodeToString(RelayFrame(type = "response", id = id, headers = headers,
                     body = Base64.getEncoder().encodeToString(response.body), status = response.status)))) {
                 ws.cancel(); finished.complete(false)
@@ -172,7 +182,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private const val MAX_FRAME = 2 * MAX_BODY
         private val json = Json { encodeDefaults = false }
         private val REQUEST_HEADERS = setOf("authorization", "origin", "x-mika-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id", "accept-language")
-        private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version", "location")
+        private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version", "location", "cache-control", "x-frame-options", "x-content-type-options", "content-security-policy")
         /** 网关看到的调用方:IPv4 地址或 IPv6 的 /64 前缀;网关没给时为空,这些调用方共用一份冷却。 */
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
         private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/") || RemoteOAuth.owns(path)

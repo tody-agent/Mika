@@ -64,11 +64,16 @@ class ExternalDeskEntry(
 ) : ExternalDesk {
     private val conversations: ConversationStore get() = app.conversations
     private val latest = LatestConversations(File(app.filesDir, "external-desk/latest.json"))
+    private val owners = ConversationOwners(File(app.filesDir, "external-desk/owners.json"))
     private val pending = PendingDeskReplies(conversations)
 
     /** 每个 AI 的一次调用攥多久:按它实际在多久时放弃学的,记在文件里。 */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
     private val writes = DeskWriteFailures()
+
+    private fun isRestrictedCaller(caller: ExternalDesk.Caller): Boolean = caller.key.startsWith("oauth:")
+    private fun canAccess(caller: ExternalDesk.Caller, conversation: String): Boolean =
+        !isRestrictedCaller(caller) || owners.of(conversation) == caller.key
 
     private fun saveFailed(): Nothing = throw ExternalDesk.Refused(tr(R.string.external_save_failed))
 
@@ -98,6 +103,7 @@ class ExternalDeskEntry(
                 ?: throw ExternalDesk.Refused(tr(R.string.external_no_model))
         } else null
         latest.remember(caller.key, id)
+        owners.rememberIfAbsent(id, caller.key)
         line.remember(text)
         line.name(text.ifBlank { attachments.joinToString() })
         val runId = DeskTurn.RUN_PREFIX + UUID.randomUUID()
@@ -108,7 +114,7 @@ class ExternalDeskEntry(
             }
         } else {
             // 带附件的一句和 Mika 里一样不经前台模型,直接派成一件新任务;文件先放进这段对话,再复制进那件任务
-            val files = withContext(Dispatchers.IO) { importUploads(id, attachments) }
+            val files = withContext(Dispatchers.IO) { importUploads(caller, id, attachments) }
             val goal = ChatReduce.withAttachments(text, files)
             writes.launch(scope, caller.key, id, runId) {
                 val (tasks, failure) = line.dispatchFiles(line.remember(text), text.ifBlank { files.first().first.substringAfterLast('/') }) { child ->
@@ -134,7 +140,7 @@ class ExternalDeskEntry(
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
-        if (!withContext(Dispatchers.IO) { pending.available(conversation) }) {
+        if (!canAccess(caller, conversation) || !withContext(Dispatchers.IO) { pending.available(conversation) }) {
             // 首轮写入失败也没有对话文件，优先报告真正的失败原因。
             checkWrite(caller, conversation)
             throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
@@ -180,18 +186,25 @@ class ExternalDeskEntry(
     }
 
     override fun list(caller: ExternalDesk.Caller): List<ExternalDesk.Line> =
-        conversations.listPage(0, LIST_SIZE).map { s ->
-            val turns = runCatching { conversations.turns(s.id) }.getOrDefault(emptyList())
-            ExternalDesk.Line(
-                s.id, s.title, turns.firstOrNull()?.via, s.updatedAt,
-                app.desks.existing(s.id)?.active?.value?.let(DeskTranscript::active),
-            )
-        }
+        conversations.listPage(0, LIST_SIZE)
+            .filter { canAccess(caller, it.id) }
+            .map { s ->
+                val turns = runCatching { conversations.turns(s.id) }.getOrDefault(emptyList())
+                ExternalDesk.Line(
+                    s.id, s.title, turns.firstOrNull()?.via, s.updatedAt,
+                    app.desks.existing(s.id)?.active?.value?.let(DeskTranscript::active),
+                )
+            }
 
     override fun file(conversation: String, id: String, offset: Long): ExternalDesk.FileChunk {
         val item = Located.items(conversation, records(conversation)).firstOrNull { it.item.id == id }
             ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
         return item.read(app, offset)
+    }
+
+    override fun file(caller: ExternalDesk.Caller, conversation: String, id: String, offset: Long): ExternalDesk.FileChunk {
+        if (!canAccess(caller, conversation)) throw ExternalDesk.Refused(tr(R.string.external_file_gone))
+        return file(conversation, id, offset)
     }
 
     /** 要接的对话、要原样转给用户的一句(之前那段已被删除)和起始快照;三者属于同一代对话。 */
@@ -200,9 +213,9 @@ class ExternalDeskEntry(
     /** 选出要接的对话并截下起始快照;检查之间对话被删过就换一段新的并说明。在 IO 上调用。 */
     private fun target(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Target {
         val existing = when {
-            asked != null -> asked.takeIf { conversations.deskParent(it) == null }
+            asked != null -> asked.takeIf { conversations.deskParent(it) == null && canAccess(caller, it) }
             new -> null
-            else -> latest.of(caller.key)
+            else -> latest.of(caller.key)?.takeIf { canAccess(caller, it) }
         }
         if (existing != null) {
             existingLine(existing)?.let { line ->
@@ -233,7 +246,10 @@ class ExternalDeskEntry(
         return Target(line, note, snapshot(line.conversationId))
     }
 
-    private fun fresh(caller: ExternalDesk.Caller): String = conversations.newConversation().also { latest.remember(caller.key, it) }
+    private fun fresh(caller: ExternalDesk.Caller): String = conversations.newConversation().also {
+        latest.remember(caller.key, it)
+        owners.remember(it, caller.key)
+    }
 
     private class Snapshot(val rows: List<DeskTranscript.Row>, val views: List<DeskTaskView>) {
         val cursor get() = DeskFeed.cursor(rows, views)
@@ -273,15 +289,16 @@ class ExternalDeskEntry(
 
         fun read(app: MikaApp, offset: Long): ExternalDesk.FileChunk {
             val mime = mimeOf(item.name)
-            val whole = mime.startsWith("image/")
+            val inlineImage = mime.startsWith("image/") && mime != "image/svg+xml"
             uri?.let { u ->
                 val size = item.size ?: 0
+                val whole = inlineImage && size in 1..MAX_INLINE_IMAGE_BYTES
                 // 交给用户的文件按地址读:文件被外部挪走/清掉、或 App 数据清空重装后,系统可能不再放行这条
                 // MediaStore 地址(它不是 SAF 授权,重申请不到)。这类情况按「文件已不在了」降级,别把
                 // SecurityException/FileNotFoundException 冒给调用方(#1382)。
                 val bytes = runCatching {
                     app.contentResolver.openInputStream(Uri.parse(u))?.use { input ->
-                        if (whole) input.readBytes() else chunk(input, offset)
+                        if (whole) readBounded(input, MAX_INLINE_IMAGE_BYTES) else chunk(input, offset)
                     }
                 }.getOrNull() ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
                 val from = if (whole) 0 else offset
@@ -293,6 +310,7 @@ class ExternalDeskEntry(
             workspaces.forEach { ws ->
                 val read = runCatching {
                     dirs.gate.openRead(dirs.workspace(WorkspaceResolver.resolveFor(app, ws)), rel).use { f ->
+                        val whole = inlineImage && f.size <= MAX_INLINE_IMAGE_BYTES
                         val from = if (whole) 0 else offset
                         val len = if (whole) f.size else minOf(CHUNK.toLong(), (f.size - from).coerceAtLeast(0))
                         val bytes = f.read(from, len.toInt())
@@ -306,10 +324,10 @@ class ExternalDeskEntry(
     }
 
     /** 上传完的文件放进这段对话的 /workspace/inbox/,返回 (沙箱路径, 字节数)。 */
-    private fun importUploads(conversation: String, ids: List<String>): List<Pair<String, Long>> {
+    private fun importUploads(caller: ExternalDesk.Caller, conversation: String, ids: List<String>): List<Pair<String, Long>> {
         val dirs = SandboxDirs(app)
         val root = dirs.workspace(WorkspaceResolver.resolveFor(app, conversation))
-        return uploadsOrRefuse().consume(ids) { list: List<Upload> ->
+        return uploadsOrRefuse(caller).consume(ids) { list: List<Upload> ->
             kotlinx.coroutines.runBlocking {
                 dirs.tree.shared {
                     list.map { u ->
@@ -321,7 +339,8 @@ class ExternalDeskEntry(
         }
     }
 
-    private fun uploadsOrRefuse(): RemoteUploads = uploads ?: throw ExternalDesk.Refused(tr(R.string.external_no_files))
+    private fun uploadsOrRefuse(caller: ExternalDesk.Caller): RemoteUploads =
+        uploadsFor(caller) ?: throw ExternalDesk.Refused(tr(R.string.external_no_files))
 
     /** 和聊天页一样:这段对话 inbox 里的这几个文件复制进新任务 [child];有一个没复制成就整件不派(null)。 */
     private suspend fun copyInto(parent: String, child: String, files: List<Pair<String, Long>>): List<Pair<String, Long>>? {
@@ -345,17 +364,39 @@ class ExternalDeskEntry(
         }
     }
 
-    private companion object {
-        const val TAG = "MikaExternalDesk"
-        const val INBOX = "inbox"
-        const val CHUNK = 128 * 1024
-        const val LIST_SIZE = 20
+    companion object {
+        private const val TAG = "MikaExternalDesk"
+        private const val INBOX = "inbox"
+        private const val CHUNK = 128 * 1024
+        private const val MAX_INLINE_IMAGE_BYTES = 16L * 1024 * 1024
+        private const val LIST_SIZE = 20
+        private const val OWNERS_FILE = "external-desk/owners.json"
 
         /** 首轮回复还没落盘时多久看一眼有没有新建前台。 */
-        const val DESK_RECHECK_MS = 100L
+        private const val DESK_RECHECK_MS = 100L
+
+        /** 该会话是否由外部 MCP/OAuth 发起或接触过:派发出的后台任务一律按 RunOrigin.Mcp 受限执行。 */
+        fun isExternalConversation(filesDir: File, conversations: ConversationStore, id: String): Boolean {
+            if (ConversationOwners(File(filesDir, OWNERS_FILE)).of(id) != null) return true
+            return runCatching { conversations.turns(id) }.getOrDefault(emptyList()).any { it.via != null }
+        }
+
+        private fun readBounded(input: java.io.InputStream, limit: Long): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            var total = 0L
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > limit) throw ExternalDesk.Refused(tr(R.string.external_file_gone))
+                out.write(buf, 0, n)
+            }
+            return out.toByteArray()
+        }
 
         /** 从 [offset] 起读一段(最多 [CHUNK] 字节)。 */
-        fun chunk(input: java.io.InputStream, offset: Long): ByteArray {
+        private fun chunk(input: java.io.InputStream, offset: Long): ByteArray {
             var skip = offset
             while (skip > 0) {
                 val n = input.skip(skip)
@@ -371,17 +412,17 @@ class ExternalDeskEntry(
             return out.toByteArray()
         }
 
-        fun idOf(prefix: String, key: String): String =
+        private fun idOf(prefix: String, key: String): String =
             prefix + MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
 
-        fun kindOf(name: String): String = when {
+        private fun kindOf(name: String): String = when {
             mimeOf(name).startsWith("image/") -> "image"
             mimeOf(name).startsWith("video/") -> "video"
             mimeOf(name).startsWith("audio/") -> "audio"
             else -> "file"
         }
 
-        fun mimeOf(name: String): String =
+        private fun mimeOf(name: String): String =
             com.wangzan101.mika.media.Mimes.ofName(name) ?: "application/octet-stream"
     }
 }
@@ -402,6 +443,40 @@ private class LatestConversations(private val file: File) {
             com.wangzan101.mika.core.workspace.AtomicFiles.write(file, json.encodeToString(MapSerializer(String.serializer(), String.serializer()), m), durable = false)
         } catch (_: java.io.IOException) {
             // 记不下也照样接着这次的对话,只是重启后不知道接哪段
+        }
+    }
+
+    private fun load(): MutableMap<String, String> = map ?: runCatching {
+        json.decodeFromString<Map<String, String>>(file.readText()).toMutableMap()
+    }.getOrDefault(mutableMapOf()).also { map = it }
+}
+
+/** 外部对话归属映射(conversationId -> caller.key),用于隔离 OAuth 客户端与标记 MCP 发起的对话。 */
+private class ConversationOwners(private val file: File) {
+    private val json = Json { ignoreUnknownKeys = true }
+    private var map: MutableMap<String, String>? = null
+
+    @Synchronized fun of(conversation: String): String? = load()[conversation]
+
+    @Synchronized fun remember(conversation: String, ownerKey: String) {
+        val m = load()
+        if (m[conversation] == ownerKey) return
+        m[conversation] = ownerKey
+        save(m)
+    }
+
+    @Synchronized fun rememberIfAbsent(conversation: String, ownerKey: String) {
+        val m = load()
+        if (m.containsKey(conversation)) return
+        m[conversation] = ownerKey
+        save(m)
+    }
+
+    private fun save(m: MutableMap<String, String>) {
+        try {
+            file.parentFile?.mkdirs()
+            com.wangzan101.mika.core.workspace.AtomicFiles.write(file, json.encodeToString(MapSerializer(String.serializer(), String.serializer()), m), durable = false)
+        } catch (_: java.io.IOException) {
         }
     }
 

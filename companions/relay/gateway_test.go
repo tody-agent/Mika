@@ -470,3 +470,45 @@ func TestForwardedRequestCarriesCallerForPhoneCooldown(t *testing.T) {
 	sendFrame(t, c, frame{Type: "response", ID: in.ID, Status: 200})
 	<-done
 }
+
+func TestInvalidQueryAndCanceledClientKeepDeviceLinkAlive(t *testing.T) {
+	f := newFixture(t)
+	f.pair(t)
+	c := f.connect(t)
+
+	// Invalid raw query with '#' returns 400 without dropping the device tunnel.
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/v1/tasks", nil)
+	req.URL.RawQuery = "a=1#frag"
+	f.g.proxy(rec, req)
+	if rec.Code != 400 || !bytes.Contains(rec.Body.Bytes(), []byte("invalid_query")) {
+		t.Fatalf("expected 400 invalid_query, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Already-canceled client request returns without closing the device link.
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	creq := httptest.NewRequest("GET", "/api/v1/tasks", nil).WithContext(canceledCtx)
+	crec := httptest.NewRecorder()
+	f.g.proxy(crec, creq)
+
+	f.g.mu.Lock()
+	alive := f.g.device != nil
+	f.g.mu.Unlock()
+	if !alive {
+		t.Fatal("device link was closed by invalid query or canceled client request")
+	}
+
+	// Follow-up valid request still flows over the same device connection.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		in := readFrame(t, c)
+		sendFrame(t, c, frame{Type: "response", ID: in.ID, Status: 200, Headers: map[string]string{"cache-control": "no-store", "x-frame-options": "DENY"}, Body: []byte(`{"ok":true}`)})
+	}()
+	status, h, _ := f.request(t, "GET", "/api/v1/tasks", f.token, "", "")
+	<-done
+	if status != 200 || h.Get("Cache-Control") != "no-store" || h.Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("expected 200 with security headers, got %d %v", status, h)
+	}
+}
