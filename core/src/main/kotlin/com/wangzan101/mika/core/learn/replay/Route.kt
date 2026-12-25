@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.learn.replay
 import com.wangzan101.mika.core.safety.gate.CurrencyMarks
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.core.screen.uistate.UiElement
+import com.wangzan101.mika.core.screen.uistate.UiStates
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -26,9 +27,14 @@ data class Selector(
     val uniqueAtRecord: Boolean = false,
 )
 
-/** 一屏的锚点:前台包名 + 最多 [RouteAnchors.MAX] 段稳定文字。 */
+/** 一屏的锚点:前台包名 + 最多 [RouteAnchors.MAX] 段稳定文字 + 完整骨架与选中标签。 */
 @Serializable
-data class Anchors(val packageName: String?, val texts: List<String>)
+data class Anchors(
+    val packageName: String?,
+    val texts: List<String>,
+    val skeleton: List<String> = emptyList(),
+    val selected: List<String> = emptyList(),
+)
 
 /** [argsJson] 已去掉编号,输入文字里的槽写成 `{1}`。 */
 @Serializable
@@ -79,14 +85,18 @@ object RouteCodec {
 /** 从读屏里取选择器和锚点。 */
 object RouteAnchors {
     const val MAX = 3
+    const val MAX_SKELETON = 16
+    const val MAX_SELECTED = 8
     private const val MAX_LEN = 12
     /** 数字、时间、金额一类每次都可能变,不当锚点。 */
     private val VOLATILE = Regex("[0-9０-９" + CurrencyMarks.SYMBOL + "%]")
+    /** 常见设备型号词不进屏图骨架(类似 PhoneGo _DEVICE_NOISE)。 */
+    private val DEVICE_BRAND = Regex("\\b(xiaomi|redmi|pixel|galaxy|iphone)\\b", RegexOption.IGNORE_CASE)
     private val LIST_ROLES = setOf("list", "grid", "recycler", "scroll")
 
     fun stable(text: String): Boolean {
         val t = text.trim()
-        return t.length in 1..MAX_LEN && !VOLATILE.containsMatchIn(t)
+        return t.length in 1..MAX_LEN && !VOLATILE.containsMatchIn(t) && !DEVICE_BRAND.containsMatchIn(t)
     }
 
     private fun container(e: UiElement) = e.scrollable || e.role.lowercase() in LIST_ROLES
@@ -106,16 +116,26 @@ object RouteAnchors {
             .map { it.name.trim() }.distinct()
     }
 
-    fun before(s: ScreenSnapshot?, target: UiElement?): Anchors {
-        if (s == null) return Anchors(null, emptyList())
-        val self = target?.name?.trim()
-        return Anchors(s.packageName, texts(s).filter { it != self }.take(MAX))
+    /** 完整且已排序的当前选中标签(非可编辑、非滚动容器内、无 diff、不排除 target.name)。 */
+    fun selectedTexts(s: ScreenSnapshot): List<String> {
+        val boxes = s.elements.filter(::container)
+        return s.elements
+            .filter { e -> !e.editable && !container(e) && boxes.none { inside(e, it) } && UiStates.SELECTED in e.states && stable(e.name) }
+            .map { it.name.trim() }.distinct().sorted().take(MAX_SELECTED)
     }
 
-    /** 动作后新出现的文字(动作前那一屏没有的)。 */
+    fun before(s: ScreenSnapshot?, target: UiElement?): Anchors {
+        if (s == null) return Anchors(null, emptyList())
+        val all = texts(s)
+        val self = target?.name?.trim()
+        return Anchors(s.packageName, all.filter { it != self }.take(MAX), skeleton = all.take(MAX_SKELETON), selected = selectedTexts(s))
+    }
+
+    /** 动作后新出现的文字(动作前那一屏没有的);骨架与选中标签始终存完整快照。 */
     fun after(before: ScreenSnapshot?, after: ScreenSnapshot): Anchors {
         val old = before?.let(::texts)?.toSet().orEmpty()
-        return Anchors(after.packageName, texts(after).filter { it !in old }.take(MAX))
+        val all = texts(after)
+        return Anchors(after.packageName, all.filter { it !in old }.take(MAX), skeleton = all.take(MAX_SKELETON), selected = selectedTexts(after))
     }
 
     /**

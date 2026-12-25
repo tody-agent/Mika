@@ -150,12 +150,16 @@ class Replayer(
             // 屏图核对：changed=true 也可能落到错屏，认出落屏和预期屏比对；落错屏重读一次（过渡期读屏可能没跟上导航），仍错才交还
             val g = graph
             if (g != null && step.after.texts.isNotEmpty()) {
-                val expected = ScreenRecognizer.identify(step.after.texts.toSet(), g.nodes())
+                val expected = ScreenRecognizer.identify(step.after.texts.toSet(), g.nodes(), selectedTexts = step.after.selected.toSet())
                 if (expected != null) {
-                    var landedId = fresh?.let { ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes())?.id }
+                    var landedId = fresh?.let {
+                        ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                    }
                     if (landedId != expected.id) {
                         val retry = tools.interfaces.peek()
-                        landedId = retry?.let { ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes())?.id }
+                        landedId = retry?.let {
+                            ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                        }
                         if (landedId != expected.id) {
                             val pos = ScreenMapRender.renderPosition(g, landedId)
                             return diverged("landed on a different screen", pos.ifEmpty { now }, executed = true, screenMap = ScreenMapRender.renderMap(g, landedId))

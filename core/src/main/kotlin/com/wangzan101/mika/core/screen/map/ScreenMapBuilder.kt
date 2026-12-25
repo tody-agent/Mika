@@ -16,8 +16,10 @@ class ScreenMapBuilder {
             if (at.incomplete) continue
             val beforeApp = at.before.packageName
             val afterApp = at.after.packageName
-            val beforeNode = beforeApp?.let { visitOrCreate(graphs, it, at.before.texts) } ?: continue
-            val afterNode = afterApp?.let { visitOrCreate(graphs, it, at.after.texts) } ?: continue
+            val beforeTexts = at.before.skeleton.ifEmpty { at.before.texts }
+            val afterTexts = at.after.skeleton.ifEmpty { at.after.texts }
+            val beforeNode = beforeApp?.let { visitOrCreate(graphs, it, beforeTexts, at.before.selected) } ?: continue
+            val afterNode = afterApp?.let { visitOrCreate(graphs, it, afterTexts, at.after.selected) } ?: continue
 
             val effect = when {
                 beforeApp != afterApp -> TransitionEffect.LEFT_APP
@@ -26,31 +28,57 @@ class ScreenMapBuilder {
                 else -> TransitionEffect.NONE
             }
             val to = if (effect == TransitionEffect.LEFT_APP) null else afterNode.id
-            val edge = Transition(action = at.tool, target = at.target?.name?.takeIf { it.isNotEmpty() }, effect = effect, to = to, count = 1)
+            // Only pure navigation steps store selectors; never store TypeText args/values.
+            val navSelector = if (at.tool == "phone_tap" || at.tool == "phone_back") at.target else null
+            val edge = Transition(
+                action = at.tool,
+                target = at.target?.name?.takeIf { it.isNotEmpty() },
+                effect = effect,
+                to = to,
+                count = 1,
+                selector = navSelector,
+            )
 
             val nodes = graphs.getValue(beforeApp)
             val cur = nodes.getValue(beforeNode.id)
             val key = edge.key()
             val prev = cur.transitions[key]
-            nodes[beforeNode.id] = cur.copy(transitions = cur.transitions + (key to (prev?.let { it.copy(count = it.count + 1) } ?: edge)))
+            nodes[beforeNode.id] = cur.copy(
+                transitions = cur.transitions + (key to (prev?.let {
+                    it.copy(count = it.count + 1, selector = it.selector ?: edge.selector)
+                } ?: edge)),
+            )
         }
-        return graphs.mapValues { (app, nodes) -> ScreenGraph(app, nodes.toMap()) }
+        return graphs.mapValues { (app, nodes) -> ScreenGraph(app, nodes.toMap(), schemaVersion = ScreenGraph.CURRENT_SCHEMA_VERSION) }
     }
 
-    private fun visitOrCreate(graphs: MutableMap<String, MutableMap<String, ScreenNode>>, app: String, texts: List<String>): ScreenNode {
+    private fun visitOrCreate(
+        graphs: MutableMap<String, MutableMap<String, ScreenNode>>,
+        app: String,
+        texts: List<String>,
+        selected: List<String>,
+    ): ScreenNode {
         val nodes = graphs.getOrPut(app) { linkedMapOf() }
-        val id = ScreenId.of(app, ScreenId.signature(texts))
+        val id = ScreenId.of(app, ScreenId.signature(texts, selected))
         val existing = nodes[id]
         return if (existing != null) {
             val updated = existing.copy(
                 anchors = increment(existing.anchors, texts),
+                selectedAnchors = increment(existing.selectedAnchors, selected),
                 visits = existing.visits + 1,
                 status = "confirmed",
             )
             nodes[id] = updated
             updated
         } else {
-            val node = ScreenNode(id = id, app = app, anchors = texts.associateWith { 1 }, visits = 1, status = "provisional")
+            val node = ScreenNode(
+                id = id,
+                app = app,
+                anchors = texts.associateWith { 1 },
+                selectedAnchors = selected.associateWith { 1 },
+                visits = 1,
+                status = "provisional",
+            )
             nodes[id] = node
             node
         }

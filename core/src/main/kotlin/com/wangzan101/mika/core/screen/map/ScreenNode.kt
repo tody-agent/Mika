@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.map
 
+import com.wangzan101.mika.core.learn.replay.Selector
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 
@@ -7,7 +8,7 @@ import kotlinx.serialization.Serializable
 enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
 
 /**
- * 一条点击导航边：在某屏点 [action]（目标元素 [target]）→ 到 [to] 屏。
+ * 一条点击导航边：在某屏点 [action]（目标元素 [target] / 可选 [selector]）→ 到 [to] 屏。
  * [count] 走通几次，[offTrack] 点完没到预期几次。同一条边靠 [key] 去重。
  */
 @Serializable
@@ -18,13 +19,18 @@ data class Transition(
     val to: String?,
     val count: Int = 0,
     val offTrack: Int = 0,
+    val selector: Selector? = null,
 ) {
-    /** 去重键：同一 (动作, 目标, 效果, 到哪屏) 是一条边，次数/跑偏另计。 */
-    fun key(): String = "$action\u0000${target ?: ""}\u0000${effect.name}\u0000${to ?: ""}"
+    /** 去重键：同一 (动作, 目标或无字选择器, 效果, 到哪屏) 是一条边，次数/跑偏另计。 */
+    fun key(): String {
+        val tKey = if (!target.isNullOrEmpty()) target
+        else selector?.let { "${it.role}:${it.resourceId.orEmpty()}:${it.ordinal}" }.orEmpty()
+        return "$action\u0000$tKey\u0000${effect.name}\u0000${to ?: ""}"
+    }
 }
 
 /**
- * 一个结构页（屏）。身份靠骨架锚点 [anchors] 自描述；名字/层级字段本版留空，供以后标。
+ * 一个结构页（屏）。身份靠骨架锚点 [anchors] 与选中标签 [selectedAnchors] 自描述；名字/层级字段本版留空，供以后标。
  * [transitions] 键是 [Transition.key]，值是这条边。
  */
 @Serializable
@@ -37,6 +43,7 @@ data class ScreenNode(
     val transitions: Map<String, Transition> = emptyMap(),
     val visits: Int = 0,
     val status: String = "provisional",
+    val selectedAnchors: Map<String, Int> = emptyMap(),
 )
 
 /** 确定性屏 id：同一 (app, 骨架签名) 永远同一个 id，可整体重建逐字节相同。 */
@@ -47,6 +54,10 @@ object ScreenId {
         return bytes.take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
-    /** 骨架锚点签名：稳定骨架文字去重后排序拼接。建图与自检共用同一口径。 */
-    fun signature(texts: List<String>): String = texts.distinct().sorted().joinToString("\u0000")
+    /** 骨架锚点签名：稳定骨架文字与可选选中标签各自去重后排序拼接。建图与自检共用同一口径。 */
+    fun signature(texts: List<String>, selected: List<String> = emptyList()): String {
+        val base = texts.distinct().sorted().joinToString("\u0000")
+        val sel = selected.distinct().sorted()
+        return if (sel.isEmpty()) base else base + "\u0001" + sel.joinToString("\u0000")
+    }
 }

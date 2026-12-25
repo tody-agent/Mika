@@ -17,7 +17,8 @@ class FileScreenMapStore(dir: File) : ScreenMapStore {
     @Synchronized override fun load(app: String): ScreenGraph? {
         val f = fileOf(app)
         if (!f.isFile) return null
-        return runCatching { ScreenGraphCodec.decode(f.readText()) }.getOrNull()
+        val decoded = runCatching { ScreenGraphCodec.decode(f.readText()) }.getOrNull() ?: return null
+        return decoded.takeIf { it.schemaVersion >= ScreenGraph.CURRENT_SCHEMA_VERSION }
     }
 
     @Synchronized override fun save(app: String, graph: ScreenGraph) {
@@ -28,6 +29,13 @@ class FileScreenMapStore(dir: File) : ScreenMapStore {
         runCatching {
             Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }.onFailure { tmp.delete() }
+    }
+
+    @Synchronized override fun update(app: String, transform: (ScreenGraph) -> ScreenGraph): ScreenGraph? {
+        val current = load(app) ?: return null
+        val updated = transform(current)
+        save(app, updated)
+        return updated
     }
 
     @Synchronized override fun apps(): List<String> =

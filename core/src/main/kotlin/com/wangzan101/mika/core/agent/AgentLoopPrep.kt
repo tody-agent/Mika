@@ -136,8 +136,10 @@ internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e:
     if (pkg == null || screenMaps == null || !ctx.firstScreenMapAttempt(pkg)) return
     val graph = screenMaps.load(pkg)
     if (graph == null || graph.nodes.isEmpty()) return
-    val skeleton = tools.interfaces.peek()?.let { s -> RouteAnchors.texts(s).toSet() }
-    ScreenMapRender.renderMapFor(graph, skeleton)?.let { map ->
+    val peek = tools.interfaces.peek()
+    val skeleton = peek?.let { RouteAnchors.texts(it).toSet() }
+    val selected = peek?.let { RouteAnchors.selectedTexts(it).toSet() }.orEmpty()
+    ScreenMapRender.renderMapFor(graph, skeleton, selected)?.let { map ->
         history += ctx.screenMap(pkg, map)
     }
 }
