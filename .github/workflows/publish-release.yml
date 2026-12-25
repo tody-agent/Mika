@@ -1,0 +1,78 @@
+name: Publish Security Patched Release
+
+on:
+  push:
+    branches:
+      - security/audit-fixes-and-apk
+    paths:
+      - .github/workflows/publish-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Publish v0.1.72-security-patched release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download APKs from Actions run 51719893986
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download 51719893986 -n Mika-security-patched-apks -D dist
+          ls -lh dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Create GitHub Release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="v0.1.72-security-patched"
+          NOTES="$(cat <<'EOF'
+          Bản đóng gói **Mika v0.1.72 (`perf`, không debuggable, đã ký APK Signature Scheme v2)** sau kiểm toán bảo mật (`cloudflare/security-audit-skill`) và áp dụng các bản vá trên nhánh `security/audit-fixes-and-apk`.
+
+          ### Tệp đính kèm
+          - **`Mika-v0.1.72-security-patched-arm64.apk`** (`159 MB`, khuyến nghị cho điện thoại Android 64-bit)
+            - SHA-256: `2f7a760ed764cee0e8726fc7a6b6101c876daa9278335a43917e1bd9a12e4fdf`
+          - **`Mika-v0.1.72-security-patched-universal.apk`** (`171 MB`, dùng nếu máy không phải `arm64-v8a`)
+            - SHA-256: `48ce5525cfa8fcffc947051456e234c6e96b0184826e9d7b03c2091d045c0692`
+          - **`SHA256SUMS.txt`**
+
+          ### Thông tin APK
+          - Package ID: `com.wangzan101.mika` (`versionCode=73`, `versionName=0.1.72`, `minSdk=29`, `targetSdk=35`)
+          - Build source: [GitHub Actions Run #51719893986](https://github.com/tody-agent/Mika/actions/runs/51719893986)
+          - Signing cert SHA-256: `41cffc71d9d1cb9de5070b170bf561acebb6dd6d91003a6f9156c58550ba1cbe`
+
+          ### Kiểm thử đã xác minh
+          - `companions/relay`: PASS `24/24`
+          - `companions/tailscale`: PASS `4/4`
+          - `:core:test`: PASS `5,422/5,422` (Run `#51715561544`)
+          - `:app:testDebugUnitTest`: PASS `5,316/5,316` (Run `#51717915313`)
+
+          ### Lưu ý khi cài lên Android máy phụ
+          - Gỡ bản Mika gốc nếu khác chữ ký trước khi cài bản này.
+          - Bật **Accessibility** và dùng **Wireless Debugging / Shizuku non-root (UID 2000)**; giữ tùy chọn **Root commands** ở trạng thái **TẮT**.
+          - Lưu ý: Do chưa biên dịch lại native `libmikarun.so`, PRoot vẫn chia sẻ `/proc` và `rootfs` cùng UID — không chạy đồng thời mã không tin cậy với tác vụ chứa secret trong Linux sandbox.
+          EOF
+          )"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber \
+              dist/Mika-v0.1.72-security-patched-arm64.apk \
+              dist/Mika-v0.1.72-security-patched-universal.apk \
+              dist/SHA256SUMS.txt
+          else
+            gh release create "$TAG" \
+              --target "9272b6072c1cc37368d7abbc7d1505d86a455352" \
+              --title "Mika v0.1.72 (Security Patched)" \
+              --notes "$NOTES" \
+              dist/Mika-v0.1.72-security-patched-arm64.apk \
+              dist/Mika-v0.1.72-security-patched-universal.apk \
+              dist/SHA256SUMS.txt
+          fi
