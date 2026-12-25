@@ -53,6 +53,8 @@ private const val ISSUED_MEMORY = 256
 private const val LIMIT_TEXT_MAX = 120
 /** 一次就读到空树时等这么久再重读一次:窗口刚切走、正在重绘、无障碍还没吐出节点,都会让这一屏暂时是空的。 */
 private const val BLANK_RETRY_MS = 300L
+private const val ULTRAFAST_MAX_CONTROLS = 250
+private const val ULTRAFAST_MAX_TEXT_CHARS = 4000
 
 /** find_visually 找到的一个点:找的是什么、给的原文、视觉模型看到的字;不可逆判定都要看。[unverified]:只靠看图、没有佐证。 */
 internal class Located(val target: String, val text: String?, val seen: String?, val unverified: Boolean = false)
@@ -120,6 +122,9 @@ internal class ScreenSession(
             readAt.clear()
             shown = null
             chain.clear()
+            lastTreeSnapshotId = null
+            lastTree = null
+            lastOcrLines = emptyList()
             stale = true
             accessRevision = state.revision
         }
@@ -480,6 +485,57 @@ internal class ScreenSession(
 
     /** 最近一次读屏判的树够不够用;判效果时据此说「看不出变化」还是「没点上」。 */
     private var lastTree: TreeCheck? = null
+    private var lastTreeSnapshotId: String? = null
+    private var lastOcrLines: List<VisibleTextLine> = emptyList()
+
+    /** Boundary-clean projection of the latest non-stale snapshot for `UltrafastStepper`. */
+    fun ultrafastSnapshot(): com.wangzan101.mika.core.tool.UltrafastScreen? {
+        if (stale) return null
+        val s = lastSnapshot ?: return null
+        if (!s.hasWindow && s.packageName == null && s.web == null && s.elements.isEmpty()) return null
+        val isWeb = s.web != null
+        val treeAdequate = if (isWeb) {
+            s.web!!.dialog == null && s.elements.any { it.meaningful }
+        } else {
+            val quality = if (lastTreeSnapshotId == s.snapshotId) lastTree?.quality else TreeAdequacy.ofTree(s).quality
+            quality == TreeQuality.Adequate
+        }
+        val ocr = if (lastTreeSnapshotId == s.snapshotId) lastOcrLines else emptyList()
+        val paymentPage = com.wangzan101.mika.core.safety.gate.IrreversibleDetector.paymentPage(s) != null
+        val controls = s.elements.asSequence().filter { it.meaningful }.take(ULTRAFAST_MAX_CONTROLS).map { e ->
+            val value = if (e.editable && !e.secret) {
+                if (isWeb) e.name.takeIf { it.isNotEmpty() && it != e.placeholder }
+                else e.name.takeIf { !e.hint && it.isNotEmpty() }
+            } else null
+            com.wangzan101.mika.core.tool.UltrafastControl(
+                ref = e.ref,
+                role = e.role,
+                name = if (e.secret && e.editable) "" else e.name,
+                value = value,
+                placeholder = e.placeholder,
+                clickable = e.clickable,
+                editable = e.editable,
+                scrollable = e.scrollable,
+                secret = e.secret,
+                focused = e.focused,
+                searchField = e.searchField,
+                states = e.states,
+                href = e.href,
+            )
+        }.toList()
+        return com.wangzan101.mika.core.tool.UltrafastScreen(
+            surfaceId = surface.id,
+            snapshotId = s.snapshotId,
+            place = s.web?.url ?: s.packageName,
+            title = s.web?.title,
+            visibleText = observationText(s, ocr).takeWhole(ULTRAFAST_MAX_TEXT_CHARS),
+            treeAdequate = treeAdequate,
+            changedDuringRead = s.changedDuringRead,
+            protected = s.protected,
+            paymentPage = paymentPage,
+            controls = controls,
+        )
+    }
 
     /**
      * 这一屏的树缺了一块或不能用(只在手机上判,和读屏结果里的 treeQuality 同一口径):光看树判不准时按最近一次读屏(读过屏上文字)的判断。
@@ -525,10 +581,18 @@ internal class ScreenSession(
      */
     private suspend fun readTree(s: ScreenSnapshot): TreeRead {
         val tree = TreeAdequacy.ofTree(s)
-        if (tree.quality == TreeQuality.Adequate || tree.quality == TreeQuality.Protected) return TreeRead(tree, null, null).also { lastTree = it.tree }
+        if (tree.quality == TreeQuality.Adequate || tree.quality == TreeQuality.Protected) {
+            return TreeRead(tree, null, null).also {
+                lastTree = it.tree
+                lastTreeSnapshotId = s.snapshotId
+                lastOcrLines = emptyList()
+            }
+        }
         val (ocr, status) = visibleText(s, if (tree.poor) OCR_WAIT_POOR_MS else OCR_WAIT_MS)
         val checked = TreeAdequacy.withText(tree, ocr)
         lastTree = checked
+        lastTreeSnapshotId = s.snapshotId
+        lastOcrLines = ocr.orEmpty()
         // 树不够用、屏上文字也一行没有:照实说为什么,模型才知道该看图找,而不是再读一次
         return TreeRead(checked, ocr, status.takeIf { quality(checked) != null && ocr.isNullOrEmpty() })
     }

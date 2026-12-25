@@ -372,6 +372,10 @@ internal class Interfaces(
 
     /** 运行状态里写的这块屏此刻的版本(网页的手机版、电脑版);没有或读不到为 null。 */
     override suspend fun mode(): String? = focus.surfaces.firstNotNullOfOrNull { it.mode }?.invoke()
+
+    override fun ultrafastSnapshot(): com.wangzan101.mika.core.tool.UltrafastScreen? = session.ultrafastSnapshot()
+
+    override suspend fun uiRevision(): Long? = screenAttempt { session.screen.uiRevision() }
 }
 
 private val APP_TARGET_VERBS = setOf(Verb.LaunchApp, Verb.OpenLink, Verb.ShareText, Verb.SetAlarm, Verb.SetTimer, Verb.ShowAlarms, Verb.AddCalendarEvent)
