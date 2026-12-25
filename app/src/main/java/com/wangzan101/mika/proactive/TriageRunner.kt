@@ -39,7 +39,13 @@ class TriageHooks(
     val callsToday: () -> Long,
     val usageVersion: () -> StateFlow<Long>,
     val busy: StateFlow<Boolean>,
-)
+    val decisionTarget: () -> TriageTarget? = { null },
+    val decisionModel: () -> com.wangzan101.mika.core.model.decision.DecisionModel? = { null },
+    val allowFreeOnNotices: () -> Boolean = { false },
+) {
+    /** Effective target used by notification triage (decision model when eligible, else generative chat model). */
+    fun triageTarget(): TriageTarget? = decisionTarget() ?: target()
+}
 
 enum class TriageStatus {
     Off,
@@ -225,13 +231,13 @@ internal class TriageRunner(
         planner.sync(inbox.state.value, now)
         if (!on()) return stopAndPublish(TriageStatus.Off)
         if (readLocked()) return stopAndPublish(TriageStatus.Locked)
-        when (TriageGate.of(true, consent(), hooks.target())) {
+        when (TriageGate.of(true, consent(), hooks.triageTarget())) {
             TriageGate.NoModel -> return stopAndPublish(TriageStatus.NoModel)
             TriageGate.NeedsConsent -> return stopAndPublish(TriageStatus.NeedsConsent)
             else -> {}
         }
         // 连不上模型、正停着:到点再看(钟被往回拨了、剩下的比最长的一级还长的不算;换了服务商或模型的不再停)
-        if (unreachable > 0 && unreachableTarget?.isFor(hooks.target()) != true) reachableAgain()
+        if (unreachable > 0 && unreachableTarget?.isFor(hooks.triageTarget()) != true) reachableAgain()
         val offlineFor = unreachableUntilMs - now
         if (unreachable > 0 && offlineFor > 0 && offlineFor <= TriagePlanner.BACKOFF_MS.last()) {
             timer = scope.launch {
@@ -267,32 +273,45 @@ internal class TriageRunner(
         if (items.isEmpty()) return publish(TriageStatus.Idle)
         // 同意是对着这一家的这个模型给的:对着建模型用的那个目标再对一次,回来时再对一次
         val consented = consent()
+        val decision = try {
+            hooks.decisionModel()
+        } catch (e: Exception) {
+            log("triage decision model unavailable: ${e.javaClass.simpleName}")
+            null
+        }
+        val decisionTarget = if (decision != null) hooks.decisionTarget() else null
         // 建模型(要解密 Key)出错算这一批失败,不留着待判定:否则每来一条都再出一次错
         val built = try {
             hooks.model(ProactiveCall.Triage)
         } catch (e: Exception) {
-            planner.fail(clock())
-            log("triage model unavailable: ${e.javaClass.simpleName}")
-            return publish(TriageStatus.Idle)
+            if (decision == null) {
+                planner.fail(clock())
+                log("triage model unavailable: ${e.javaClass.simpleName}")
+                return publish(TriageStatus.Idle)
+            }
+            log("triage fallback model unavailable: ${e.javaClass.simpleName}")
+            null
         }
-        if (built == null || consented == null) {
+        val activeTarget = decisionTarget ?: built?.target
+        if (activeTarget == null || (decision == null && built == null) || consented == null) {
             planner.abort()
             return publish(TriageStatus.NoModel)
         }
         // 门口查过之后配置可能变了:建模型用的不是同意过的那个,就不发(照旧待判定,等用户重新确认)
-        if (!consented.covers(built.target)) {
+        if (!consented.covers(activeTarget)) {
             planner.abort()
             log("triage not sent: target is not the consented one")
             return publish(TriageStatus.NeedsConsent)
         }
-        val model = built.model
+        val model = built?.model
+        val allowFree = hooks.allowFreeOnNotices()
         val lang = language()
         publish(TriageStatus.Sending)
         // 先记下作业再开始跑:请求体里要拿它和 inFlight 比
         val job = scope.launch(start = CoroutineStart.LAZY) {
             // 这里抛出去会带垮整个看守(锁屏、归纳都在里面):读回复时出了意外也只算这批失败
             val result = try {
-                NoticeTriage(model, lang).triage(items)
+                NoticeTriage(model, lang, decision = decision, allowFreeOnNotices = allowFree).triage(items)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -307,7 +326,7 @@ internal class TriageRunner(
             try {
                 val now = clock()
                 planner.sync(inbox.state.value, now)
-                val stillConsented = runCatching { on() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
+                val stillConsented = runCatching { on() && consent() == consented && consented.covers(hooks.triageTarget()) }.getOrDefault(false)
                 if (!stillConsented) {
                     planner.abort()
                     log("triage result dropped: consent or switch changed")
@@ -323,7 +342,7 @@ internal class TriageRunner(
                         if (result.unreachable || result.unanswered) {
                             unreachable++
                             unreachableUntilMs = now + TriagePlanner.failureHoldMs(unreachable)
-                            unreachableTarget = TriageConsent.of(built.target)
+                            unreachableTarget = TriageConsent.of(activeTarget)
                         }
                     }
                     TriageResult.BudgetExhausted -> planner.budgetExhausted(now)

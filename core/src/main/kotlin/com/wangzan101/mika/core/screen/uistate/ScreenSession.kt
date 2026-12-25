@@ -71,6 +71,7 @@ internal class ScreenSession(
     val shots: Shots,
     vision: VisionService? = null,
     private val adaptiveVision: Boolean = false,
+    decision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
 ) {
     /** 手机模型结果不按元素数量截断;网页仍沿用自己的输出预算。 */
     private val modelElementsLimit get() = if (surface.id == "phone") Int.MAX_VALUE else MAX_ELEMENTS
@@ -103,7 +104,7 @@ internal class ScreenSession(
     val locatedInfo = mutableMapOf<String, Located>()
     /** 上次写操作之后看过 describe:这期间的坐标点击按看图得来的点对待。 */
     var described = false
-    val locator = vision?.let { Locator(screen, it, located, surface.family) }
+    val locator = vision?.let { Locator(screen, it, located, surface.family, decision) }
 
     fun clearLocated() { located.clear(); locatedInfo.clear(); described = false }
 

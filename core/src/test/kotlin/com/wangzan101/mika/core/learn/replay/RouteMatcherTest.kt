@@ -182,4 +182,41 @@ class RouteMatcherTest {
         val got = RouteMatcher(FakeModel(), MemRoutes(*routes.toTypedArray()), null).candidates(goal)
         assertEquals(listOf("r1", "r2", "r3", "r4", "r5"), got.map { it.id })
     }
+
+    @Test fun evaluateApiIsPreferredOverChoose() = runTest {
+        val m = FakeModel()
+        var chooseCalled = false
+        var evaluateCalled = false
+        val decision = object : DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ): DecisionChoice {
+                chooseCalled = true
+                error("should use evaluate")
+            }
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ): com.wangzan101.mika.core.model.decision.DecisionResult {
+                evaluateCalled = true
+                return com.wangzan101.mika.core.model.decision.DecisionResult(
+                    mapOf(
+                        "route" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("route_0", mapOf("route_0" to 0.96, "skip" to 0.04)),
+                        "applicable" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Noul(0.98),
+                    ),
+                    modelUsed = "google/gemini-decision-2",
+                )
+            }
+        }
+        val selected = RouteMatcher(m, MemRoutes(memo), null, decision).choose(goal)
+        assertEquals(RouteChoice(memo, listOf("今天天气不错")), selected)
+        assertTrue(evaluateCalled)
+        assertTrue(!chooseCalled)
+        assertTrue(m.requests.isEmpty())
+    }
 }

@@ -153,7 +153,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     // 收尾和学习都是主循环之外的一次性调用:带上各自的备援链和重试
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
         RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
-        runRecords, priorTurns)
+        runRecords, priorTurns, decision = decision)
     return agent
 }
 

@@ -256,7 +256,7 @@ class ProactiveRuntime(
     // ---- 判定 ----
 
     /** 判定实际会用的服务商和模型;没配模型为 null。只在主动能力开着时由本页取。 */
-    fun triageTarget(): TriageTarget? = triageHooks.target()
+    fun triageTarget(): TriageTarget? = triageHooks.triageTarget()
 
     /**
      * 用户在页面上勾选、取消勾选一个 App:选了的读它的通知,也从它归纳。取消时它已收的事件、存着的原文、

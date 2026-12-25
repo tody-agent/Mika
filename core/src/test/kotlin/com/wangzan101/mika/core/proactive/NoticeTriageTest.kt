@@ -305,4 +305,108 @@ class NoticeTriageTest {
         assertNull(NoticeTriage.parse("{".repeat(3_000) + "{}".repeat(3_000) + answer, listOf("n1")))
         assertNull(NoticeTriage.parse("{".repeat(3_000) + "{}".repeat(3_000) + "$answer Hope this helps.", listOf("n1")))
     }
+
+    @Test fun batchedDecisionTriagesAllItemsInOneCallWithPrivacyOption() = runTest {
+        var calls = 0
+        var seenDisallowFree: Boolean? = null
+        val decision = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ): com.wangzan101.mika.core.model.decision.DecisionResult {
+                calls++
+                seenDisallowFree = options.disallowFreeTrialLogged
+                assertEquals(setOf("n1", "n2", "n3"), questions.keys)
+                return com.wangzan101.mika.core.model.decision.DecisionResult(
+                    mapOf(
+                        "n1" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("surface", mapOf("surface" to 0.9, "remember" to 0.05, "ignore" to 0.05)),
+                        "n2" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("remember", mapOf("surface" to 0.1, "remember" to 0.7, "ignore" to 0.2)),
+                        // 1/3 uncertain (<= 50%) -> treated as Ignore without falling back to ChatModel
+                        "n3" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("surface", mapOf("surface" to 0.5, "remember" to 0.25, "ignore" to 0.25)),
+                    ),
+                    modelUsed = "google/gemini-decision-2",
+                )
+            }
+        }
+        val chat = Fake { error("should not fall back") }
+        val r = NoticeTriage(chat, "English", decision = decision, allowFreeOnNotices = false).triage(items(3)) as TriageResult.Judged
+        assertEquals(1, calls)
+        assertEquals(true, seenDisallowFree)
+        assertEquals(0, chat.calls.size)
+        assertEquals(TriageVerdict(TriageDecision.Surface, ""), r.verdicts["k1"])
+        assertEquals(TriageVerdict(TriageDecision.Remember, ""), r.verdicts["k2"])
+        assertEquals(TriageVerdict(TriageDecision.Ignore, ""), r.verdicts["k3"])
+    }
+
+    @Test fun decisionMajorityUncertainOrRefusalFallsBackToChatAndBudgetStopsImmediately() = runTest {
+        val uncertainDecision = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ) = com.wangzan101.mika.core.model.decision.DecisionResult(
+                mapOf(
+                    "n1" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("surface", mapOf("surface" to 0.5, "remember" to 0.3, "ignore" to 0.2)),
+                    "n2" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("remember", mapOf("surface" to 0.2, "remember" to 0.5, "ignore" to 0.3)),
+                ),
+            )
+        }
+        val chat = Fake { ok }
+        val r1 = NoticeTriage(chat, "English", decision = uncertainDecision).triage(items(2)) as TriageResult.Judged
+        assertEquals(1, chat.calls.size)
+        assertEquals(TriageDecision.Surface, r1.verdicts["k1"]?.decision)
+
+        val refusalDecision = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ) = com.wangzan101.mika.core.model.decision.DecisionResult(
+                mapOf("n1" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Refusal, "n2" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Refusal),
+            )
+        }
+        val chat2 = Fake { ok }
+        NoticeTriage(chat2, "English", decision = refusalDecision).triage(items(2))
+        assertEquals(1, chat2.calls.size)
+
+        val budgetDecision = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ): com.wangzan101.mika.core.model.decision.DecisionResult = throw ModelError.ProactiveBudgetExceeded(limit = 100, used = 100)
+        }
+        val chat3 = Fake { error("budget should stop immediately") }
+        assertEquals(TriageResult.BudgetExhausted, NoticeTriage(chat3, "English", decision = budgetDecision).triage(items(1)))
+        assertEquals(0, chat3.calls.size)
+    }
 }

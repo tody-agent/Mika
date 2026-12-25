@@ -541,4 +541,47 @@ class DeskBrainTest {
         assertEquals(1, model.seen.size)
         assertEquals(0, strict.asked)
     }
+
+    @Test
+    fun decisionFollowThroughShortCircuitsAndFallsBackWhenUncertain() = runBlocking {
+        fun decisionReturning(noul: Double) = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ) = com.wangzan101.mika.core.model.decision.DecisionResult(
+                mapOf("started_nothing" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Noul(noul)),
+                modelUsed = "test-decision",
+            )
+        }
+
+        // High noul (>= 0.80): sends back without calling judge ChatModel
+        val judgeNever = Judge("FINE")
+        val chatYes = Scripted(promise, dispatch, listOf(Part.Text("")))
+        val ctxYes = ToolRecorder()
+        LlmBrain(chatYes, "rules", deskTools, judge = judgeNever, decision = decisionReturning(0.92)).reply("查一下天气", ctxYes)
+        assertEquals(3, chatYes.seen.size)
+        assertEquals(listOf(DeskTools.DISPATCH), ctxYes.calls)
+        assertEquals(0, judgeNever.asked)
+
+        // Low noul (<= 0.20): leaves reply alone without calling judge ChatModel
+        val chatNo = Scripted(listOf(Part.Text("今天晴")))
+        LlmBrain(chatNo, "rules", deskTools, judge = judgeNever, decision = decisionReturning(0.08)).reply("查一下天气", ToolRecorder())
+        assertEquals(1, chatNo.seen.size)
+        assertEquals(0, judgeNever.asked)
+
+        // Uncertain (0.20..0.80): falls back to judge ChatModel
+        val judgeFallback = Judge("FINE")
+        val chatMid = Scripted(promise)
+        LlmBrain(chatMid, "rules", deskTools, judge = judgeFallback, decision = decisionReturning(0.50)).reply("查一下天气", ToolRecorder())
+        assertEquals(1, chatMid.seen.size)
+        assertEquals(1, judgeFallback.asked)
+    }
 }

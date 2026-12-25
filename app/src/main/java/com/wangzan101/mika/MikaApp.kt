@@ -45,6 +45,7 @@ import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.knowledge.FileRouteStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.checkProactiveBudget
 import com.wangzan101.mika.settings.proactiveTarget
 import com.wangzan101.mika.settings.proactiveTargeted
 import com.wangzan101.mika.task.FileChildRunStore
@@ -433,6 +434,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             target = { providers.proactiveTarget() }, model = { call -> providers.proactiveTargeted(call) },
             tokensToday = { usage.proactiveTokensToday() }, callsToday = { usage.proactiveCallsToday() },
             usageVersion = { usage.version }, busy = taskState.busy,
+            decisionTarget = { com.wangzan101.mika.settings.DecisionSettings.get(this).activeProactiveTarget() },
+            decisionModel = {
+                com.wangzan101.mika.settings.DecisionSettings.get(this).createProactiveModel {
+                    providers.checkProactiveBudget()
+                }
+            },
+            allowFreeOnNotices = { com.wangzan101.mika.settings.DecisionSettings.get(this).state.value.allowFreeOnNotices },
         ),
             // 小应用的通知数据来源开着时监听要一直连着(主动能力关着、锁屏时也是)
             keepBound = { com.wangzan101.mika.miniapp.NoticeFeedListener.keepBound(this) },

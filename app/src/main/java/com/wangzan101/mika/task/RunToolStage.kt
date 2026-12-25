@@ -131,7 +131,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 adaptiveVision = true,
                 // 子代理也能搜、能不开浏览器读网页:并行查资料时不必都退回浏览器
                 webSearch = searchSettings.service(), webFetch = searchSettings.fetch(),
-                miniapps = miniApps)
+                miniapps = miniApps,
+                decision = m.decision)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
                 // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
@@ -260,7 +261,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         pluginArgsDir = java.io.File(service.cacheDir, "plugin-args"),
         miniapps = miniApps,
         // 设置里登录了 ChatGPT Skydive、这台手机开得了 WebRTC 才给(条件检查、子任务不给)
-        skydive = skydivePort(conditionCheck || provenance.origin == RunOrigin.Child))
+        skydive = skydivePort(conditionCheck || provenance.origin == RunOrigin.Child),
+        decision = m.decision)
     dispatcher = tools
     tools.manualControl = manualControl
     manualTargetNow = target@{

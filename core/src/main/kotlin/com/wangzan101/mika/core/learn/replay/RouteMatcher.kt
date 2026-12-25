@@ -7,8 +7,13 @@ import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.miniapp.PageValues
+import com.wangzan101.mika.core.model.decision.DecisionAnswer
+import com.wangzan101.mika.core.model.decision.DecisionChoice
+import com.wangzan101.mika.core.model.decision.DecisionError
 import com.wangzan101.mika.core.model.decision.DecisionModel
 import com.wangzan101.mika.core.model.decision.DecisionPolicy
+import com.wangzan101.mika.core.model.decision.DecisionQuestion
+import com.wangzan101.mika.core.model.decision.DecisionState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -68,20 +73,37 @@ class RouteMatcher(
                 val routesById = choices.mapIndexed { i, c -> "route_$i" to c }.toMap()
                 val options = routesById.mapValues { it.value.route.template } +
                     ("skip" to "Do not reuse a route; let the main model plan this request.")
+                val state = buildJsonObject {
+                    put("currentRequest", goal)
+                    put("routes", buildJsonObject {
+                        routesById.forEach { (id, c) -> put(id, buildJsonObject {
+                            put("template", c.route.template)
+                            // 槽值按原字抽出来(回放时照它输入);给模型看的那份从原话里照原样带上标记,页面值出口处照样包成数据
+                            put("boundParameters", JsonArray(c.slots.map { JsonPrimitive(PageValues.excerpt(goal, it)) }))
+                            put("tools", JsonArray(c.route.steps.map { JsonPrimitive(it.tool) }))
+                        }) }
+                    })
+                }
+                val applicability = "Does at least one supplied route fulfill the entire currentRequest without adding an action, dropping a constraint, or changing its meaning?"
                 val picked = try {
                     withTimeoutOrNull(10_000L) {
-                        decision.choose(buildJsonObject {
-                            put("currentRequest", goal)
-                            put("routes", buildJsonObject {
-                                routesById.forEach { (id, c) -> put(id, buildJsonObject {
-                                    put("template", c.route.template)
-                                    // 槽值按原字抽出来(回放时照它输入);给模型看的那份从原话里照原样带上标记,页面值出口处照样包成数据
-                                    put("boundParameters", JsonArray(c.slots.map { JsonPrimitive(PageValues.excerpt(goal, it)) }))
-                                    put("tools", JsonArray(c.route.steps.map { JsonPrimitive(it.tool) }))
-                                }) }
-                            })
-                        }, Prompts.role("route_decision"), options,
-                            "Does at least one supplied route fulfill the entire currentRequest without adding an action, dropping a constraint, or changing its meaning?")
+                        try {
+                            val evaluated = decision.evaluate(
+                                DecisionState.Json(state),
+                                mapOf(
+                                    "route" to DecisionQuestion.Choice(Prompts.role("route_decision"), options),
+                                    "applicable" to DecisionQuestion.Noul(applicability),
+                                ),
+                            )
+                            val choice = evaluated.answers["route"] as? DecisionAnswer.Choice
+                            val app = evaluated.answers["applicable"] as? DecisionAnswer.Noul
+                            if (choice != null && app != null) {
+                                val prob = choice.probabilities[choice.choice] ?: Double.NaN
+                                DecisionChoice(choice.choice, prob, app.noul)
+                            } else null
+                        } catch (_: DecisionError.InvalidRequest) {
+                            decision.choose(state, Prompts.role("route_decision"), options, applicability)
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -90,14 +112,16 @@ class RouteMatcher(
                 }
                 val confident = picked != null && picked.probability.isFinite() &&
                     picked.probability in DecisionPolicy.MIN_PROBABILITY..1.0
-                if (confident && picked?.choice == "skip") {
-                    onDecision("skipped")
-                    return null
-                }
-                if (confident && picked != null && picked.choice in routesById &&
-                    picked.applicable?.let { it.isFinite() && it in DecisionPolicy.MIN_APPLICABLE..1.0 } == true) {
-                    onDecision("selected")
-                    return routesById.getValue(picked.choice)
+                if (picked != null && confident) {
+                    if (picked.choice == "skip") {
+                        onDecision("skipped")
+                        return null
+                    }
+                    if (picked.choice in routesById &&
+                        picked.applicable?.let { it.isFinite() && it in DecisionPolicy.MIN_APPLICABLE..1.0 } == true) {
+                        onDecision("selected")
+                        return routesById.getValue(picked.choice)
+                    }
                 }
                 onDecision("fallback")
             }

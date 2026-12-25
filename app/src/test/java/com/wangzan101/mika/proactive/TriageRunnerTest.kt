@@ -702,4 +702,61 @@ class TriageRunnerTest {
         assertEquals(2, again.model.calls.size)
         assertEquals(1, again.runner.state.value.counts.judged)
     }
+
+    @Test fun decisionTargetAndModelRunTriageWithoutChangingLearnTarget() = runTest {
+        val chatTarget = TriageTarget("chat-p", "Chat", "chat-m")
+        val decTarget = TriageTarget("openrouter-decision", "OpenRouter", "google/gemini-decision-2")
+        val chatModel = Fake { error("should not invoke chat fallback") }
+        var decisionCalls = 0
+        val decisionModel = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ): com.wangzan101.mika.core.model.decision.DecisionResult {
+                decisionCalls++
+                return com.wangzan101.mika.core.model.decision.DecisionResult(
+                    mapOf("n1" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice(
+                        "remember", mapOf("surface" to 0.1, "remember" to 0.8, "ignore" to 0.1),
+                    )),
+                    modelUsed = "google/gemini-decision-2",
+                )
+            }
+        }
+        val hooks = TriageHooks(
+            target = { chatTarget },
+            model = { TargetedModel(chatTarget, chatModel) },
+            tokensToday = { 0 }, callsToday = { 0 },
+            usageVersion = { MutableStateFlow(0L) },
+            busy = MutableStateFlow(false),
+            decisionTarget = { decTarget },
+            decisionModel = { decisionModel },
+        )
+        assertEquals(chatTarget, hooks.target())
+        assertEquals(decTarget, hooks.triageTarget())
+
+        val inbox = NoticeInbox(clock = { testScheduler.currentTime }, zone = { ZoneOffset.UTC })
+        val runner = TriageRunner(
+            inbox, hooks,
+            on = { true }, consent = { TriageConsent.of(decTarget) },
+            budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
+            language = { "English" }, clock = { testScheduler.currentTime },
+            planner = TriagePlanner(zone = { ZoneOffset.UTC }),
+        )
+        val job = backgroundScope.launch { runner.watch(MutableStateFlow(false)) { false } }
+        runCurrent()
+        inbox.add(NoticeRecord("k1", "com.chat", 1L, "Alice", "meeting at 3pm"))
+        wait(TriagePlanner.WINDOW_MS)
+        assertEquals(1, decisionCalls)
+        assertEquals(0, chatModel.calls.size)
+        assertEquals(TriageDecision.Remember, (runner.state.value.marks["k1"] as? TriageMark.Done)?.verdict?.decision)
+        job.cancel()
+    }
 }

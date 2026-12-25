@@ -45,6 +45,7 @@ internal class LearnKit(
     val agent: AgentLoop, val catalog: GuideCatalog, val knowledge: KnowledgeStore,
     val model: ChatModel, val light: ChatModel?, val runRecords: RunRecordStore?,
     val priorTurns: List<Turn>,
+    val decision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
 )
 
 /**
@@ -114,7 +115,7 @@ internal class RunTeardown(
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
         if (end !is TaskState.Succeeded || !k.agent.handsOn) return null
-        val judged = OutcomeJudge(k.light ?: k.model, k.model).judge(k.agent.taskText ?: goal, end.answer, k.priorTurns)
+        val judged = OutcomeJudge(k.light ?: k.model, k.model, decision = k.decision).judge(k.agent.taskText ?: goal, end.answer, k.priorTurns)
         val runId = state._runId.value
         if (runId != null) withContext(Dispatchers.IO) {
             k.runRecords?.append(runId, judged.event(System.currentTimeMillis()))
