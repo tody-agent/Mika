@@ -181,6 +181,8 @@ class AgentLoop(
     ultrafast: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
     /** Optional lightweight chat model for `TYPE` field text generation (falls back to [model]). */
     ultrafastTextHelper: ChatModel? = null,
+    /** Optional decision model for 0-LLM [GraphNavigator] traversal over [screenMaps]. */
+    graphDecision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -201,6 +203,14 @@ class AgentLoop(
 
     private val ultrafastStepper: UltrafastStepper? =
         ultrafast?.let { UltrafastStepper(it, ultrafastTextHelper ?: model, ::now) }
+
+    internal val graphNav: GraphNavigator? =
+        if (graphDecision != null && screenMaps != null) {
+            GraphNavigator(
+                graphDecision, screenMaps, tools, ::awaitGate,
+                { r -> gateState = r; _state.value = r }, ::emit, clock,
+            )
+        } else null
 
     internal val caller = ModelCaller(
         model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks,
@@ -302,6 +312,7 @@ class AgentLoop(
         personaLabel?.let { emit(RunEvent.State(now(), "persona", it)) }
         var end: TaskState? = null
         replay?.reset()
+        graphNav?.reset()
         lastEnd = null
         handsOn = false
         try {
@@ -514,11 +525,16 @@ class AgentLoop(
             // 第一次模型调用之前:有合适的路线就先照着做,不调模型;做完或对不上都交还模型
             if (replayAllowed && replay != null) {
                 replay.run(task, history, executor, ctx, track)?.let { place = it; handsOn = true }
+                if (replay.lastPackages.isNotEmpty()) graphNav?.markVisited(replay.lastPackages)
             }
         }
 
         private suspend fun runStep(step: Int): TaskState? {
             appendSteers(history, inbox)
+            val activeApp = place?.takeIf { it.kind == com.wangzan101.mika.core.screen.observation.PlaceKind.App }?.name
+            if (replayAllowed && graphNav != null && activeApp != null) {
+                graphNav.tryNavigate(activeApp, task, history, executor, ctx, track)?.let { place = it; handsOn = true }
+            }
             if (maxSteps != Int.MAX_VALUE) TurnPolicy.beforeStep(TurnSnapshot(step, maxSteps))?.let { history += ctx.notice(it.source, it.text) }
             appendRuntimeState(history, place, labels, step, progress.pending(step, afterFirstTool = firstToolStep == step - 1))
             _state.value = TaskState.Running(step, note, progress = progress.state(step))

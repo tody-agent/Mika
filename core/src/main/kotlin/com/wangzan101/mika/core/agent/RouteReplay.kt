@@ -45,8 +45,14 @@ internal class RouteReplay(
 ) {
     /** 本次任务回放过的路线与结果。 */
     private var replayed: Pair<Route, ReplayOutcome>? = null
+    /** Packages touched by the opening replay so GraphNavigator does not immediately re-navigate them. */
+    var lastPackages: Set<String> = emptySet()
+        private set
 
-    fun reset() { replayed = null }
+    fun reset() {
+        replayed = null
+        lastPackages = emptySet()
+    }
 
     /** 交还时读屏用最近操作的那块屏的读元素工具(回放的路线落在哪块屏就读哪块)。 */
     private val dumpTool: String get() = tools.index.nameOf(Verb.ListElements, tools.surface)!!
@@ -63,6 +69,7 @@ internal class RouteReplay(
             null
         } ?: return null
         val total = choice.route.steps.size
+        lastPackages = choice.route.packages.toSet()
         val graph = choice.route.packages.firstOrNull()?.let { pkg -> screenMaps?.load(pkg) }
         var running = TaskState.Running(0, REPLAY_NOTE, progress = RunProgress.Replay(1, total))
         show(running)

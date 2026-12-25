@@ -148,6 +148,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         personaLabel = personaLabel,
         ultrafast = if (m.ultrafastSteps) decision else null,
         ultrafastTextHelper = light ?: model,
+        graphDecision = decision,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
