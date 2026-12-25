@@ -18,4 +18,14 @@
     <string name="jev_save_failed">No se pudo guardar. Los ajustes guardados anteriormente no han cambiado.</string>
     <string name="jev_google_endpoint_note">Deja la clave vacía para usar tu clave de Gemini de Modelo. 0,10 US$ por 1M tokens de entrada; la salida es gratis.</string>
     <string name="jev_aiplatform_unsupported">Los endpoints de Google Cloud AI Platform (aiplatform.googleapis.com) no son compatibles. Usa la Gemini Developer API (generativelanguage.googleapis.com) con una clave de API de Gemini.</string>
+    <string name="jev_waterfall_label">Cadenas de respaldo rápidas</string>
+    <string name="jev_waterfall_speed">Velocidad y estabilidad</string>
+    <string name="jev_waterfall_free">Gratis primero</string>
+    <string name="jev_openrouter_endpoint_note">Deja la clave vacía para reutilizar tu clave de OpenRouter de Modelo. Usa OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Modelos de respaldo</string>
+    <string name="jev_ultrafast_steps">Acelerar pasos de interfaz (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Envío rápido en recepción</string>
+    <string name="jev_allow_free_notices">Permitir modelos :free para clasificar avisos</string>
+    <string name="jev_free_notices_note">Los endpoints gratuitos (:free) pueden registrar solicitudes para mejorar modelos. Mantenlo desactivado para avisos personales.</string>
+    <string name="jev_test_fallback_success">La conexión funciona (respondió un modelo de respaldo).</string>
 </resources>

@@ -18,4 +18,14 @@
     <string name="jev_save_failed">保存失败，原先保存的设置保持不变。</string>
     <string name="jev_google_endpoint_note">Key 留空就沿用「模型」里的 Gemini 密钥。每 100 万输入 token 0.10 美元，输出免费。</string>
     <string name="jev_aiplatform_unsupported">不支持 Google Cloud AI Platform 端点（aiplatform.googleapis.com）。请改用 Gemini Developer API（generativelanguage.googleapis.com）和 Gemini API 密钥。</string>
+    <string name="jev_waterfall_label">快捷备援链</string>
+    <string name="jev_waterfall_speed">速度与稳定</string>
+    <string name="jev_waterfall_free">优先免费</string>
+    <string name="jev_openrouter_endpoint_note">Key 留空就沿用「模型」里的 OpenRouter 密钥。走 OpenRouter Decisions API v1。</string>
+    <string name="jev_fallbacks">备援模型</string>
+    <string name="jev_ultrafast_steps">加速界面步骤（Ultrafast）</string>
+    <string name="jev_fast_front_desk">前台快速派发</string>
+    <string name="jev_allow_free_notices">允许 :free 模型分拣通知</string>
+    <string name="jev_free_notices_note">免费（:free）试用端点可能记录请求用于改进模型；个人通知建议保持关闭。</string>
+    <string name="jev_test_fallback_success">连接成功（由备援模型代答）。</string>
 </resources>

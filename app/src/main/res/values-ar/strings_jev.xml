@@ -18,4 +18,14 @@
     <string name="jev_save_failed">تعذر الحفظ. لم تتغير الإعدادات المحفوظة سابقًا.</string>
     <string name="jev_google_endpoint_note">اترك المفتاح فارغًا لاستخدام مفتاح Gemini من «النموذج». ‏0.10 دولار لكل مليون رمز إدخال؛ والإخراج مجاني.</string>
     <string name="jev_aiplatform_unsupported">نقاط نهاية Google Cloud AI Platform (aiplatform.googleapis.com) غير مدعومة. استخدم Gemini Developer API (generativelanguage.googleapis.com) مع مفتاح Gemini API.</string>
+    <string name="jev_waterfall_label">سلاسل الاحتياط السريعة</string>
+    <string name="jev_waterfall_speed">السرعة والاستقرار</string>
+    <string name="jev_waterfall_free">المجاني أولًا</string>
+    <string name="jev_openrouter_endpoint_note">اترك المفتاح فارغًا لاستخدام مفتاح OpenRouter من «النموذج». يستخدم OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">النماذج الاحتياطية</string>
+    <string name="jev_ultrafast_steps">تسريع خطوات الواجهة (Ultrafast)</string>
+    <string name="jev_fast_front_desk">إرسال سريع في الواجهة الأمامية</string>
+    <string name="jev_allow_free_notices">السماح بنماذج :free لفرز الإشعارات</string>
+    <string name="jev_free_notices_note">قد تسجّل نقاط النهاية المجانية (:free) الطلبات لتحسين النماذج. أبقِه معطّلًا للإشعارات الشخصية.</string>
+    <string name="jev_test_fallback_success">الاتصال يعمل (أجاب نموذج احتياطي).</string>
 </resources>

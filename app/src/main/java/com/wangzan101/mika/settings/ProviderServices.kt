@@ -147,6 +147,28 @@ private fun ProviderStore.geminiDeveloperKey(): Pair<String, String>? {
         .firstNotNullOfOrNull { p -> stored(p.id)?.let { p.id to it } }
 }
 
+/** Returns a stored OpenRouter API key (from OAuth sign-in or manual OpenRouter provider entry). */
+fun ProviderStore.openRouterApiKey(): String? = synchronized(this) { openRouterKey()?.second }
+
+/** Returns key rotation for the borrowed OpenRouter provider, or null if none is configured. */
+fun ProviderStore.openRouterKeyRotation(): ProviderKeyRotation? =
+    synchronized(this) { openRouterKey()?.first }?.let(::keyRotation)
+
+private fun ProviderStore.openRouterKey(): Pair<String, String>? {
+    fun isOpenRouter(p: Provider): Boolean =
+        p.signIn == ProviderStore.OPENROUTER_SIGN_IN ||
+            com.wangzan101.mika.core.model.decision.DecisionConfig.isOpenRouterEndpoint(p.baseUrl)
+    fun stored(providerId: String): String? =
+        providerKeys(providerId).firstOrNull()?.takeIf { key -> key.all { ch -> ch.code in 33..126 } }
+    val mainCfg = configFor(ModelRole.Main)
+    if (mainCfg != null && provider(mainCfg.providerId)?.let(::isOpenRouter) == true) {
+        stored(mainCfg.providerId)?.let { return mainCfg.providerId to it }
+    }
+    return _providers.value.asSequence()
+        .filter(::isOpenRouter)
+        .firstNotNullOfOrNull { p -> stored(p.id)?.let { p.id to it } }
+}
+
 internal fun ProviderStore.resolveGrounding(): GroundingTarget? {
     val cfg = configFor(ModelRole.Main) ?: return null
     val p = provider(cfg.providerId)

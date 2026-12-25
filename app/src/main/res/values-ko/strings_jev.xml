@@ -18,4 +18,14 @@
     <string name="jev_save_failed">저장하지 못했습니다. 이전에 저장한 설정은 유지됩니다.</string>
     <string name="jev_google_endpoint_note">키를 비워 두면 모델의 Gemini 키를 써요. 입력 100만 토큰당 0.10달러, 출력은 무료예요.</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform 엔드포인트(aiplatform.googleapis.com)는 지원되지 않습니다. Gemini API 키와 함께 Gemini Developer API(generativelanguage.googleapis.com)를 사용하세요.</string>
+    <string name="jev_waterfall_label">빠른 대체 체인</string>
+    <string name="jev_waterfall_speed">속도 및 안정성</string>
+    <string name="jev_waterfall_free">무료 우선</string>
+    <string name="jev_openrouter_endpoint_note">키를 비워 두면 모델의 OpenRouter 키를 써요. OpenRouter Decisions API v1을 사용해요.</string>
+    <string name="jev_fallbacks">대체 모델</string>
+    <string name="jev_ultrafast_steps">UI 단계 가속(Ultrafast)</string>
+    <string name="jev_fast_front_desk">프런트 빠른 배정</string>
+    <string name="jev_allow_free_notices">알림 분류에 :free 모델 허용</string>
+    <string name="jev_free_notices_note">무료(:free) 체험 엔드포인트는 모델 개선을 위해 요청을 기록할 수 있어요. 개인 알림에는 꺼 두세요.</string>
+    <string name="jev_test_fallback_success">연결에 성공했습니다(대체 모델이 응답했습니다).</string>
 </resources>

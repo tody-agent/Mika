@@ -18,4 +18,14 @@
     <string name="jev_test_failed">Test failed. Check the endpoint, model, API key and network.</string>
     <string name="jev_saved">Saved. New tasks will use these settings.</string>
     <string name="jev_save_failed">Could not save. Your previous saved settings are unchanged.</string>
+    <string name="jev_waterfall_label">Quick fallback chains</string>
+    <string name="jev_waterfall_speed">Speed &amp; stability</string>
+    <string name="jev_waterfall_free">Free first</string>
+    <string name="jev_openrouter_endpoint_note">Leave the key empty to reuse your OpenRouter key from Model. Uses OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Fallback models</string>
+    <string name="jev_ultrafast_steps">Speed up UI steps (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Fast-dispatch at FrontDesk</string>
+    <string name="jev_allow_free_notices">Allow :free models for notification triage</string>
+    <string name="jev_free_notices_note">Free (:free) trial endpoints may log requests to improve models. Keep off for personal notifications.</string>
+    <string name="jev_test_fallback_success">Connection works (answered by a fallback model).</string>
 </resources>

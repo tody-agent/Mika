@@ -18,4 +18,14 @@
     <string name="jev_save_failed">Не удалось сохранить. Ранее сохранённые настройки не изменились.</string>
     <string name="jev_google_endpoint_note">Оставьте ключ пустым, чтобы использовать ключ Gemini из раздела «Модель». $0,10 за 1 млн входных токенов, вывод бесплатно.</string>
     <string name="jev_aiplatform_unsupported">Конечные точки Google Cloud AI Platform (aiplatform.googleapis.com) не поддерживаются. Используйте Gemini Developer API (generativelanguage.googleapis.com) с ключом Gemini API.</string>
+    <string name="jev_waterfall_label">Быстрые цепочки резерва</string>
+    <string name="jev_waterfall_speed">Скорость и стабильность</string>
+    <string name="jev_waterfall_free">Сначала бесплатные</string>
+    <string name="jev_openrouter_endpoint_note">Оставьте ключ пустым, чтобы использовать ключ OpenRouter из раздела «Модель». Использует OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Резервные модели</string>
+    <string name="jev_ultrafast_steps">Ускорять шаги интерфейса (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Быстрая постановка задач</string>
+    <string name="jev_allow_free_notices">Разрешить модели :free для разбора уведомлений</string>
+    <string name="jev_free_notices_note">Бесплатные (:free) пробные точки могут сохранять запросы для улучшения моделей. Для личных уведомлений лучше держать выключенным.</string>
+    <string name="jev_test_fallback_success">Подключение работает (ответила резервная модель).</string>
 </resources>

@@ -18,4 +18,14 @@
     <string name="jev_save_failed">ذخیره ممکن نشد. تنظیمات ذخیره‌شدهٔ قبلی شما تغییری نکرده است.</string>
     <string name="jev_google_endpoint_note">کلید را خالی بگذارید تا کلید Gemini بخش «مدل» استفاده شود. هر ۱ میلیون توکن ورودی ۰٫۱۰ دلار؛ خروجی رایگان.</string>
     <string name="jev_aiplatform_unsupported">نقاط پایانی Google Cloud AI Platform (aiplatform.googleapis.com) پشتیبانی نمی‌شوند. از Gemini Developer API (generativelanguage.googleapis.com) با یک کلید Gemini API استفاده کنید.</string>
+    <string name="jev_waterfall_label">زنجیره‌های پشتیبان سریع</string>
+    <string name="jev_waterfall_speed">سرعت و پایداری</string>
+    <string name="jev_waterfall_free">ابتدا رایگان</string>
+    <string name="jev_openrouter_endpoint_note">کلید را خالی بگذارید تا کلید OpenRouter بخش «مدل» استفاده شود. از OpenRouter Decisions API v1 استفاده می‌کند.</string>
+    <string name="jev_fallbacks">مدل‌های پشتیبان</string>
+    <string name="jev_ultrafast_steps">شتاب‌دهی مراحل رابط کاربری (Ultrafast)</string>
+    <string name="jev_fast_front_desk">ارسال سریع در پیشخوان</string>
+    <string name="jev_allow_free_notices">اجازه به مدل‌های :free برای دسته‌بندی اعلان‌ها</string>
+    <string name="jev_free_notices_note">نقاط پایانی رایگان (:free) ممکن است درخواست‌ها را برای بهبود مدل ثبت کنند. برای اعلان‌های شخصی خاموش بگذارید.</string>
+    <string name="jev_test_fallback_success">اتصال برقرار است (یک مدل پشتیبان پاسخ داد).</string>
 </resources>

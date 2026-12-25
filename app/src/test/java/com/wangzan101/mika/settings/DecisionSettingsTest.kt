@@ -19,6 +19,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import com.wangzan101.mika.core.miniapp.PageValues
+import com.wangzan101.mika.core.model.decision.DecisionCatalog
+import com.wangzan101.mika.core.model.decision.DecisionChain
 import com.wangzan101.mika.core.model.decision.DecisionModel
 import com.wangzan101.mika.core.screen.observation.Untrusted
 import org.junit.Assert.*
@@ -114,7 +116,7 @@ class DecisionSettingsTest {
             }
             override fun decrypt(data: ByteArray) = cipher.decrypt(data)
         }
-        val s = DecisionSettings(tmp.root, failing)
+        val s = settingsWithCipher(failing)
         s.save(config, "old-key")
         failEncryption = true
         try { s.save(config.copy(model = "another-model"), "new-key"); fail() } catch (_: IllegalStateException) { }
@@ -123,8 +125,13 @@ class DecisionSettingsTest {
         assertFalse(tmp.root.resolve("decision-model.bin.tmp").exists())
     }
 
-    /** 建出来的决策模型外面套着 [PageValues.rendering]，里面那个才是协议适配器。 */
-    private fun adapterOf(model: DecisionModel?): DecisionModel? = (model as? PageValues.RenderingDecision)?.inner
+    private fun settingsWithCipher(c: KeyCipher) = DecisionSettings(tmp.root, c)
+
+    /** 建出来的决策模型外面套着 [PageValues.rendering]，里面是 [DecisionChain]，主成员才是协议适配器。 */
+    private fun adapterOf(model: DecisionModel?): DecisionModel? {
+        val inner = (model as? PageValues.RenderingDecision)?.inner
+        return (inner as? DecisionChain)?.primary ?: inner
+    }
 
     /** 小应用页面填进目标的值:发给决策模型的请求里包成不可信数据,没有标记字符(和 ProviderStore 建的模型同一个口径)。 */
     @Test fun decisionModelsWrapPageValuesBeforeSending() = runBlocking {
@@ -250,7 +257,7 @@ class DecisionSettingsTest {
             assertEquals("AIza-mock-key", request.getHeader("x-goog-api-key"))
             assertNull(request.getHeader("Authorization"))
             val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-            assertEquals("gemini-decision-1", body["model"]!!.jsonPrimitive.content)
+            assertEquals(DecisionConfig.GOOGLE_MODEL, body["model"]!!.jsonPrimitive.content)
             assertEquals("Hello!", body["input"]!!.jsonPrimitive.content)
             assertTrue("questions" in body)
             assertFalse("state" in body)
@@ -278,4 +285,64 @@ class DecisionSettingsTest {
             assertEquals(3, server.requestCount)
         }
     }
+
+    @Test fun openRouterKeyBorrowingFlagsRoundTripAndProactiveMetering() = runBlocking {
+        val recorded = mutableListOf<Pair<UsageSource, Usage?>>()
+        var gateCalls = 0
+        val s = DecisionSettings(
+            tmp.root,
+            cipher,
+            usage = UsageSink { source, usage -> recorded += source to usage },
+            openRouterKeyProvider = { "  sk-or-borrowed  " },
+        )
+        assertEquals("sk-or-borrowed", s.storedOpenRouterApiKey())
+
+        val cfg = DecisionConfig(
+            enabled = true,
+            endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
+            model = DecisionCatalog.GEMINI_DECISION_2_OR,
+            protocol = DecisionProtocol.SystemOne,
+            fallbacks = listOf(DecisionCatalog.GPT_6_LUNA_OR, DecisionCatalog.GEMINI_DECISION_2_OR, " "),
+            ultrafastSteps = false,
+            allowFreeOnNotices = true,
+            fastFrontDesk = false,
+        )
+        assertTrue(s.canSave(cfg, ""))
+        s.save(cfg, "")
+        val restored = settingsWithOpenRouter("sk-or-borrowed")
+        assertEquals(listOf(DecisionCatalog.GPT_6_LUNA_OR), restored.state.value.fallbacks)
+        assertFalse(restored.state.value.ultrafastSteps)
+        assertTrue(restored.state.value.allowFreeOnNotices)
+        assertFalse(restored.state.value.fastFrontDesk)
+        assertTrue(adapterOf(restored.createModel()) is SystemOneDecisionModel)
+
+        val freeOnly = cfg.copy(
+            model = DecisionCatalog.NEMOTRON_FREE_OR,
+            fallbacks = listOf(DecisionCatalog.LINGDT_FREE_OR),
+            allowFreeOnNotices = false,
+        )
+        s.save(freeOnly, "")
+        assertNull(restoredWithOpenRouter("sk-or-borrowed").createProactiveModel())
+        assertNull(restoredWithOpenRouter("sk-or-borrowed").activeProactiveTarget())
+
+        s.save(freeOnly.copy(allowFreeOnNotices = true), "")
+        val target = restoredWithOpenRouter("sk-or-borrowed").activeProactiveTarget()
+        assertNotNull(target)
+        assertEquals("openrouter-decision", target!!.providerId)
+        assertEquals(DecisionCatalog.NEMOTRON_FREE_OR, target.model)
+
+        // Check legacy 5-field JSON decodes cleanly with new defaults
+        val legacyBytes = """{"enabled":true,"endpoint":"${DecisionConfig.OPEN_ROUTER_ENDPOINT}","model":"${DecisionCatalog.GEMINI_DECISION_2_OR}","protocol":"SystemOne","apiKey":"sk-legacy"}"""
+            .toByteArray(Charsets.UTF_8)
+        tmp.root.resolve("decision-model.bin").writeBytes(cipher.encrypt(legacyBytes))
+        val legacy = settings()
+        assertEquals(emptyList<String>(), legacy.state.value.fallbacks)
+        assertTrue(legacy.state.value.ultrafastSteps)
+        assertFalse(legacy.state.value.allowFreeOnNotices)
+        assertTrue(legacy.state.value.fastFrontDesk)
+        assertEquals(0, gateCalls)
+    }
+
+    private fun settingsWithOpenRouter(k: String) = DecisionSettings(tmp.root, cipher, openRouterKeyProvider = { k })
+    private fun restoredWithOpenRouter(k: String) = settingsWithOpenRouter(k)
 }
