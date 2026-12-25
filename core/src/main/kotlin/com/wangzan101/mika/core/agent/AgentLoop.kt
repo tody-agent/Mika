@@ -177,6 +177,10 @@ class AgentLoop(
     /** 这一轮用的人格(名字 · 修订号);只写进运行记录,不参与提示词拼装。没有人格为 null。 */
     internal val personaLabel: String? = null,
     internal val stages: TaskStages? = null,
+    /** Optional `jev-ultrafast` speculative decision model for fast 0-image UI steps. */
+    ultrafast: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
+    /** Optional lightweight chat model for `TYPE` field text generation (falls back to [model]). */
+    ultrafastTextHelper: ChatModel? = null,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -195,7 +199,14 @@ class AgentLoop(
         tools.observer = { record { order.observed(RunEvent.Observed.of(it)) } }
     }
 
-    internal val caller = ModelCaller(model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks)
+    private val ultrafastStepper: UltrafastStepper? =
+        ultrafast?.let { UltrafastStepper(it, ultrafastTextHelper ?: model, ::now) }
+
+    internal val caller = ModelCaller(
+        model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks,
+        ultrafast = ultrafastStepper,
+        taskText = { taskText.orEmpty() },
+    )
     /** 本任务的上下文生成器(外壳、预算、已给过的参考资料)。 */
     internal var ctx = ContextBuilder()
     /** 本任务里用户发来的屏幕(开局时建)。 */
@@ -478,6 +489,7 @@ class AgentLoop(
             return advice
         }
         private val track = StepTrack()
+        private var lastStepUltrafast = false
         private val eachLoop = EachLoopDetector()
         private val progress = TaskProgressTracker(::now, ::emit)
         private var firstToolStep: Int? = null
@@ -531,6 +543,7 @@ class AgentLoop(
                 return null
             }
             val (reply, used) = routed
+            lastStepUltrafast = used is UltrafastMarker
             val rawText = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
             val parsed = CompletionPlanBlock.extract(rawText)
             parsed.stage?.let { stages?.reported(it) }
@@ -820,6 +833,12 @@ class AgentLoop(
             val isError = (exec.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
             noteResultEvents(verb, exec.content)
             exec.place?.let { place = it }
+            val currentPlace = exec.place?.name ?: place?.name
+            val typed = StuckAdvice.typedText(verb, parseArgs(call.argsJson), exec.content)
+            ultrafastStepper?.recordAction(step, call.name, exec.content["target"]?.let { (it as? JsonPrimitive)?.contentOrNull }, typed, exec.changed)
+            if (lastStepUltrafast) {
+                track.noteUltrafastOutcome(currentPlace, exec.changed)
+            }
             track.after(verb, !isError, ran.verdicts.isNotEmpty() || advised, exec.changed, false, exec.place?.name)
             if (eachLoop.feed(verb, !isError)) {
                 history += ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS))

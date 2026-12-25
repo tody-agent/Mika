@@ -47,6 +47,9 @@ internal class ModelCaller(
     private val trace: RunTrace? = null,
     /** 主模型的备援(项目 3):主模型这一步失败且 [Failover] 说换,就按序接手;默认没有,行为和原来一样。 */
     private val fallbacks: List<ChatModel> = emptyList(),
+    /** Optional `jev-ultrafast` speculative stepper tried before [router]/main. */
+    private val ultrafast: UltrafastStepper? = null,
+    private val taskText: () -> String = { "" },
 ) {
     /**
      * 这次请求放不放开并行工具调用,按这次发出去的工具定:里面有作用在屏幕上的工具(手机、网页)就保持每轮一个调用——
@@ -111,10 +114,12 @@ internal class ModelCaller(
         producers.clear()
         anchors.clear()
         lastOverhead.clear()
+        ultrafast?.reset()
     }
 
     /** 回复进了历史:记下是哪个模型给的;有真实 usage 的记成上下文大小的锚点。 */
     fun noteReply(m: Message, used: ChatModel, usage: Usage?) {
+        if (used is UltrafastMarker) return
         if (m.role == Role.Assistant) producers[m] = used
         val overhead = lastOverhead[used]
         if (usage != null && overhead != null) anchors[m] = used to UsageMeter.Anchor(usage, overhead)
@@ -127,30 +132,58 @@ internal class ModelCaller(
     /** 本任务里分工是否在起作用:轻量模型能接手机步、没因不可恢复的错误停用。 */
     private val routing: Boolean get() = router?.active == true
 
-    /** 有分工就在运行记录里记每次调用的模型和角色(停用之后也记,便于对比)。 */
-    val recordRoles: Boolean get() = router != null
+    /** 有分工(或 Ultrafast)就在运行记录里记每次调用的模型和角色(停用之后也记,便于对比)。 */
+    val recordRoles: Boolean get() = router != null || ultrafast != null
 
-    fun roleOf(m: ChatModel) = if (router?.isLight(m) == true) ROLE_LIGHT else ROLE_MAIN
+    fun roleOf(m: ChatModel) = when {
+        m is UltrafastMarker -> ROLE_ULTRAFAST
+        router?.isLight(m) == true -> ROLE_LIGHT
+        else -> ROLE_MAIN
+    }
 
     /** 这次调用用的成员属于哪个模型组;单模型为 null。子任务没有 router 时回退到主池。 */
     fun groupOf(m: ChatModel): String? {
+        if (m is UltrafastMarker) return null
         router?.groupOf(m)?.let { return it }
         val mainPool = model.asPool()
         return if (mainPool === m || mainPool.owns(m)) mainPool.groupName else null
     }
 
     /**
-     * 按 [router] 选模型。轻量模型出错、没调工具(不带调用的回复是最终回答,只由主模型给),或要放弃、确认、接管、追问、做不可逆的事,
-     * 它的回复不执行(作为 [ROLE_LIGHT_REJECTED] 记下用量),这一步改问主模型,改问前用 [restarted] 报新的起问时刻。
-     * 返回回复和实际用的模型。
+     * Try [ultrafast] first when eligible, then fall through to [router] or main.
+     * Any rejected lightweight/ultrafast proposal is recorded for telemetry without executing.
      */
     suspend fun routed(
         history: List<Message>, specs: List<ToolSpec>, track: StepTrack, step: Int, restarted: (Long) -> Unit,
         onText: ((String) -> Unit)? = null,
     ): Pair<ModelReply, ChatModel> {
-        val r = router?.takeIf { routing } ?: return askRouted(history, specs, step, onText = onText)
-        val picked = r.pick(track.context(step, history.any { m -> m.parts.any { it is Part.Image } }).copy(userSpoke = userSpokeSinceReply(history)))
-        if (!r.isLight(picked)) return askRouted(history, specs, step, onText = onText)
+        val userSpoke = userSpokeSinceReply(history)
+        if (ultrafast != null) {
+            when (val uf = ultrafast.tryStep(taskText(), step, userSpoke, track, tools, specs)) {
+                is UltrafastOutcome.Act -> {
+                    lastRetryWaitMs = 0L
+                    return uf.reply to uf.marker
+                }
+                is UltrafastOutcome.Rejected -> {
+                    emit(RunEvent.ModelReply(
+                        now(), step, "", null, null, null, null, null,
+                        uf.latencyMs, uf.modelUsed.ifBlank { null }, ROLE_ULTRAFAST_REJECTED,
+                    ))
+                    emit(RunEvent.State(now(), "ultrafast_fallback", uf.reason))
+                    restarted(now())
+                }
+                UltrafastOutcome.Skipped -> Unit
+            }
+        }
+        val r = router?.takeIf { routing } ?: run {
+            track.consumeForcedMain()
+            return askRouted(history, specs, step, onText = onText)
+        }
+        val picked = r.pick(track.context(step, history.any { m -> m.parts.any { it is Part.Image } }).copy(userSpoke = userSpoke))
+        if (!r.isLight(picked)) {
+            track.consumeForcedMain()
+            return askRouted(history, specs, step, onText = onText)
+        }
         // 轻量模型的上下文可能更小:它报超长、它那次折叠多少,都不连累主模型(压缩状态按模型分开记)
         val asked = now()
         val light = try {
@@ -170,6 +203,7 @@ internal class ModelCaller(
         val blocked = actions.firstOrNull(::needsMain)
         if (light != null && actions.isNotEmpty() && blocked == null) return light
         r.noteTrouble()
+        track.noteTrouble()
         val reply = light?.first
         val used = light?.second
         val text = reply?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }?.trim().orEmpty()
@@ -423,6 +457,8 @@ internal class ModelCaller(
         const val ROLE_LIGHT = "light"
         /** 轻量模型的回复没执行,这一步改问了主模型;仍是一次模型调用,用量照记。 */
         const val ROLE_LIGHT_REJECTED = "light_rejected"
+        const val ROLE_ULTRAFAST = "ultrafast"
+        const val ROLE_ULTRAFAST_REJECTED = "ultrafast_rejected"
     }
 }
 

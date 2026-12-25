@@ -91,6 +91,7 @@ internal class RunModels(
     val mainFallbacks: List<ChatModel>,
     val knowledge: KnowledgeStore,
     val skills: GuideCatalog,
+    val ultrafastSteps: Boolean = false,
 )
 
 internal class RunPhone(

@@ -55,8 +55,9 @@ internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunMod
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
         KnowledgeStore(KnowledgeStore.loadBundled(), learnedNotes) to GuideCatalog.loadBundled()
     }
+    val ultrafastSteps = decision != null && com.wangzan101.mika.settings.DecisionSettings.get(service).state.value.ultrafastSteps
     return RunModels(model, pageLoan, light, decision, routedLight, vision, visionFallbacks, lightFallbacks,
-        snapshot.mainFallbacks, knowledge, skills)
+        snapshot.mainFallbacks, knowledge, skills, ultrafastSteps = ultrafastSteps)
 }
 
 internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {

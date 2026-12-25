@@ -146,6 +146,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         // 同一网站、App 里连着联系别人、提交:只在用户选了慢一些的操作节奏的地方隔一段随机的时间,「快」不另等
         outwardPacing = ph.pace.outwardPacing(),
         personaLabel = personaLabel,
+        ultrafast = if (m.ultrafastSteps) decision else null,
+        ultrafastTextHelper = light ?: model,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
