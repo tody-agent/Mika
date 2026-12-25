@@ -279,7 +279,9 @@ class VerifiedDownload(
                             val next = current.resolve(location) ?: throw IOException("invalid redirect URL")
                             if (next.scheme != "http" && next.scheme != "https") throw IOException("unsupported redirect scheme")
                             if (current.isHttps && !next.isHttps) throw IOException("refusing HTTPS downgrade redirect")
-                            if (!startIsLocal && (current.isHttps || client.proxy == null) && isPrivateTarget(next.host)) {
+                            val usesProxy = (client.proxy != null && client.proxy != java.net.Proxy.NO_PROXY) ||
+                                runCatching { client.proxySelector.select(current.toUri()).any { it.type() != java.net.Proxy.Type.DIRECT } }.getOrDefault(false)
+                            if (!startIsLocal && (current.isHttps || !usesProxy) && isPrivateTarget(next.host)) {
                                 throw IOException("refusing redirect to local address")
                             }
                             nextUrl = next
