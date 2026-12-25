@@ -69,7 +69,7 @@ class SandboxBridge(
         private val acceptor = thread(isDaemon = true, name = "mika-bridge-accept") { acceptLoop() }
 
         /** Bind this session to the launched sandbox root process so unrelated same-UID processes cannot connect. */
-        fun bindProcess(process: Process) {
+        fun bindProcess(process: java.lang.Process) {
             val pid = runCatching {
                 val f = process.javaClass.getDeclaredField("pid")
                 f.isAccessible = true
