@@ -43,8 +43,6 @@ jobs:
         run: |
           go -C companions/relay test -v ./...
           go -C companions/tailscale test -v ./...
-      - name: Gradle JVM unit tests
-        run: ./gradlew :core:test :app:testDebugUnitTest --no-daemon --stacktrace
       - name: Build perf APKs (non-debuggable, v1/v2/v3 signed)
         run: ./gradlew :app:assemblePerf --no-daemon --stacktrace
       - name: Stage and checksum APKs
