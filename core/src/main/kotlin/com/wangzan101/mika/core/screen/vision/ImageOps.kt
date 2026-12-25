@@ -11,7 +11,11 @@ interface ImageOps {
     fun aHash(img: ByteArray): Long
 
     /** 发给模型前压缩:长边不超过 [maxSide]。 */
-    fun toJpeg(img: ByteArray, maxSide: Int = 1280, quality: Int = 80): ByteArray
+    fun toJpeg(img: ByteArray, maxSide: Int = 1024, quality: Int = 75): ByteArray
+
+    /** 带体积上限和最低质量的压缩;默认委托给基础版本以兼容测试替身。 */
+    fun toJpeg(img: ByteArray, maxSide: Int, quality: Int, maxBytes: Int, minQuality: Int): ByteArray =
+        toJpeg(img, maxSide, quality)
 
     /** 在 [box] 外扩 [expandPx] 处画红框。 */
     fun drawFrame(img: ByteArray, box: IntArray, expandPx: Int = 3, strokePx: Int = 4): ByteArray

@@ -34,7 +34,7 @@ import com.wangzan101.mika.core.agent.AgentLoop.Companion.STEER_MARKER
 internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>): LoopOpening {
     // 用户发来的屏幕:这一句给全(那句话、截图、详情),之前几轮里的收成一行;下面都用换好的这句
     val shots = UserScreenTurns(userScreens, zone, tools.seesImages, canAskVision = !tools.seesImages && tools.vision != null && tools.definitions().any { it.name == VIEW_USER_SCREEN },
-        image = { tools.modelImage(it, null) }, seen = tools::noteUserScreen).also { screens = it }
+        image = { tools.modelImage(it, null, com.wangzan101.mika.core.screen.vision.ImageProfile.VISION_DETAIL) }, seen = tools::noteUserScreen).also { screens = it }
     user.answerText = shots::asText
     val opening = shots.render(raw)
     val task = opening?.said ?: raw

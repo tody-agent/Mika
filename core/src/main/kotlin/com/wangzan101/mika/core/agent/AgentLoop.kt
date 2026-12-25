@@ -846,8 +846,13 @@ class AgentLoop(
             val isError = (exec.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
             if (exec.images.isNotEmpty()) {
                 // 读到的图片文件不是屏幕画面,不带 screenshotId
+                val profile = if (offScreen && verb != Verb.ViewPastScreens) {
+                    com.wangzan101.mika.core.screen.vision.ImageProfile.VISION_DETAIL
+                } else {
+                    com.wangzan101.mika.core.screen.vision.ImageProfile.SCREEN_STANDARD
+                }
                 history += Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
-                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.Mika)
+                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i), profile) }, Author.Mika)
             }
             for (lookup in NoticePolicy.knowledgeAfter(verb, exec.place, !isError)) when (lookup) {
                 is KnowledgeLookup.App -> injectKnowledge(history, knowledge?.byPackage(lookup.pkg), lookup.pkg)

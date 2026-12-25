@@ -547,7 +547,11 @@ class ToolDispatcher internal constructor(
     private fun stepLabel() = if (ctx.currentStep > 0) "第${ctx.currentStep}步" else "回放"
 
     /** 发给主模型的一张图,按 [ModelImage] 统一编码;[screenshotId] 是屏幕画面的回看编号。 */
-    fun modelImage(img: ByteArray, screenshotId: Int?): Part = ModelImage.part(img, imageOps, screenshotId)
+    fun modelImage(
+        img: ByteArray,
+        screenshotId: Int?,
+        profile: com.wangzan101.mika.core.screen.vision.ImageProfile = com.wangzan101.mika.core.screen.vision.ImageProfile.SCREEN_STANDARD,
+    ): Part = ModelImage.part(img, imageOps, screenshotId, profile)
 
     /**
      * 主模型能看图时此刻在用的那个地方的一帧画面和它的编号(可回看);受保护页面、付款页不给,还什么都没打开、拿不到时为 null。
