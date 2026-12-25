@@ -206,7 +206,7 @@ class RouteMatcherTest {
                 evaluateCalled = true
                 return com.wangzan101.mika.core.model.decision.DecisionResult(
                     mapOf(
-                        "route" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("route_0", mapOf("route_0" to 0.96, "skip" to 0.04)),
+                        "choice" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice("route_0", mapOf("route_0" to 0.96, "skip" to 0.04)),
                         "applicable" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Noul(0.98),
                     ),
                     modelUsed = "google/gemini-decision-2",
