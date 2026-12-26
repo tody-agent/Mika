@@ -33,7 +33,7 @@ class RepoRulesTest {
     /** 仓库根：交付给用户的配套程序放 companions/，开发脚本放 tools/，设计稿放 docs/design/。新的顶层目录或文件要先想清楚归哪。 */
     @Test fun repoRootHoldsOnlyKnownEntries() {
         val allowed = setOf(
-            ".gitattributes", ".github", ".gitignore", "LICENSE", "NOTICE", "README.en.md", "README.md",
+            ".gitattributes", ".github", ".gitignore", "CHANGELOG.md", "LICENSE", "NOTICE", "README.en.md", "README.md",
             "app", "build.gradle.kts", "companions", "core", "docs", "eval", "gradle", "gradle.properties",
             "gradlew", "gradlew.bat", "licenses", "openspec", "plugins", "settings.gradle.kts", "tools",
         )

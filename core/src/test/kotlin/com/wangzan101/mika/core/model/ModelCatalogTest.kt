@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -452,5 +453,50 @@ class ModelCatalogTest {
         assertEquals(ListFailure.Network, failure(catalog.openAiCompat(base, "sk")))
         assertEquals(ListFailure.BadUrl, failure(catalog.openAiCompat("api.example.com", "sk")))
         assertEquals(ListFailure.BadUrl, failure(catalog.anthropic("", "ak")))
+    }
+
+    @Test fun nvidiaNimEnrichesSortsAndDiscoversDecisionModels() = runTest {
+        val payload = """{"data":[
+            {"id":"nvidia/nemotron-3.5-bolt-e4b","object":"model"},
+            {"id":"nvidia/nemotron-3.5-embed-8b","object":"model"},
+            {"id":"nvidia/llama-3.1-nemoguard-8b-topic-control","object":"model"},
+            {"id":"nvidia/nemotron-3.5-decision-8b","supported_endpoints":["/v1/decisions","/v1/systemone"]},
+            {"id":"perplexity-ai/pplx-decider-v1.3","supported_endpoints":["/v1/decisions","/v1/systemone"]},
+            {"id":"nvidia/nemotron-3.5-super-vl-120b-a12b","object":"model"},
+            {"id":"qwen/qwen4-35b-a3b","context_window":1048576,"model_type":"vlm","supports_thinking":true,"supports_tools":true}
+        ]}"""
+        server.enqueue(ok(payload))
+        val nimUrl = "$base/nvidia-nim/v1"
+        val list = models(catalog.openAiCompat(nimUrl, "nvapi-test"))
+        // Flagship super-vl ranks ahead of standard chat (qwen4-35b-a3b), which ranks ahead of small bolt-e4b,
+        // and non-chat/decision models sit at the end with chat = false.
+        assertEquals("nvidia/nemotron-3.5-super-vl-120b-a12b", list.first().id)
+        assertEquals(true, list.first().vision)
+        assertEquals(true, list.first().reasoning)
+        val qwen = list.single { it.id == "qwen/qwen4-35b-a3b" }
+        assertEquals(1_048_576, qwen.contextTokens)
+        assertEquals(true, qwen.vision)
+        assertEquals(true, qwen.toolCalls)
+        assertEquals(true, qwen.reasoning)
+        val bolt = list.single { it.id == "nvidia/nemotron-3.5-bolt-e4b" }
+        assertTrue(list.indexOf(qwen) < list.indexOf(bolt))
+        assertEquals(false, list.single { it.id == "nvidia/nemotron-3.5-embed-8b" }.chat)
+        assertEquals(false, list.single { it.id == "nvidia/llama-3.1-nemoguard-8b-topic-control" }.chat)
+        val dec = list.single { it.id == "nvidia/nemotron-3.5-decision-8b" }
+        assertEquals(true, dec.decisionOutput)
+        assertEquals(false, dec.chat)
+        assertEquals(false, dec.toolCalls)
+        val pplx = list.single { it.id == "perplexity-ai/pplx-decider-v1.3" }
+        assertEquals(true, pplx.decisionOutput)
+        assertEquals(false, pplx.chat)
+
+        server.enqueue(ok(payload))
+        val decisions = models(catalog.decisionModels("$nimUrl/systemone", "nvapi-test"))
+        assertEquals(
+            listOf("nvidia/nemotron-3.5-decision-8b", "perplexity-ai/pplx-decider-v1.3"),
+            decisions.map { it.id },
+        )
+        assertEquals("/nvidia-nim/v1/models", server.takeRequest().path)
+        assertEquals("/nvidia-nim/v1/models", server.takeRequest().path)
     }
 }

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 
 <div dir="rtl">
 
@@ -15,7 +15,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.fa.dark.svg" /><img src="../media/readme/download.fa.light.svg" height="102" alt="دانلود APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.fa.dark.svg" /><img src="../media/readme/star.fa.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · متن‌باز و رایگان · بدون سرور · بدون روت</sub><br/>
-<sub><a href="#شروع-در-سه-گام">شروع ↓</a> · <a href="../README.en.md">مستندات</a></sub>
+<sub><a href="#شروع-در-سه-گام">شروع ↓</a> · <a href="../README.en.md">مستندات</a> · <a href="../../CHANGELOG.md">تاریخچه تغییرات</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="ستاره‌ها" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="دانلودها" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="نسخه" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: رتبهٔ نخست مخزن‌های Kotlin در روز و هفته" /></a>
 
@@ -156,7 +156,7 @@ Mika به‌طور پیش‌فرض در **حالت خودکار** است و هم
 
 فهرست کامل ارائه‌دهندگان از پیش تنظیم‌شده و انواع APIهایی که گزینهٔ «سفارشی» به آن‌ها وصل می‌شود، در بخش [And more](../../README.md#and-more) از README انگلیسی آمده است و خودکار از روی کد به‌روز می‌شود.
 
-همچنین می‌توانید بدون کلید، با حساب ChatGPT (Go / Plus / Pro / Business)، xAI / Grok یا OpenRouter وارد شوید. مراحل افزودن مدل و نکته‌های هر روش ورود در [مدل‌ها و ورود](../models.en.md) آمده است.
+همچنین می‌توانید بدون کلید، با حساب ChatGPT (Go / Plus / Pro / Business)، xAI / Grok یا OpenRouter وارد شوید. مراحل افزودن مدل و نکته‌های هر روش ورود در [مدل‌ها و ورود](../models.en.md) آمده است. NVIDIA NIM همچنین توکن‌های رایگان نمونه‌سازی برای مدل‌های گفتگو، بینایی، استدلال و تصمیم‌گیری را با کشف خودکار و زنده مدل‌ها ارائه می‌دهد.
 
 </details>
 

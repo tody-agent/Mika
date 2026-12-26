@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ru.dark.svg" /><img src="../media/readme/download.ru.light.svg" height="102" alt="Скачать APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ru.dark.svg" /><img src="../media/readme/star.ru.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Открытый исходный код и бесплатно · Без сервера · Без root</sub><br/>
-<sub><a href="#начните-в-три-шага">Начать ↓</a> · <a href="../README.en.md">Документация</a></sub>
+<sub><a href="#начните-в-три-шага">Начать ↓</a> · <a href="../README.en.md">Документация</a> · <a href="../../CHANGELOG.md">Список изменений</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="загрузки" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="версия" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: №1 среди Kotlin-репозиториев за день и за неделю" /></a>
 
@@ -153,7 +153,7 @@
 
 Полный список готовых провайдеров и типов API, к которым подключается вариант «Свой», находится в разделе [And more](../../README.md#and-more) английского README и обновляется автоматически из исходного кода.
 
-Можно обойтись и без ключа — войти через аккаунт ChatGPT (Go / Plus / Pro / Business), xAI / Grok или OpenRouter. Как добавить модель и что нужно знать о каждом способе входа, описано в разделе [модели и вход](../models.en.md).
+Можно обойтись и без ключа — войти через аккаунт ChatGPT (Go / Plus / Pro / Business), xAI / Grok или OpenRouter. Как добавить модель и что нужно знать о каждом способе входа, описано в разделе [модели и вход](../models.en.md). NVIDIA NIM также предоставляет бесплатные токены для прототипирования моделей чата, зрения, рассуждений и принятия решений с автоматическим получением актуального списка моделей.
 
 </details>
 

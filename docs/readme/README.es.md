@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@ Maneja apps, navega por la web, ejecuta código, crea imágenes y vídeos, conte
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.es.dark.svg" /><img src="../media/readme/download.es.light.svg" height="102" alt="Descargar APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.es.dark.svg" /><img src="../media/readme/star.es.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Código abierto y gratis · Sin servidor · Sin root</sub><br/>
-<sub><a href="#empieza-en-tres-pasos">Empezar ↓</a> · <a href="../README.en.md">Documentación</a></sub>
+<sub><a href="#empieza-en-tres-pasos">Empezar ↓</a> · <a href="../README.en.md">Documentación</a> · <a href="../../CHANGELOG.md">Registro de cambios</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=descargas&color=2ea043" alt="descargas" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=versi%C3%B3n" alt="versión" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20en%20Kotlin%2C%20diario%20y%20semanal-555" alt="Trendshift" /></a>
 
@@ -154,7 +154,7 @@ La lista completa está en la sección [And more](../../README.md#and-more) del 
 
 Los proveedores predefinidos y los tipos de API a los que se puede conectar con «Custom» aparecen en la sección [And more](../../README.md#and-more) del README en inglés, que se actualiza sola a partir del código.
 
-También puedes prescindir de la clave e iniciar sesión con una cuenta de ChatGPT (Go / Plus / Pro / Business), xAI / Grok u OpenRouter. Los pasos para añadir un modelo y lo que conviene saber de cada inicio de sesión están en [modelos e inicio de sesión](../models.en.md).
+También puedes prescindir de la clave e iniciar sesión con una cuenta de ChatGPT (Go / Plus / Pro / Business), xAI / Grok u OpenRouter. Los pasos para añadir un modelo y lo que conviene saber de cada inicio de sesión están en [modelos e inicio de sesión](../models.en.md). NVIDIA NIM también ofrece tokens gratuitos de prototipado para modelos de chat, visión, razonamiento y decisión con descubrimiento automático en vivo de modelos.
 
 </details>
 

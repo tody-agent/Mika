@@ -26,6 +26,7 @@ object ProviderKeySites {
         "api.x.ai" to "https://console.x.ai/",
         "api.mistral.ai" to "https://console.mistral.ai/api-keys",
         "api.groq.com" to "https://console.groq.com/keys",
+        "integrate.api.nvidia.com" to "https://build.nvidia.com/settings/api-keys",
         "api.cloudflare.com" to "https://dash.cloudflare.com/profile/api-tokens",
     )
 

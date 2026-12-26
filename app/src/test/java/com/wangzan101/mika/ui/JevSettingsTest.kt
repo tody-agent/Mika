@@ -104,10 +104,41 @@ class JevSettingsTest {
 
     @Test fun aliyunTokenPlanSitsBeforeCustomAndHasValidEndpoint() {
         assertEquals(
-            listOf(JevPreset.Google, JevPreset.TypeSafe, JevPreset.OpenRouter, JevPreset.AliyunTokenPlan, JevPreset.Custom),
+            listOf(JevPreset.Google, JevPreset.TypeSafe, JevPreset.OpenRouter, JevPreset.AliyunTokenPlan, JevPreset.Nvidia, JevPreset.Custom),
             JevPreset.entries,
         )
         assertTrue(DecisionConfig.isValidEndpoint(DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT))
+        assertTrue(DecisionConfig.isValidEndpoint(DecisionConfig.NVIDIA_ENDPOINT))
+    }
+
+    @Test fun nvidiaPresetBorrowsKeyAndKeepsItAcrossModelSwitches() {
+        val s = DecisionSettings(
+            tmp.root, AesGcmKeyCipher { aes },
+            nvidiaKeyProvider = { " nvapi-borrowed-1 " },
+            nvidiaCachedModels = { listOf(DecisionConfig.NVIDIA_PPLX_DECIDER_MODEL) },
+        )
+        val nim = DecisionConfig(enabled = true, endpoint = DecisionConfig.NVIDIA_ENDPOINT, model = DecisionConfig.NVIDIA_MODEL)
+        assertEquals(JevPreset.Nvidia, JevPreset.of(nim))
+        assertEquals("nvapi-borrowed-1", s.storedNvidiaApiKey())
+        assertEquals("nvapi-borrowed-1", s.borrowedApiKeyFor(nim))
+        assertEquals(listOf(DecisionConfig.NVIDIA_PPLX_DECIDER_MODEL), s.cachedNvidiaDecisionModels())
+        assertTrue(s.canSave(nim, ""))
+        assertTrue(s.canTest(nim, ""))
+
+        s.save(nim, "")
+        val start = JevKeyInput.atStart(s)
+        assertTrue(start.borrowed)
+        assertEquals("nvapi-borrowed-1", start.text)
+        assertEquals("", start.explicit)
+
+        val switched = JevKeyInput.onNvidiaPreset(start, "nvapi-borrowed-1", endpointChanged = false)
+        assertTrue(switched.borrowed)
+        assertEquals("nvapi-borrowed-1", switched.text)
+
+        val pplx = nim.copy(model = DecisionConfig.NVIDIA_PPLX_DECIDER_MODEL)
+        assertTrue(JevKeyInput.canBorrow(pplx))
+        assertEquals("nvapi-borrowed-1", s.borrowedApiKeyFor(pplx))
+        assertTrue(JevKeyInput.afterSave("", savedIsGoogle = JevKeyInput.canBorrow(pplx), storedGemini = s.borrowedApiKeyFor(pplx)).borrowed)
     }
 
     /**

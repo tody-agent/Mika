@@ -113,6 +113,7 @@ object Vendors {
         Vendor("xai", "xAI", presets = listOf("xAI"), image = ImageLine(ImageProtocol.Xai, listOf("grok-imagine-image-2.0")), keyUrl = "https://console.x.ai"),
         Vendor("mistral", "Mistral", presets = listOf("Mistral"), keyUrl = "https://console.mistral.ai/api-keys"),
         Vendor("groq", "Groq", presets = listOf("Groq"), voice = "groq", keyUrl = "https://console.groq.com/keys"),
+        Vendor("nvidia", "NVIDIA NIM", presets = listOf("NVIDIA NIM"), keyUrl = "https://build.nvidia.com/settings/api-keys"),
         Vendor("openrouter", "OpenRouter", presets = listOf("OpenRouter"), keyUrl = "https://openrouter.ai/settings/keys"),
         Vendor("opencode", "OpenCode Go", presets = listOf("OpenCode Go")),
         Vendor("cloudflare", "Cloudflare Workers AI", presets = listOf("Cloudflare Workers AI")),

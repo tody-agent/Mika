@@ -179,6 +179,7 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
             protocols = m["protocols"]?.jsonArray?.mapNotNull { ModelProtocol.of(it.jsonPrimitive.content) }?.takeIf { it.isNotEmpty() },
             imageOutput = m["imageOutput"]?.jsonPrimitive?.booleanOrNull,
             videoOutput = m["videoOutput"]?.jsonPrimitive?.booleanOrNull,
+            decisionOutput = m["decisionOutput"]?.jsonPrimitive?.booleanOrNull,
         )
     },
 )
@@ -317,6 +318,7 @@ internal fun ProviderStore.configJson(
                                     m.protocols?.takeIf { it.isNotEmpty() }?.let { ps -> putJsonArray("protocols") { ps.forEach { add(it.wire) } } }
                                     m.imageOutput?.let { put("imageOutput", it) }
                                     m.videoOutput?.let { put("videoOutput", it) }
+                                    m.decisionOutput?.let { put("decisionOutput", it) }
                                 }
                             }
                         }

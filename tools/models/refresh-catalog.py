@@ -34,6 +34,7 @@ PRESETS = {
     "https://api.x.ai/v1": ["xai"],
     "https://api.mistral.ai/v1": ["mistral"],
     "https://api.groq.com/openai/v1": ["groq"],
+    "https://integrate.api.nvidia.com/v1": ["nvidia"],
     "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1": ["cloudflare-workers-ai"],
 }
 

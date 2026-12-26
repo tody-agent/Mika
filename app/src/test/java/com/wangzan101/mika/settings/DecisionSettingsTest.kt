@@ -345,4 +345,38 @@ class DecisionSettingsTest {
 
     private fun settingsWithOpenRouter(k: String) = DecisionSettings(tmp.root, cipher, openRouterKeyProvider = { k })
     private fun restoredWithOpenRouter(k: String) = settingsWithOpenRouter(k)
+
+    @Test fun nvidiaNimBorrowingUsesRotatingPoolAndNeverGoogleKey() = runBlocking {
+        MockWebServer().use { server ->
+            val keys = ArrayDeque(listOf("nvapi-1", "nvapi-2"))
+            val rotation = ProviderKeyRotation(nextKey = { keys.removeFirstOrNull() }, keyLedger = { _, _, _ -> })
+            val s = DecisionSettings(
+                tmp.root, cipher,
+                nvidiaKeyRotation = { rotation },
+                nvidiaKeyProvider = { "nvapi-1" },
+                geminiKeyProvider = { "AIza-should-not-be-used" },
+            )
+            // Use production NVIDIA endpoint to test borrowing isolation from Google
+            val prodNim = DecisionConfig(enabled = true, endpoint = DecisionConfig.NVIDIA_ENDPOINT, model = DecisionConfig.NVIDIA_MODEL)
+            assertEquals("nvapi-1", s.borrowedApiKeyFor(prodNim))
+            assertTrue(s.canSave(prodNim, ""))
+            assertTrue(s.canTest(prodNim, ""))
+
+            // Verify explicit keys still work for custom/mock endpoint and do not borrow Google key
+            val mockCfg = DecisionConfig(
+                enabled = true,
+                endpoint = server.url("/v1/systemone").toString(),
+                model = DecisionConfig.NVIDIA_MODEL,
+                protocol = DecisionProtocol.SystemOne,
+            )
+            assertFalse(s.canSave(mockCfg, ""))
+            server.enqueue(
+                MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(
+                    """{"answers":{"choice":{"type":"choice","choice":"greeting","probabilities":{"greeting":0.95,"other":0.05}}}}""",
+                ),
+            )
+            assertTrue(testDecisionConnection(s.testModel(mockCfg, "nvapi-explicit")))
+            assertEquals("Bearer nvapi-explicit", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization"))
+        }
+    }
 }

@@ -41,6 +41,10 @@ class DecisionSettings(
     /** 借用 OpenRouter 服务商密钥池时:现取一把、被拒记账换下一把。 */
     private val openRouterKeyRotation: () -> ProviderKeyRotation? = { null },
     private val openRouterKeyProvider: () -> String? = { null },
+    /** 借用 NVIDIA NIM 服务商密钥池时:现取一把、被拒记账换下一把;没接池的为 null。 */
+    private val nvidiaKeyRotation: () -> ProviderKeyRotation? = { null },
+    private val nvidiaKeyProvider: () -> String? = { null },
+    private val nvidiaCachedModels: () -> List<String> = { emptyList() },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
     private val file = File(dir, "decision-model.bin")
@@ -55,16 +59,23 @@ class DecisionSettings(
 
     fun storedOpenRouterApiKey(): String = runCatching { openRouterKeyProvider()?.trim().orEmpty() }.getOrDefault("")
 
-    fun borrowedApiKey(config: DecisionConfig): String = when {
+    fun storedNvidiaApiKey(): String = runCatching { nvidiaKeyProvider()?.trim().orEmpty() }.getOrDefault("")
+
+    fun cachedNvidiaDecisionModels(): List<String> = runCatching { nvidiaCachedModels() }.getOrDefault(emptyList())
+
+    fun borrowedApiKeyFor(config: DecisionConfig): String = when {
         config.protocol == DecisionProtocol.Google -> storedGeminiApiKey()
         DecisionConfig.isOpenRouterEndpoint(config.endpoint) -> storedOpenRouterApiKey()
+        DecisionConfig.isNvidiaEndpoint(config.endpoint) -> storedNvidiaApiKey()
         else -> ""
     }
+
+    fun borrowedApiKey(config: DecisionConfig): String = borrowedApiKeyFor(config)
 
     private fun effectiveApiKey(config: DecisionConfig, explicitKey: String): String {
         val trimmed = explicitKey.trim()
         if (trimmed.isNotEmpty()) return trimmed
-        return borrowedApiKey(config)
+        return borrowedApiKeyFor(config)
     }
 
     fun canSave(config: DecisionConfig, apiKey: String): Boolean = valid(config, effectiveApiKey(config, apiKey))
@@ -152,6 +163,7 @@ class DecisionSettings(
     private fun sourceIdentity(protocol: DecisionProtocol, endpoint: String): Pair<String, String> = when {
         protocol == DecisionProtocol.Google -> "google-decision" to "Google"
         DecisionConfig.isOpenRouterEndpoint(endpoint) -> "openrouter-decision" to "OpenRouter"
+        DecisionConfig.isNvidiaEndpoint(endpoint) -> "nvidia-decision" to "NVIDIA NIM"
         else -> "jev-decision" to "Jev"
     }
 
@@ -173,13 +185,14 @@ class DecisionSettings(
         val primaryModel = normalized.model.trim()
         val modelIds = listOf(primaryModel) + cleanFallbacks(primaryModel, normalized.fallbacks)
         // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,按池轮换,两种协议一样;
-        // Google 没自己填就借 Gemini 服务商的密钥池,OpenRouter 没自己填就借 OpenRouter 服务商的密钥池
+        // 这个池和服务商的池同一套记账(被拒标出来、用成功恢复、可在设置页重新启用)。Google / OpenRouter / NVIDIA 没自己填就借对应服务商的密钥池
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
             explicitKeys.isNotEmpty() -> explicitKeyRotation(explicitKeys)
             protocol == DecisionProtocol.Google -> geminiKeyRotation()
             DecisionConfig.isOpenRouterEndpoint(endpoint) -> openRouterKeyRotation()
+            DecisionConfig.isNvidiaEndpoint(endpoint) -> nvidiaKeyRotation()
             else -> null
         }
         val (providerId, providerName) = sourceIdentity(protocol, endpoint)
@@ -217,7 +230,7 @@ class DecisionSettings(
         )
     }
 
-    /** 存着的自己填的 Key(几把时逐把列出);借用服务商密钥时为空。 */
+    /** 存着的自己填的 Key(几把时逐把列出);借用 Gemini / OpenRouter / NVIDIA 服务商密钥时为空。 */
     fun explicitKeys(): List<String> = KeyPoolManager.shared.parseKeys(apiKey())
 
     /**
@@ -281,6 +294,9 @@ class DecisionSettings(
                 KeystoreKeyCipher("mika-decision-key"),
                 (app as? MikaApp)?.usage ?: UsageSink { _, _ -> },
                 geminiKeyRotation = { ProviderStore.get(app).geminiDeveloperKeyRotation() },
+                nvidiaKeyRotation = { ProviderStore.get(app).nvidiaNimKeyRotation() },
+                nvidiaKeyProvider = { ProviderStore.get(app).nvidiaNimApiKey() },
+                nvidiaCachedModels = { ProviderStore.get(app).cachedNvidiaDecisionModels() },
                 geminiKeyProvider = { ProviderStore.get(app).geminiDeveloperApiKey() },
                 openRouterKeyRotation = { ProviderStore.get(app).openRouterKeyRotation() },
                 openRouterKeyProvider = { ProviderStore.get(app).openRouterApiKey() },

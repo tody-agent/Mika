@@ -53,12 +53,19 @@ class OpenAiCompatModel(
     private val keyLedger: KeyLedger? = null,
     /** 发作 `prompt_cache_key` 的对话会话号;null 不发。 */
     private val promptCacheKey: String? = null,
+    /** NVIDIA NIM 等端点用 `chat_template_kwargs.enable_thinking` 开关思考,而非 `reasoning_effort`。 */
+    private val chatTemplateThinking: Boolean = isNvidiaNimUrl(baseUrl),
 ) : ChatAdapter() {
     override val name: String get() = model
     private val endpoint = baseUrl.trimEnd('/') + "/chat/completions"
     private val declaredVia = ReasoningVia.ofField(reasoningField)
     private val maxTokens = OutputLimit.known(capabilities)
     private val optional = OptionalFields()
+    private val nvidiaEnableThinking: Boolean? = if (!chatTemplateThinking) null else when (reasoningEffort) {
+        "none" -> false
+        null -> true.takeIf { capabilities.reasoning }
+        else -> true
+    }
     /**
      * 这个端点的非流式回复认了「要调用工具」(`finishReason: tool_calls`)却给不出 `tool_calls`
      * (AgentScope Platform 一类兼容端点的非流式通道转换有缺陷)。置位后所有请求都走流式,流式通道是完整的。
@@ -75,6 +82,7 @@ class OpenAiCompatModel(
         const val MAX_TOKENS = "max_tokens"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
         const val PROMPT_CACHE_KEY = "prompt_cache_key"
+        const val CHAT_TEMPLATE_KWARGS = "chat_template_kwargs"
         /** 流式请求里要用量的选项;一些兼容端点能流式生成,却不认它。 */
         const val STREAM_OPTIONS = "stream_options"
     }
@@ -138,6 +146,7 @@ class OpenAiCompatModel(
         MAX_TOKENS.takeIf { maxTokens != null },
         PARALLEL_TOOL_CALLS.takeIf { single && tools.isNotEmpty() },
         PROMPT_CACHE_KEY.takeIf { promptCacheKey != null },
+        CHAT_TEMPLATE_KWARGS.takeIf { nvidiaEnableThinking != null },
         STREAM_OPTIONS.takeIf { stream },
     ).map { OptionalFields.Field(it) }, send)
 
@@ -148,7 +157,10 @@ class OpenAiCompatModel(
         val payload = buildJsonObject {
             put("model", model)
             if (MAX_TOKENS !in omit) maxTokens?.let { put(MAX_TOKENS, it) }
-            reasoningEffort?.let { put("reasoning_effort", it) }
+            if (!chatTemplateThinking) reasoningEffort?.let { put("reasoning_effort", it) }
+            if (nvidiaEnableThinking != null && CHAT_TEMPLATE_KWARGS !in omit) {
+                putJsonObject(CHAT_TEMPLATE_KWARGS) { put("enable_thinking", nvidiaEnableThinking) }
+            }
             // 思考只在带工具的请求里回传(工具调用一步接一步时要接着想);不带工具的旁路调用不需要
             val replayReasoning = tools.isNotEmpty()
             // 末尾每次都变的 uncached 消息不参与标记:移动的缓存标记落在它们前面

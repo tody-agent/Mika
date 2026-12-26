@@ -32,6 +32,8 @@ object ModelFacts {
 
     private fun normalize(url: String) = url.trim().trimEnd('/').lowercase()
 
+    private const val OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
     /** 服务商列表里的模型名可能带厂商前缀(openai/gpt-x);先按原名找,再按去掉前缀的找。 */
     private fun lookup(baseUrl: String, id: String): Fact? {
         val models = byProvider[normalize(baseUrl)] ?: return null
@@ -39,8 +41,14 @@ object ModelFacts {
         return models[key] ?: models[key.substringAfterLast('/')]
     }
 
+    /** 跨服务商补全只认带 `/` 的完整 `owner/model` 标识,不做去前缀匹配,免得同名裸 ID 串错。 */
+    private fun crossProviderLookup(id: String): Fact? {
+        if ('/' !in id) return null
+        return byProvider[OPENROUTER_URL]?.get(id.lowercase())
+    }
+
     /** [baseUrl] 这家的 [id] 一次回复最多多少 token;资料里没有为 null。 */
-    fun outputTokens(baseUrl: String, id: String): Int? = lookup(baseUrl, id)?.output
+    fun outputTokens(baseUrl: String, id: String): Int? = (lookup(baseUrl, id) ?: crossProviderLookup(id))?.output
 
     /**
      * 内置资料里 [baseUrl] 这家的全部模型,当这家的模型列表用(这家不提供列表接口、或列出来是空的时);
@@ -52,7 +60,7 @@ object ModelFacts {
         }?.takeIf { it.isNotEmpty() }
 
     fun fill(baseUrl: String, m: ListedModel): ListedModel {
-        val f = lookup(baseUrl, m.id) ?: return m
+        val f = lookup(baseUrl, m.id) ?: crossProviderLookup(m.id) ?: return m
         return m.copy(
             contextTokens = m.contextTokens ?: f.context,
             vision = m.vision ?: f.vision,
