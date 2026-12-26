@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">سانلىق مەلۇمات سىمى ئارقىلىق ئۇلانغان بولسا، سىمنى سۇغۇرغاندا ئۇلىنىش ئۈزۈلىدۇ.</string>
     <string name="connect_shared_body">ئۇ %1$s بىلەن ئىلگىرى ئورتاق ئىشلىتىلگەن بىرلا بەلگىنى ئىشلىتىدۇ. چىقىرىۋەتسىڭىز، ھەر ئىككىسىنىڭ ئۇلىنىشى ئۈزۈلىدۇ. داۋاملىق ئىشلىتىش ئۈچۈن قايتا ئۇلاڭ.</string>
     <string name="connect_just_now">بايا</string>
-    <string name="connect_add_intro">claude.ai، Claude Desktop، Today، Manus، Claude Code، Codex، WorkBuddy ۋە Doubao Work قاتارلىق AI مۇكاغا ئۇلىنىپ، ۋەزىپىنى تېلېفونغا تاپشۇرالايدۇ. قارشى تەرەپ نېمە كىرگۈزۈشنى تەلەپ قىلسا، شۇنىڭغا قاراپ ئۈچ ئۇسۇلدىن بىرىنى تاللاڭ.</string>
+    <string name="connect_add_intro">claude.ai، Claude Desktop، Today، Manus، Claude Code، Codex، WorkBuddy، Doubao Work ۋە Meta Muse قاتارلىق AI مىكاغا ئۇلىنىپ، ۋەزىپىنى تېلېفونغا تاپشۇرالايدۇ. قارشى تەرەپ نېمە كىرگۈزۈشنى تەلەپ قىلسا، شۇنىڭغا قاراپ تۆت ئۇسۇلدىن بىرىنى تاللاڭ.</string>
     <string name="connect_way_header">ئادرېس ۋە بەلگە كىرگۈزۈش</string>
     <string name="connect_way_url">پەقەت تور ئادرېسىنى تولدۇرۇش، ئىجازەت بېتىگە كود كىرگۈزۈش</string>
     <string name="connect_way_text">ئۇلىنىش چۈشەندۈرۈشىنى يوللاپ، AI نىڭ ئۆزىنى ئۇلاشقا قويۇش</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Muse تېز تەڭشەش</string>
     <string name="connect_muse_prompt_sub">muse.ai تەڭشەكلەر ← Connectors ← Custom كۆرسەتمىسىنى كۆچۈرۈش</string>
+    <string name="connect_muse_steps">muse.ai → Settings → Connectors → Custom نى ئېچىڭ. تۆۋەندىكى مۇلازىمېتىر ئادرېسىنى چاپلاڭ، ئاندىن OAuth 2.1 (Client ID + 6 خانىلىق كود) نى تاللاڭ ياكى Bearer بەلگىسىنى Secure store غا ساقلاڭ.</string>
+    <string name="connect_muse_bearer">Bearer بەلگىسى (Secure store)</string>
 </resources>

@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">Подключён по USB-кабелю; отключите кабель, чтобы разорвать связь.</string>
     <string name="connect_shared_body">Он использует тот же старый общий токен, что и %1$s, поэтому они тоже отключатся. Чтобы продолжить, подключите их заново.</string>
     <string name="connect_just_now">только что</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao и другие ИИ могут подключиться к Mika и поручать задачи телефону. Посмотрите, что просит ваш, и выберите один из трёх способов.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, Meta Muse и другие ИИ могут подключиться к Mika и поручать задачи телефону. Посмотрите, что просит ваш, и выберите один из четырёх способов.</string>
     <string name="connect_way_header">Указать адрес и токен</string>
     <string name="connect_way_url">Только адрес и код на странице авторизации</string>
     <string name="connect_way_text">Отправить сообщение, чтобы он подключился сам</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Быстрая настройка Muse</string>
     <string name="connect_muse_prompt_sub">Скопировать инструкцию для muse.ai Настройки → Connectors → Custom</string>
+    <string name="connect_muse_steps">Откройте muse.ai → Settings → Connectors → Custom. Вставьте адрес сервера ниже и выберите OAuth 2.1 (Client ID + 6-значный код) или сохраните токен Bearer в Secure store.</string>
+    <string name="connect_muse_bearer">Токен Bearer (Secure store)</string>
 </resources>

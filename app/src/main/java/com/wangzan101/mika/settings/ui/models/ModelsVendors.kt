@@ -100,7 +100,7 @@ internal fun UnconnectedVendors(
     ownKeyPage: (Vendor) -> Boolean = { false }, added: (Vendor) -> Boolean = { false },
 ) {
     val missing = Vendors.offering(ability).filter { v ->
-        (v.presets.isNotEmpty() || ownKeyPage(v)) && providers.none { Vendors.of(it) == v } && !added(v)
+        (v.presets.isNotEmpty() || v.accountChat || ownKeyPage(v)) && providers.none { Vendors.of(it) == v } && !added(v)
     }
     GroupLabel(stringResource(R.string.vendor_unconnected))
     GroupCard {
@@ -209,7 +209,7 @@ class VendorDirectoryActions(
 /**
  * 「添加服务商」目录:上面按名字搜,下面按能做什么筛;每家写清能做什么,已经接好的标「已接」。
  * 账号登录、本地模型、自定义接口是筛选下面一行小按钮，只列这次筛的能力用得上的：
- * 聊天三样都有，出图只有自定义接口（OpenAI 兼容的中转也能出图），视频、语音、搜索没有。
+ * 聊天三样都有，出图有账号登录（Meta Muse）和自定义接口（OpenAI 兼容的中转也能出图），视频有账号登录（Meta Muse），语音、搜索没有。
  * 搜索时这一行收起，搜不到的话给一行「自定义接口」。
  */
 @Composable
@@ -264,7 +264,7 @@ internal fun VendorDirectoryContent(added: AddedVendors, initial: VendorFilter, 
 
 /** 目录里服务商以外的三种接法；[abilities] 是接上以后能用来做的事，决定在哪个筛选下出现。 */
 private enum class OtherWay(val abilities: Set<Ability>) {
-    SignIn(setOf(Ability.Chat)), Local(setOf(Ability.Chat)), Custom(setOf(Ability.Chat, Ability.Image))
+    SignIn(setOf(Ability.Chat, Ability.Image, Ability.Video)), Local(setOf(Ability.Chat)), Custom(setOf(Ability.Chat, Ability.Image))
 }
 
 /** 一行三格的小按钮：图标加名字；不满三个时也按三分之一宽排，不拉满一行。 */

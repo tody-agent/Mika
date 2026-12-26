@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">USB ケーブルで接続しています。抜けば切断されます。</string>
     <string name="connect_shared_body">%1$s と同じ以前の共用トークンを使っているので、一緒に切断されます。使い続けるには、もう一度接続してください。</string>
     <string name="connect_just_now">たった今</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy、Doubao などの AI が Mika につながり、スマホに作業を任せられます。相手が何を入力させるかを見て、3 つのつなぎ方から 1 つを選んでください。</string>
+    <string name="connect_add_intro">claude.ai、Claude Desktop、Today、Manus、Claude Code、Codex、WorkBuddy、Doubao、Meta Muse などの AI が Mika につながり、スマホに作業を任せられます。相手が何を入力させるかを見て、4 つのつなぎ方から 1 つを選んでください。</string>
     <string name="connect_way_header">アドレスとトークンを入力</string>
     <string name="connect_way_url">URL だけ入力し、認可ページでコードを入力</string>
     <string name="connect_way_text">メッセージを送って自分でつながせる</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Muse クイック設定</string>
     <string name="connect_muse_prompt_sub">muse.ai 設定 → Connectors → Custom 用の手順をコピー</string>
+    <string name="connect_muse_steps">muse.ai → Settings → Connectors → Custom を開き、下のサーバー URL を貼り付けます。次に OAuth 2.1（Client ID + 6 桁コード）を選ぶか、Bearer トークンを Secure store に保存してください。</string>
+    <string name="connect_muse_bearer">Bearer トークン（Secure store）</string>
 </resources>

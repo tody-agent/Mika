@@ -339,4 +339,6 @@
     <string name="signin_muse_status_expired">منقضی شده</string>
     <string name="signin_muse_reactivate">فعال‌سازی مجدد همه</string>
     <string name="signin_muse_open_site">باز کردن muse.ai</string>
+    <string name="signin_muse_webview_steps">1. در پایین وارد حساب muse.ai شوید.\n2. پس از ورود، Mika به‌طور خودکار کوکی‌های hatch_sess و hatch_native_auth_device را دریافت می‌کند.\n3. برای افزودن حساب‌های بیشتر و چرخش بین آن‌ها، این پنل را دوباره باز کنید یا از چسباندن کوکی / JSON استفاده کنید.</string>
+    <string name="signin_muse_paste_steps">1. در مرورگر وارد muse.ai شوید و DevTools یا EditThisCookie را باز کنید.\n2. هدر Cookie (شامل hatch_sess و hatch_native_auth_device)، شیء JSON یا آرایه EditThisCookie را کپی کنید.\n3. یک یا چند حساب را پایین بچسبانید و بررسی و افزودن را بزنید.</string>
 </resources>

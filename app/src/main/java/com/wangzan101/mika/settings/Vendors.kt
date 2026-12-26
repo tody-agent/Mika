@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.VideoBackends
+import com.wangzan101.mika.core.model.muse.MuseCatalog
 import com.wangzan101.mika.core.search.WebSearchProvider
 import com.wangzan101.mika.voice.model.VoiceVendor
 import com.wangzan101.mika.voice.model.VoiceVendors
@@ -20,6 +21,7 @@ data class ImageLine(val protocol: ImageProtocol, val models: List<String>, val 
  *
  * 数据不搬家:聊天服务商仍存在 [ProviderStore],语音账号在语音目录,搜索密钥在搜索设置;这里只把它们认成同一家。
  * - [presets]:这家的聊天预设(ProviderPresets 的 label);已添加的服务商按地址认出预设,再认出是哪一家。
+ * - [accountChat]:不用 API Key 预设、靠账号登录接聊天(如 Meta Muse)。
  * - [voice]:这家的语音账号([VoiceVendors] 的 id)。语音账号和聊天是不是同一把 Key 看 [VoiceVendor.chatAccounts]。
  * - [image]、[video]:出图、视频的接口;视频是 [VideoBackends] 的 id。
  * - [search]:网页搜索服务。
@@ -30,6 +32,7 @@ data class Vendor(
     val id: String,
     val name: String,
     val presets: List<String> = emptyList(),
+    val accountChat: Boolean = false,
     val voice: String? = null,
     val image: ImageLine? = null,
     val video: List<String> = emptyList(),
@@ -48,7 +51,7 @@ data class Vendor(
     val abilities: List<Ability> by lazy {
         val v = voiceVendor?.preview.orEmpty()
         buildList {
-            if (presets.isNotEmpty()) add(Ability.Chat)
+            if (presets.isNotEmpty() || accountChat) add(Ability.Chat)
             if (image != null) add(Ability.Image)
             if (video.isNotEmpty()) add(Ability.Video)
             if (v.any { it.stt != null }) add(Ability.Listen)
@@ -61,13 +64,14 @@ data class Vendor(
     fun can(a: Ability) = a in abilities
 
     /** 这一样和聊天用的是同一把 Key(加了聊天服务商就能用,不用再填)。没有聊天的一家,各样都算单独接。 */
-    fun sharesKey(a: Ability): Boolean = presets.isNotEmpty() && a !in separate && when (a) {
+    fun sharesKey(a: Ability): Boolean = (presets.isNotEmpty() || accountChat) && a !in separate && when (a) {
         Ability.Listen, Ability.Speak, Ability.Realtime -> voiceVendor?.chatAccounts?.isNotEmpty() == true
         else -> true
     }
 }
 
 object Vendors {
+    const val MUSE_ID = "muse"
     private const val ARK_SEEDANCE = "ark-seedance"
     private const val OPENAI_VIDEOS = "openai-videos"
     private const val DASHSCOPE_WAN = "dashscope-wan"
@@ -75,6 +79,7 @@ object Vendors {
     private const val ZHIPU_COGVIDEO = "zhipu-cogvideo"
     private const val SILICONFLOW_VIDEO = "siliconflow-video"
     private const val KLING = "kling"
+    private const val MUSE_VIDEOS = "muse-videos"
 
     val all: List<Vendor> = listOf(
         Vendor("deepseek", "DeepSeek", presets = listOf("DeepSeek"), search = WebSearchProvider.DeepSeek,
@@ -115,6 +120,9 @@ object Vendors {
         Vendor("groq", "Groq", presets = listOf("Groq"), voice = "groq", keyUrl = "https://console.groq.com/keys"),
         Vendor("nvidia", "NVIDIA NIM", presets = listOf("NVIDIA NIM"), keyUrl = "https://build.nvidia.com/settings/api-keys"),
         Vendor("openrouter", "OpenRouter", presets = listOf("OpenRouter"), keyUrl = "https://openrouter.ai/settings/keys"),
+        Vendor(MUSE_ID, ProviderStore.MUSE_NAME, accountChat = true,
+            image = ImageLine(ImageProtocol.MuseWeb, listOf(MuseCatalog.MODEL_IMAGE)),
+            video = listOf(MUSE_VIDEOS), keyUrl = MuseCatalog.BASE_URL),
         Vendor("opencode", "OpenCode Go", presets = listOf("OpenCode Go")),
         Vendor("cloudflare", "Cloudflare Workers AI", presets = listOf("Cloudflare Workers AI")),
         Vendor("mimo", VoiceVendors.byId("mimo")?.name ?: "MiMo", voice = "mimo"),
@@ -137,8 +145,10 @@ object Vendors {
 
     fun bySearch(p: WebSearchProvider?): Vendor? = all.firstOrNull { it.search != null && it.search == p }
 
-    /** 已添加的聊天服务商是哪一家:按地址认出预设。自定义地址(中转、自建)认不出,为 null。 */
-    fun of(provider: Provider): Vendor? = byPreset(ProviderPresets.forBaseUrl(provider.baseUrl)?.label)
+    /** 已添加的聊天服务商是哪一家:Meta Muse 或按地址认出预设。自定义地址(中转、自建)认不出,为 null。 */
+    fun of(provider: Provider): Vendor? =
+        if (provider.kind == ProviderConfig.Kind.Muse) byId(MUSE_ID)
+        else byPreset(ProviderPresets.forBaseUrl(provider.baseUrl)?.label)
 
     /** 能做 [a] 的服务商。 */
     fun offering(a: Ability): List<Vendor> = all.filter { it.can(a) }

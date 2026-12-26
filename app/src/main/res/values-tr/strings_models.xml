@@ -339,4 +339,6 @@
     <string name="signin_muse_status_expired">Süresi doldu</string>
     <string name="signin_muse_reactivate">Tümünü yeniden etkinleştir</string>
     <string name="signin_muse_open_site">muse.ai aç</string>
+    <string name="signin_muse_webview_steps">1. Aşağıdan muse.ai hesabına giriş yapın.\n2. Giriş tamamlandığında Mika, hatch_sess ve hatch_native_auth_device çerezlerini otomatik alır.\n3. Döngü için daha fazla hesap eklemek üzere bu paneli yeniden açın veya Çerez / JSON yapıştır seçeneğini kullanın.</string>
+    <string name="signin_muse_paste_steps">1. Tarayıcıda muse.ai hesabına giriş yapıp DevTools veya EditThisCookie açın.\n2. Cookie başlığını (hatch_sess ve hatch_native_auth_device), JSON nesnesini veya EditThisCookie dizisini kopyalayın.\n3. Aşağıya bir veya birden fazla hesap yapıştırıp Doğrula ve ekle seçeneğine dokunun.</string>
 </resources>

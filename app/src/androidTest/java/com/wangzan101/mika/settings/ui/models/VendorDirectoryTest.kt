@@ -65,14 +65,25 @@ class VendorDirectoryTest {
         assertTrue(way < first)
     }
 
-    /** 筛「出图」只留自定义接口（OpenAI 兼容的中转也能出图）。 */
-    @Test fun imageFilterKeepsOnlyCustom() {
+    /** 筛「出图」留账号登录和自定义接口（Meta Muse 可出图，OpenAI 兼容的中转也能出图）。 */
+    @Test fun imageFilterKeepsSignInAndCustom() {
         val picked = mutableListOf<String>()
         show(VendorFilter.Image, picked)
-        compose.onNodeWithTag("vendor-signin").assertDoesNotExist()
+        compose.onNodeWithTag("vendor-signin").performClick()
         compose.onNodeWithTag("vendor-local").assertDoesNotExist()
         compose.onNodeWithTag("vendor-custom").performClick()
-        assertEquals(listOf("custom"), picked)
+        assertEquals(listOf("signin", "custom"), picked)
+    }
+
+    /** 筛「视频」留账号登录并列出 Meta Muse。 */
+    @Test fun videoFilterShowsMuseAndSignIn() {
+        val picked = mutableListOf<String>()
+        show(VendorFilter.Video, picked)
+        compose.onNodeWithTag("vendor-signin").performClick()
+        compose.onNodeWithTag("vendor-local").assertDoesNotExist()
+        compose.onNodeWithTag("vendor-custom").assertDoesNotExist()
+        compose.onNodeWithTag("vendor-muse").performScrollTo().performClick()
+        assertEquals(listOf("signin", "muse"), picked)
     }
 
     /** 按「搜索」筛:只列搜索服务,账号登录这些「其他接法」不出现。 */

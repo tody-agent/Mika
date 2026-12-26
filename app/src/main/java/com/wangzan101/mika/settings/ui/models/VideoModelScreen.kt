@@ -194,7 +194,7 @@ object VideoVendorRequest {
 
 /** 只做视频、没有聊天接口、在视频页单独接的那几家(可灵)。 */
 internal fun ownVideoKeyPage(v: Vendor): Boolean =
-    v.presets.isEmpty() && v.video.any { VideoBackends.of(it)?.defaultBaseUrl != null }
+    v.presets.isEmpty() && !v.accountChat && v.video.any { VideoBackends.of(it)?.defaultBaseUrl != null }
 
 /** 只做视频的一家的填 Key 页:地址是这家官方的,填 Key 保存,存好选中它的第一个模型,回到视频模型页。 */
 @Composable

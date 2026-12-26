@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">با کابل USB وصل است؛ برای قطع، کابل را جدا کنید.</string>
     <string name="connect_shared_body">با %1$s از همان توکن مشترک قدیمی استفاده می‌کند، پس آن‌ها هم قطع می‌شوند. برای ادامه، دوباره وصلشان کنید.</string>
     <string name="connect_just_now">همین حالا</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy، Doubao و هوش‌های مصنوعی دیگر می‌توانند به Mika وصل شوند و کار را به گوشی بسپارند. ببینید از شما چه می‌خواهد و یکی از این سه راه را انتخاب کنید.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy، Doubao، Meta Muse و هوش‌های مصنوعی دیگر می‌توانند به Mika وصل شوند و کار را به گوشی بسپارند. ببینید از شما چه می‌خواهد و یکی از این چهار راه را انتخاب کنید.</string>
     <string name="connect_way_header">نشانی و توکن را وارد کنید</string>
     <string name="connect_way_url">فقط نشانی، بعد کد در صفحهٔ مجوز</string>
     <string name="connect_way_text">پیامی بفرستید تا خودش وصل شود</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">راه‌اندازی سریع Muse</string>
     <string name="connect_muse_prompt_sub">کپی راهنمای muse.ai تنظیمات ← Connectors ← Custom</string>
+    <string name="connect_muse_steps">در muse.ai به Settings → Connectors → Custom بروید. آدرس سرور زیر را بچسبانید و OAuth 2.1 (Client ID + کد ۶ رقمی) را انتخاب کنید یا توکن Bearer را در Secure store ذخیره کنید.</string>
+    <string name="connect_muse_bearer">توکن Bearer (Secure store)</string>
 </resources>

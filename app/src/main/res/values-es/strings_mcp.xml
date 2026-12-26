@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">Está conectada por cable USB; desconecta el cable para cortarla.</string>
     <string name="connect_shared_body">Usa el mismo token compartido antiguo que %1$s, así que también se desconectarán. Para seguir usándolas, vuelve a conectarlas.</string>
     <string name="connect_just_now">hace un momento</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao y otras IA pueden conectarse a Mika y encargarle tareas al teléfono. Mira qué te pide la tuya y usa una de estas tres formas.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, Meta Muse y otras IA pueden conectarse a Mika y encargarle tareas al teléfono. Mira qué te pide la tuya y usa una de estas cuatro formas.</string>
     <string name="connect_way_header">Escribe la dirección y el token</string>
     <string name="connect_way_url">Solo la URL y un código en su página de autorización</string>
     <string name="connect_way_text">Envíale un mensaje para que se conecte sola</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Configuración rápida de Muse</string>
     <string name="connect_muse_prompt_sub">Copiar instrucciones para muse.ai Ajustes → Connectors → Custom</string>
+    <string name="connect_muse_steps">Abre muse.ai → Settings → Connectors → Custom. Pega la URL del servidor de abajo y elige OAuth 2.1 (Client ID + el código de 6 dígitos) o guarda el token Bearer en Secure store.</string>
+    <string name="connect_muse_bearer">Token Bearer (Secure store)</string>
 </resources>

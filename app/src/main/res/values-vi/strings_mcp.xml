@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">Đang kết nối bằng cáp USB; rút cáp là ngắt.</string>
     <string name="connect_shared_body">Nó dùng chung mã cũ với %1$s nên chúng cũng sẽ bị ngắt. Muốn dùng tiếp thì kết nối lại.</string>
     <string name="connect_just_now">vừa xong</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao và các AI khác đều có thể kết nối với Mika để giao việc cho điện thoại. Xem AI của bạn yêu cầu nhập gì rồi chọn một trong ba cách.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, Meta Muse và các AI khác đều có thể kết nối với Mika để giao việc cho điện thoại. Xem AI của bạn yêu cầu nhập gì rồi chọn một trong bốn cách.</string>
     <string name="connect_way_header">Nhập địa chỉ và token</string>
     <string name="connect_way_url">Chỉ nhập URL, rồi nhập mã ở trang cấp quyền</string>
     <string name="connect_way_text">Gửi một đoạn để nó tự kết nối</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Hướng dẫn thiết lập Muse</string>
     <string name="connect_muse_prompt_sub">Sao chép hướng dẫn cho muse.ai Cài đặt → Connectors → Custom</string>
+    <string name="connect_muse_steps">Mở muse.ai → Settings → Connectors → Custom. Dán URL máy chủ bên dưới, rồi chọn OAuth 2.1 (Client ID + mã 6 số) hoặc lưu Bearer token vào Secure store.</string>
+    <string name="connect_muse_bearer">Bearer token (Secure store)</string>
 </resources>

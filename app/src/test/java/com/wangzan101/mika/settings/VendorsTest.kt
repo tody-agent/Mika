@@ -41,4 +41,21 @@ class VendorsTest {
         assertFalse(ark.sharesKey(Ability.Speak))
         assertTrue(ark.sharesKey(Ability.Video))
     }
+
+    @Test fun museVendorCoversChatImageAndVideoAndMatchesMuseProvider() {
+        val muse = Vendors.byId(Vendors.MUSE_ID)
+        assertNotNull(muse)
+        muse!!
+        assertEquals(listOf(Ability.Chat, Ability.Image, Ability.Video), muse.abilities)
+        assertTrue(muse.sharesKey(Ability.Chat))
+        assertTrue(muse.sharesKey(Ability.Image))
+        assertTrue(muse.sharesKey(Ability.Video))
+        val provider = Provider(
+            id = "muse-1",
+            name = ProviderStore.MUSE_NAME,
+            kind = ProviderConfig.Kind.Muse,
+            baseUrl = "https://muse.ai",
+        )
+        assertEquals(muse, Vendors.of(provider))
+    }
 }

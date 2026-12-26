@@ -341,4 +341,6 @@
     <string name="signin_muse_status_expired">Expired</string>
     <string name="signin_muse_reactivate">Reactivate all</string>
     <string name="signin_muse_open_site">Open muse.ai</string>
+    <string name="signin_muse_webview_steps">1. Sign in to muse.ai below.\n2. Mika automatically captures hatch_sess and hatch_native_auth_device once login finishes.\n3. Reopen this sheet later or use Paste cookies / JSON to add more accounts for rotation.</string>
+    <string name="signin_muse_paste_steps">1. Sign in at muse.ai in a browser and open DevTools or EditThisCookie.\n2. Copy the Cookie header (hatch_sess and hatch_native_auth_device), JSON object, or EditThisCookie array.\n3. Paste one or multiple accounts below and tap Verify &amp; add.</string>
 </resources>

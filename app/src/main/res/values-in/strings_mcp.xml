@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">Terhubung lewat kabel USB; cabut kabelnya untuk memutus.</string>
     <string name="connect_shared_body">Ia memakai token bersama lama yang sama dengan %1$s, jadi mereka ikut terputus. Agar tetap bisa dipakai, hubungkan lagi.</string>
     <string name="connect_just_now">baru saja</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, dan AI lain bisa terhubung ke Mika dan menyerahkan tugas ke ponsel. Lihat apa yang diminta AI-mu, lalu pakai salah satu dari tiga cara ini.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, Meta Muse, dan AI lain bisa terhubung ke Mika dan menyerahkan tugas ke ponsel. Lihat apa yang diminta AI-mu, lalu pakai salah satu dari empat cara ini.</string>
     <string name="connect_way_header">Isi alamat dan token</string>
     <string name="connect_way_url">Cukup URL, lalu kode di halaman otorisasi</string>
     <string name="connect_way_text">Kirim pesan agar ia terhubung sendiri</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Penyiapan cepat Muse</string>
     <string name="connect_muse_prompt_sub">Salin petunjuk untuk muse.ai Setelan → Connectors → Custom</string>
+    <string name="connect_muse_steps">Buka muse.ai → Settings → Connectors → Custom. Tempel URL server di bawah, lalu pilih OAuth 2.1 (Client ID + kode 6 digit) atau simpan token Bearer di Secure store.</string>
+    <string name="connect_muse_bearer">Token Bearer (Secure store)</string>
 </resources>

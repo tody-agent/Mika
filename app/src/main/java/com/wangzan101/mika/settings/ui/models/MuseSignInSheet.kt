@@ -113,8 +113,8 @@ internal fun MuseSignInSheet(
                 }
                 MuseSignInMode.WebView -> {
                     Text(
-                        if (busy) tr(R.string.signin_muse_verifying) else tr(R.string.signin_muse_note),
-                        style = MikaType.Caption,
+                        if (busy) tr(R.string.signin_muse_verifying) else tr(R.string.signin_muse_webview_steps),
+                        style = if (busy) MikaType.Caption else MikaType.Hint,
                         color = c.ink2,
                     )
                     MuseLoginWebView(
@@ -136,6 +136,7 @@ internal fun MuseSignInSheet(
                     )
                 }
                 MuseSignInMode.Paste -> {
+                    Text(tr(R.string.signin_muse_paste_steps), style = MikaType.Hint, color = c.ink2)
                     MikaTextField(
                         value = pasteText,
                         onValueChange = { pasteText = it },

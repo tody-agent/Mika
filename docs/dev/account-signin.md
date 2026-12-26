@@ -1,6 +1,6 @@
 # 用账号登录
 
-「添加服务商」目录上方的「用账号登录」打开一个小面板，列 ChatGPT、xAI / Grok、OpenRouter 三家。点一家先弹出说明面板（会发生什么、要注意什么），点了才开始登录；登录成功后打开这一家的详情：账号、状态、可用的模型（可刷新）、设为主模型、退出登录（只清本机）。
+「添加服务商」目录上方的「用账号登录」打开一个小面板，列 ChatGPT、xAI / Grok、OpenRouter、Meta Muse 四家。点一家先弹出说明面板（会发生什么、要注意什么），点了才开始登录；登录成功后打开这一家的详情：账号、状态、可用的模型（可刷新）、设为主模型、退出登录（只清本机）。
 
 「用 ChatGPT 登录」保持原样（`core/model/chatgpt/`，授权码 + PKCE，本机回调）。这里是另外几家账号登录，以及明确不做的原因。本机回调（`core/model/oauth/LoopbackCallback.kt`）和 PKCE（`core/model/oauth/Pkce.kt`）是 ChatGPT 和 OpenRouter 共用的。
 
@@ -26,6 +26,13 @@ OpenRouter 官方给第三方应用的登录方式（文档：https://openrouter
 - `POST https://openrouter.ai/api/v1/auth/keys`，JSON `{code, code_verifier, code_challenge_method: "S256"}`，返回 `key`。403 是 code 或校验串不对、或 code 过期（10 分钟），400 是校验方式对不上。出错只留状态码，不留正文。换完才把结果页回给浏览器。
 - 存法：按 OpenRouter 预设存成一家 OpenAI 兼容服务商（`https://openrouter.ai/api/v1`），Key 和别的 API Key 一样经 `KeyCipher` 加密存在 `provider-keys.json`；服务商上记 `signIn = "openrouter"`（`providers.json` 的 `services[].signIn`），详情里显示成账号登录的样子。授权来的和用户自己填 Key 的 OpenRouter 各是一家（列表里授权来的写作「OpenRouter（账号登录）」），授权不会顶掉用户自己填的 Key，再登录只更新授权来的那一家。列模型、调用都和填 Key 的一样。
 - 退出登录只删本机的 Key，服务商、模型和用途留着；界面提示到 OpenRouter 的 Keys 页面（`https://openrouter.ai/settings/keys`）删掉名为 Mika 的那把。
+
+## Meta Muse（本机 WebView 抓 Cookie / 多账号 1B 号池 + Hatch Noise 直连）
+
+- 入口：`MuseSignInSheet` 提供两种免服务端抓包方案：① 内置 WebView 打开 `https://muse.ai`，打开前清理旧 `muse.ai` Cookie，登录完成后直接从 `CookieManager` 自动提取 HttpOnly Cookie（`hatch_sess`、`hatch_native_auth_device`）；② 手动粘贴原始 Cookie 请求头、JSON 对象或 EditThisCookie 数组，支持一次导入多组账号。
+- 传输层：100% 本机直连无中转，使用纯 Kotlin 实现的 `X25519` + `Noise_XX_25519_AESGCM_SHA256`（`MuseNoise`）建立 Hatch WebSocket 多路复用连接（`MuseHatchClient`）；检测到 CVM 账号时（`MuseSessionHttp.confidentialVmReason`）自动切回 `MuseWebViewFallback`。
+- 工具调用与模型：聊天通过 `MuseToolBridge` 提供仿真工具调用（含流式输出过滤 `MuseStreamingFilter`），并暴露 `muse-spark-1.3`、`muse-chat`、`muse-image-2.0`、`muse-video-2.0`（视频后端 `MuseVideos`，出图协议 `ImageProtocol.MuseWeb`）。
+- 账号池与容错：`MuseAccountPool` 加密保存在 `provider-keys.json`，支持同对话粘性路由、限流/视频额度冷却、401/403 标记过期与详情页「全部重新启用」；`Vendors` 表中以 `accountChat = true`（`Vendors.MUSE_ID`）登记，聊天、出图、视频目录都能搜到并直接拉起登录。
 
 ## 不做
 

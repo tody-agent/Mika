@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">经数据线连着的，拔线就断。</string>
     <string name="connect_shared_body">它和 %1$s 用的是同一个以前共用的令牌，移除会一起断开。要接着用，重新接一次就好。</string>
     <string name="connect_just_now">刚刚</string>
-    <string name="connect_add_intro">claude.ai、Claude Desktop、Today、Manus、Claude Code、Codex、WorkBuddy、豆包工作这些 AI 都能接上 Mika，把事交给手机去办。看它让你填什么，三种接法选一种就行。</string>
+    <string name="connect_add_intro">claude.ai、Claude Desktop、Today、Manus、Claude Code、Codex、WorkBuddy、豆包工作、Meta Muse 这些 AI 都能接上 Mika，把事交给手机去办。看它让你填什么，四种接法选一种就行。</string>
     <string name="connect_way_header">填地址和令牌</string>
     <string name="connect_way_url">只填网址，授权页输授权码</string>
     <string name="connect_way_text">发一段话，让它自己连</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Muse 一键配置说明</string>
     <string name="connect_muse_prompt_sub">复制 muse.ai 设置 → Connectors → Custom 配置指引</string>
+    <string name="connect_muse_steps">打开 muse.ai → Settings → Connectors → Custom，填入下方服务器地址，再选择 OAuth 2.1（Client ID + 下方 6 位授权码），或将 Bearer 令牌存入 Secure store。</string>
+    <string name="connect_muse_bearer">Bearer 令牌（Secure store）</string>
 </resources>

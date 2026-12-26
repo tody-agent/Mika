@@ -337,4 +337,6 @@
     <string name="signin_muse_status_expired">已過期</string>
     <string name="signin_muse_reactivate">全部重新啟用</string>
     <string name="signin_muse_open_site">開啟 muse.ai</string>
+    <string name="signin_muse_webview_steps">1. 在下方登入 muse.ai。\n2. 登入完成後，Mika 會自動讀取 hatch_sess 與 hatch_native_auth_device Cookie。\n3. 如需加入更多帳號輪換，可再打開此面板登入或改用貼上 Cookie / JSON。</string>
+    <string name="signin_muse_paste_steps">1. 在瀏覽器登入 muse.ai，開啟 DevTools 或 EditThisCookie 匯出 Cookie。\n2. 複製 Cookie 標頭（含 hatch_sess、hatch_native_auth_device）、JSON 物件或 EditThisCookie 陣列。\n3. 在下方貼上一組或多組帳號，點擊「驗證並新增」。</string>
 </resources>

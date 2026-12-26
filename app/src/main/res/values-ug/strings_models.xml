@@ -334,4 +334,6 @@
     <string name="signin_muse_status_expired">ۋاقتى ئۆتكەن</string>
     <string name="signin_muse_reactivate">ھەممىنى قايتا قوزغىتىش</string>
     <string name="signin_muse_open_site">muse.ai نى ئېچىش</string>
+    <string name="signin_muse_webview_steps">1. تۆۋەندىكى muse.ai بېتىدە ھېسابىڭىزغا كىرىڭ.\n2. كىرىپ بولغاندىن كېيىن Mika‏ hatch_sess ۋە hatch_native_auth_device Cookie لىرىنى ئاپتوماتىك ئالىۋالىدۇ.\n3. باشقا ھېساب قوشۇش ئۈچۈن بۇ كۆزنەكنى قايتا ئېچىڭ ياكى Cookie / JSON چاپلاڭ.</string>
+    <string name="signin_muse_paste_steps">1. توركۆرگۈچتە muse.ai غا كىرىپ DevTools ياكى EditThisCookie نى ئېچىڭ.\n2. Cookie بېتىكى (hatch_sess ۋە hatch_native_auth_device)، JSON ئوبيېكتى ياكى EditThisCookie تىزىمىنى كۆچۈرۈڭ.\n3. بىر ياكى بىر قانچە ھېسابنى تۆۋەنگە چاپلاپ «تەكشۈرۈپ قوشۇش» نى بېسىڭ.</string>
 </resources>

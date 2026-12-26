@@ -336,4 +336,6 @@
     <string name="signin_muse_status_expired">Hết hạn</string>
     <string name="signin_muse_reactivate">Kích hoạt lại tất cả</string>
     <string name="signin_muse_open_site">Mở muse.ai</string>
+    <string name="signin_muse_webview_steps">1. Đăng nhập muse.ai ngay bên dưới.\n2. Sau khi đăng nhập xong, Mika sẽ tự lấy cookie hatch_sess và hatch_native_auth_device.\n3. Để thêm nhiều tài khoản xoay vòng, mở lại bảng này hoặc chọn Dán cookie / JSON.</string>
+    <string name="signin_muse_paste_steps">1. Đăng nhập muse.ai trên trình duyệt rồi mở DevTools hoặc EditThisCookie.\n2. Sao chép header Cookie (gồm hatch_sess, hatch_native_auth_device), đối tượng JSON hoặc mảng EditThisCookie.\n3. Dán một hoặc nhiều tài khoản vào bên dưới rồi bấm Xác minh &amp; thêm.</string>
 </resources>

@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">Sanliq melumat simi arqiliq ulan\'ghan bolsa, simni sughurghanda ulinish üzülidu.</string>
     <string name="connect_shared_body">U %1$s bilen ilgiri ortaq ishlitilgen birla belgini ishlitidu. Chiqiriwetsingiz, her ikkisining ulinishi üzülidu. Dawamliq ishlitish üchün qayta ulang.</string>
     <string name="connect_just_now">Baya</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy we Doubao Work qatarliq AI Mukagha ulinip, wezipini tëlëfon\'gha tapshuralaydu. Qarshi terep nëme kirgüzüshni telep qilsa, shuninggha qarap üch usuldin birini tallang.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao Work we Meta Muse qatarliq AI Mikagha ulinip, wezipini tëlëfon\'gha tapshuralaydu. Qarshi terep nëme kirgüzüshni telep qilsa, shuninggha qarap tört usuldin birini tallang.</string>
     <string name="connect_way_header">Adrës we belge kirgüzüsh</string>
     <string name="connect_way_url">Peqet tor adrësini toldurush, ijazet bëtige kod kirgüzüsh</string>
     <string name="connect_way_text">Ulinish chüshendürüshini yollap, AI ning özini ulashqa qoyush</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Muse téz sazlash</string>
     <string name="connect_muse_prompt_sub">muse.ai Tengshekler → Connectors → Custom körsetmisini köchürüsh</string>
+    <string name="connect_muse_steps">muse.ai → Settings → Connectors → Custom ni ëching. Töwendiki Server URL ni chaplang, andin OAuth 2.1 (Client ID + 6 xaniliq kod) ni tallang yaki Bearer token ni Secure store gha saqlang.</string>
+    <string name="connect_muse_bearer">Bearer token (Secure store)</string>
 </resources>

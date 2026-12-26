@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">متصل بكابل USB؛ افصل الكابل لقطع الاتصال.</string>
     <string name="connect_shared_body">يستخدم الرمز المشترك القديم نفسه مع %1$s، فستنفصل هي أيضًا. لمتابعة استخدامها، أعد توصيلها.</string>
     <string name="connect_just_now">قبل لحظات</string>
-    <string name="connect_add_intro">يمكن لـ claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy وDoubao وغيرها من أدوات الذكاء الاصطناعي الاتصال بـ Mika وإسناد المهام إلى الهاتف. انظر ما يطلبه منك، واختر إحدى هذه الطرق الثلاث.</string>
+    <string name="connect_add_intro">يمكن لـ claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy وDoubao وMeta Muse وغيرها من أدوات الذكاء الاصطناعي الاتصال بـ Mika وإسناد المهام إلى الهاتف. انظر ما يطلبه منك، واختر إحدى هذه الطرق الأربع.</string>
     <string name="connect_way_header">أدخل العنوان والرمز المميز</string>
     <string name="connect_way_url">العنوان فقط، ثم رمز في صفحة التفويض</string>
     <string name="connect_way_text">أرسل له رسالة ليتصل بنفسه</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">إعداد Muse السريع</string>
     <string name="connect_muse_prompt_sub">نسخ تعليمات muse.ai الإعدادات ← Connectors ← Custom</string>
+    <string name="connect_muse_steps">افتح muse.ai → Settings → Connectors → Custom. الصق رابط الخادم أدناه، ثم اختر OAuth 2.1 ‏(Client ID + الرمز المكون من 6 أرقام) أو احفظ رمز Bearer في Secure store.</string>
+    <string name="connect_muse_bearer">رمز Bearer ‏(Secure store)</string>
 </resources>

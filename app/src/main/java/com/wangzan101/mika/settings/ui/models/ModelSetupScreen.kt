@@ -146,8 +146,11 @@ fun ModelSetupScreen(
         vm.selectPreset(preset)
         vm.openForm()
     }
-    // 「用账号登录」:目录底部点开的小面板,列三家
+    // 「用账号登录」:目录底部点开的小面板,列四家
     var accountsSheet by rememberSaveable { mutableStateOf(false) }
+    // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
+    var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
+    var museSheetMode by rememberSaveable { mutableStateOf<MuseSignInMode?>(null) }
     // 别的页(图片、视频)要求打开目录并筛好:直接到服务商页的目录
     val requested by VendorDirectoryRequest.pending.collectAsState()
     LaunchedEffect(requested) {
@@ -156,11 +159,18 @@ fun ModelSetupScreen(
         if (onOpenImage == null) return@LaunchedEffect
         showProviders = true
         val v = com.wangzan101.mika.settings.Vendors.byId(ask.vendor)
-        if (v != null && v.presets.isNotEmpty()) {
-            providersFilter = null
-            openKeyForm(v.presets, v.presets.first())
-        } else {
-            providersFilter = VendorFilter.of(ask.ability)
+        when {
+            v?.id == com.wangzan101.mika.settings.Vendors.MUSE_ID -> {
+                providersFilter = VendorFilter.of(ask.ability)
+                signInSheet = SignInKind.Muse
+            }
+            v != null && v.presets.isNotEmpty() -> {
+                providersFilter = null
+                openKeyForm(v.presets, v.presets.first())
+            }
+            else -> {
+                providersFilter = VendorFilter.of(ask.ability)
+            }
         }
     }
     // 从服务商页的目录添加成功(服务商多了一家):在选择页/上手流程里打开的服务商页收起来,回到原来那页;
@@ -184,9 +194,6 @@ fun ModelSetupScreen(
     val searchSettings = remember { if (onOpenWebSearch != null) com.wangzan101.mika.settings.WebSearchSettings.get(context) else null }
     // 「高级设置」开着时,从它进去的各页返回落回它
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
-    // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
-    var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
-    var museSheetMode by rememberSaveable { mutableStateOf<MuseSignInMode?>(null) }
 
     // 用账号登录成功:收起面板,打开这一家的详情(看账号和模型、设主模型)
     LaunchedEffect(ui.signedInProvider) {
@@ -211,13 +218,14 @@ fun ModelSetupScreen(
 
     val provider = openProvider?.let { id -> ui.providers.firstOrNull { it.id == id } }
     val role = picking
-    // 目录里点了一家去哪:已经接了的开详情;有聊天预设的去填 Key 页(目录留着,返回落回目录);
+    // 目录里点了一家去哪:已经接了的开详情;Meta Muse 开账号登录面板;有聊天预设的去填 Key 页(目录留着,返回落回目录);
     // 只有语音的去语音账号,只有搜索的去网页搜索,只做视频的(可灵)去视频页
     val directoryActions = VendorDirectoryActions(
         pick = { v ->
             val connected = ui.providers.firstOrNull { com.wangzan101.mika.settings.Vendors.of(it) == v }
             when {
                 connected != null -> { openProvider = connected.id; allModels = false }
+                v.id == com.wangzan101.mika.settings.Vendors.MUSE_ID -> signInSheet = SignInKind.Muse
                 v.presets.isNotEmpty() -> openKeyForm(v.presets, v.presets.first())
                 v.voice != null -> onOpenVoiceCatalog?.invoke()
                 v.search != null -> onOpenWebSearch?.invoke()

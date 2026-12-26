@@ -345,4 +345,6 @@
     <string name="signin_muse_status_expired">Expirada</string>
     <string name="signin_muse_reactivate">Reativar todas</string>
     <string name="signin_muse_open_site">Abrir muse.ai</string>
+    <string name="signin_muse_webview_steps">1. Entre no muse.ai abaixo.\n2. A Mika captura automaticamente os cookies hatch_sess e hatch_native_auth_device após o login.\n3. Reabra este painel ou use Colar cookies / JSON para adicionar mais contas para rotação.</string>
+    <string name="signin_muse_paste_steps">1. Entre no muse.ai no navegador e abra o DevTools ou o EditThisCookie.\n2. Copie o cabeçalho Cookie (hatch_sess e hatch_native_auth_device), um objeto JSON ou um array do EditThisCookie.\n3. Cole uma ou várias contas abaixo e toque em Verificar e adicionar.</string>
 </resources>

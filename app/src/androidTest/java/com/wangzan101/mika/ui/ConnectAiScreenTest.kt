@@ -172,36 +172,41 @@ class ConnectAiScreenTest {
         assertEquals(listOf(ConnectPage.Gateway, ConnectPage.Gateway), went)
     }
 
-    /** 一段话列出能接的 AI,下面三种接法三选一:填地址和令牌、只填网址加授权码、发一段话,中间写「或」。 */
+    /** 一段话列出能接的 AI,下面四种接法四选一:填地址和令牌、只填网址加授权码、发一段话、Meta Muse Custom Connector,中间写「或」。 */
     @Test fun addShowsAllThreeWaysOnOnePage() {
         show(ready, ConnectPage.Add)
         compose.onNodeWithText("豆包工作", substring = true).assertIsDisplayed()
         compose.onNodeWithText("填地址和令牌").assertIsDisplayed()
         compose.onNodeWithText("只填网址，授权页输授权码").assertExists()
         compose.onNodeWithText("发一段话，让它自己连").assertExists()
-        compose.onAllNodesWithText("或").assertCountEquals(2)
-        // 用得最多的「填地址和令牌」排最前
+        compose.onAllNodesWithText("或").assertCountEquals(3)
+        // 用得最多的「填地址和令牌」排最前，Meta Muse Custom Connector 排在最后
         assertTrue(compose.onNodeWithTag("connect-way-config").fetchSemanticsNode().boundsInRoot.top <
             compose.onNodeWithTag("connect-way-url").fetchSemanticsNode().boundsInRoot.top)
         assertTrue(compose.onNodeWithTag("connect-way-url").fetchSemanticsNode().boundsInRoot.top <
             compose.onNodeWithTag("connect-way-text").fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(compose.onNodeWithTag("connect-way-text").fetchSemanticsNode().boundsInRoot.top <
+            compose.onNodeWithTag("connect-way-muse").fetchSemanticsNode().boundsInRoot.top)
         tag("connect-server-url-action").performClick()
         tag("connect-header-name-action").performClick()
         tag("connect-header-value-action").performClick()
         tag("connect-copy-config-action").performClick()
         tag("connect-web-address-action").performClick()
-        compose.onNodeWithText("482 913").performScrollTo().assertIsDisplayed()
+        tag("relay-web-code").assertIsDisplayed()
         tag("relay-web-code-action").performClick()
         tag("computer-copy-ai-action").performClick()
+        tag("connect-muse-client-id").assertIsDisplayed()
+        tag("connect-muse-code").assertIsDisplayed()
+        tag("connect-muse-bearer").assertIsDisplayed()
         assertEquals(listOf("https://m.ts.net/mcp", "Authorization", "Bearer example-ui-test-value",
             "https://m.ts.net/mcp", "PROMPT"), copied)
         assertEquals(1, newCode); assertEquals(1, config)
         // 带令牌复制出去的才记下令牌,一个 AI 一个
         assertEquals(listOf(TokenClients.FROM_HEADER, TokenClients.FROM_MESSAGE), issued)
-        // 远程没开:网址和配置两块只让人先去打开远程
+        // 远程没开:网址、配置和 Muse 三块只让人先去打开远程
         compose.runOnIdle { ui.value = off.copy(token = "t") }
         compose.onAllNodesWithTag("connect-web-address").assertCountEquals(0)
-        compose.onAllNodes(hasText("去打开") and hasClickAction()).assertCountEquals(2)
+        compose.onAllNodes(hasText("去打开") and hasClickAction()).assertCountEquals(3)
         compose.onAllNodes(hasText("去打开") and hasClickAction()).onLast().performScrollTo().performClick()
         assertEquals(1, home)
     }

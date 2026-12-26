@@ -334,4 +334,6 @@
     <string name="signin_muse_status_expired">Waqti ötti</string>
     <string name="signin_muse_reactivate">Hemmini qayta qozghitish</string>
     <string name="signin_muse_open_site">muse.ai échesh</string>
+    <string name="signin_muse_webview_steps">1. Töwendiki muse.ai bëtide hësabingizgha kiring.\n2. Kirip bolghandin këyin Mika hatch_sess we hatch_native_auth_device Cookie lirini aptomatik aliwalidu.\n3. Bashqa hësab qoshush üchün bu köznekni qayta ëching yaki Cookie / JSON chaplang.</string>
+    <string name="signin_muse_paste_steps">1. Torkörgüzgüchte muse.ai gha kirip DevTools yaki EditThisCookie ni ëching.\n2. Cookie bëtiki (hatch_sess we hatch_native_auth_device), JSON obyekti yaki EditThisCookie tizimini köchürüng.\n3. Bir yaki bir qanche hësabni töwenge chaplap «Tekshürüp qoshush» ni bësing.</string>
 </resources>

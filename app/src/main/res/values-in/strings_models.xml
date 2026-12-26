@@ -335,4 +335,6 @@
     <string name="signin_muse_status_expired">Kedaluwarsa</string>
     <string name="signin_muse_reactivate">Aktifkan ulang semua</string>
     <string name="signin_muse_open_site">Buka muse.ai</string>
+    <string name="signin_muse_webview_steps">1. Masuk ke muse.ai di bawah.\n2. Mika otomatis mengambil cookie hatch_sess dan hatch_native_auth_device setelah login selesai.\n3. Buka lagi panel ini atau gunakan Tempel cookie / JSON untuk menambah akun rotasi.</string>
+    <string name="signin_muse_paste_steps">1. Masuk ke muse.ai di browser lalu buka DevTools atau EditThisCookie.\n2. Salin header Cookie (hatch_sess dan hatch_native_auth_device), objek JSON, atau array EditThisCookie.\n3. Tempel satu atau beberapa akun di bawah lalu ketuk Verifikasi &amp; tambahkan.</string>
 </resources>

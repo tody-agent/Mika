@@ -557,8 +557,8 @@ private fun museConnectorPrompt(mcpUrl: String, token: String): String = buildSt
 }
 
 /**
- * 接一个新的 AI:顶上一段话说能接哪些 AI,下面三种接法三选一(不按产品分:同一个 AI 往往几种都行),按用得多少排:
- * 填地址和令牌、只填网址加授权码、发一段连接说明。块与块之间写「或」,标题前是图标不是序号,读起来不是三步。
+ * 接一个新的 AI:顶上一段话说能接哪些 AI,下面四种接法四选一(不按产品分:同一个 AI 往往几种都行),按用得多少排:
+ * 填地址和令牌、只填网址加授权码、发一段连接说明、Meta Muse Custom Connector。块与块之间写「或」,标题前是图标不是序号,读起来不是四步。
  */
 @Composable
 internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
@@ -609,11 +609,20 @@ internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
         val token = ui.token
         if (mcp != null && token != null) {
             val museClientId = com.wangzan101.mika.core.remote.RemoteOAuth.MUSE_CLIENT_ID
-            StepRow(null, stringResource(R.string.connect_step_server_url), first = true, value = { Mono(mcp, "connect-muse-url") }) {
+            Text(stringResource(R.string.connect_muse_steps), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                style = MikaType.Hint, color = c.ink2)
+            StepRow(null, stringResource(R.string.connect_step_server_url), first = false, value = { Mono(mcp, "connect-muse-url") }) {
                 Pill(stringResource(R.string.mcp_copy), { a.copy(mcp) }, "connect-muse-url-action")
             }
             StepRow(null, stringResource(R.string.connect_muse_client_id), value = { Mono(museClientId, "connect-muse-client-id") }) {
                 Pill(stringResource(R.string.mcp_copy), { a.copy(museClientId) }, "connect-muse-client-action")
+            }
+            StepRow(null, stringResource(R.string.connect_step_code), value = {
+                Text(ui.code.chunked(3).joinToString(" "), Modifier.testTag("connect-muse-code"),
+                    style = MikaType.Title.copy(fontSize = 20.sp, letterSpacing = 3.sp), color = c.ink)
+            }) { Pill(stringResource(R.string.relay_web_new_code), a.newCode, "connect-muse-code-action") }
+            StepRow(null, stringResource(R.string.connect_muse_bearer), value = { Mono("Bearer " + masked(token), "connect-muse-bearer") }) {
+                Pill(stringResource(R.string.mcp_copy), { a.copy("Bearer $token"); a.issue(TokenClients.FROM_HEADER) }, "connect-muse-bearer-action")
             }
             StepRow(null, stringResource(R.string.connect_muse_prompt), value = {
                 Text(stringResource(R.string.connect_muse_prompt_sub), style = MikaType.Hint, color = c.ink3)

@@ -105,7 +105,7 @@
     <string name="connect_usb_unplug">USB kablosuyla bağlı; kesmek için kabloyu çıkar.</string>
     <string name="connect_shared_body">%1$s ile aynı eski ortak belirteci kullanıyor, onlar da kesilecek. Kullanmaya devam etmek için yeniden bağla.</string>
     <string name="connect_just_now">az önce</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao ve diğer yapay zekâlar Mika’ya bağlanıp telefona iş verebilir. Seninkinin ne istediğine bak ve bu üç yoldan birini kullan.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy, Doubao, Meta Muse ve diğer yapay zekâlar Mika’ya bağlanıp telefona iş verebilir. Seninkinin ne istediğine bak ve bu dört yoldan birini kullan.</string>
     <string name="connect_way_header">Adresi ve tokeni gir</string>
     <string name="connect_way_url">Sadece URL, sonra yetki sayfasında kod</string>
     <string name="connect_way_text">Kendi bağlanması için mesaj gönder</string>
@@ -117,4 +117,6 @@
     <string name="connect_muse_client_id">OAuth Client ID</string>
     <string name="connect_muse_prompt">Hızlı Muse kurulumu</string>
     <string name="connect_muse_prompt_sub">muse.ai Ayarlar → Connectors → Custom talimatlarını kopyala</string>
+    <string name="connect_muse_steps">muse.ai → Settings → Connectors → Custom bölümünü açın. Aşağıdaki sunucu URL’sini yapıştırın, ardından OAuth 2.1 (Client ID + 6 haneli kod) seçin veya Bearer jetonunu Secure store’a kaydedin.</string>
+    <string name="connect_muse_bearer">Bearer jetonu (Secure store)</string>
 </resources>

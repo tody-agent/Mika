@@ -362,4 +362,6 @@
     <string name="signin_muse_status_expired">منتهي الصلاحية</string>
     <string name="signin_muse_reactivate">إعادة تفعيل الكل</string>
     <string name="signin_muse_open_site">فتح muse.ai</string>
+    <string name="signin_muse_webview_steps">1. سجّل الدخول إلى muse.ai أدناه.\n2. يلتقط Mika تلقائيًا ملفات تعريف الارتباط hatch_sess وhatch_native_auth_device بعد اكتمال الدخول.\n3. أعد فتح هذه اللوحة أو استخدم لصق ملفات تعريف الارتباط / JSON لإضافة حسابات أخرى للتناوب.</string>
+    <string name="signin_muse_paste_steps">1. سجّل الدخول إلى muse.ai في المتصفح وافتح DevTools أو EditThisCookie.\n2. انسخ ترويسة Cookie ‏(hatch_sess وhatch_native_auth_device) أو كائن JSON أو مصفوفة EditThisCookie.\n3. الصق حسابًا واحدًا أو عدة حسابات أدناه ثم اضغط تحقق وإضافة.</string>
 </resources>
