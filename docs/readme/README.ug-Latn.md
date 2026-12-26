@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@ Eplerni meshghulat qilish, tor körüsh, kod ijra qilish, resim we sin hasil qil
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ug-Latn.dark.svg" /><img src="../media/readme/download.ug-Latn.light.svg" height="102" alt="APK chüshürüsh" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ug-Latn.dark.svg" /><img src="../media/readme/star.ug-Latn.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Ochuq kodluq we heqsiz · Mulazimëtir yoq · Root kërek emes</sub><br/>
-<sub><a href="#üch-qedemde-bashlash">Üch qedemde bashlash ↓</a> · <a href="../README.md">Höjjetler</a></sub>
+<sub><a href="#üch-qedemde-bashlash">Üch qedemde bashlash ↓</a> · <a href="../README.md">Höjjetler</a> · <a href="../../CHANGELOG.md">Özgirish xatirisi</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="Chüshürülüsh sani" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="Neshr" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift" /></a>
 
@@ -148,7 +148,7 @@ Toluq tizimlik xenzuche README ning [还有这些](README.zh-CN.md#还有这些)
 <details>
 <summary>Qollaydighan modël mulazimet teminligüchiliri</summary>
 
-Aldin tengshelgen mulazimet teminligüchilerning toluq tizimliki we «Özi belgilesh» arqiliq ulighili bolidighan API türliri xenzuche README ning [还有这些](README.zh-CN.md#还有这些) bölikide bar, esli kodqa asasen aptomatik yëngilinidu.
+Aldin tengshelgen mulazimet teminligüchilerning toluq tizimliki we «Özi belgilesh» arqiliq ulighili bolidighan API türliri xenzuche README ning [还有这些](README.zh-CN.md#还有这些) bölikide bar, esli kodqa asasen aptomatik yëngilinidu. NVIDIA NIM yene parang, körüsh, tepekkur we qarar chiqirish modëlliri üchün heqsiz sinaq Token liri bilen teminleydu, shundaqla modël tizimlikini aptomatik halda yëngilaydu.
 
 </details>
 

@@ -33,6 +33,10 @@ class DecisionSettings(
     private val usage: UsageSink = UsageSink { _, _ -> },
     /** 借用 Gemini 服务商密钥池时:现取一把、被拒记账换下一把;没接池的(自己填的 Key)为 null。 */
     private val geminiKeyRotation: () -> ProviderKeyRotation? = { null },
+    /** 借用 NVIDIA NIM 服务商密钥池时:现取一把、被拒记账换下一把;没接池的为 null。 */
+    private val nvidiaKeyRotation: () -> ProviderKeyRotation? = { null },
+    private val nvidiaKeyProvider: () -> String? = { null },
+    private val nvidiaCachedModels: () -> List<String> = { emptyList() },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
     private val file = File(dir, "decision-model.bin")
@@ -45,10 +49,20 @@ class DecisionSettings(
 
     fun storedGeminiApiKey(): String = runCatching { geminiKeyProvider()?.trim().orEmpty() }.getOrDefault("")
 
+    fun storedNvidiaApiKey(): String = runCatching { nvidiaKeyProvider()?.trim().orEmpty() }.getOrDefault("")
+
+    fun cachedNvidiaDecisionModels(): List<String> = runCatching { nvidiaCachedModels() }.getOrDefault(emptyList())
+
+    fun borrowedApiKeyFor(config: DecisionConfig): String = when {
+        config.protocol == DecisionProtocol.Google -> storedGeminiApiKey()
+        DecisionConfig.isNvidiaEndpoint(config.endpoint) -> storedNvidiaApiKey()
+        else -> ""
+    }
+
     private fun effectiveApiKey(config: DecisionConfig, explicitKey: String): String {
         val trimmed = explicitKey.trim()
         if (trimmed.isNotEmpty()) return trimmed
-        return if (config.protocol == DecisionProtocol.Google) storedGeminiApiKey() else ""
+        return borrowedApiKeyFor(config)
     }
 
     fun canSave(config: DecisionConfig, apiKey: String): Boolean = valid(config, effectiveApiKey(config, apiKey))
@@ -105,12 +119,13 @@ class DecisionSettings(
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
         // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,按池轮换,两种协议一样;
-        // 这个池和服务商的池同一套记账(被拒标出来、用成功恢复、可在设置页重新启用)。Google 没自己填就借 Gemini 服务商的密钥池
+        // 这个池和服务商的池同一套记账(被拒标出来、用成功恢复、可在设置页重新启用)。Google / NVIDIA 没自己填就借对应服务商的密钥池
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
             explicitKeys.isNotEmpty() -> explicitKeyRotation(explicitKeys)
             protocol == DecisionProtocol.Google -> geminiKeyRotation()
+            DecisionConfig.isNvidiaEndpoint(endpoint) -> nvidiaKeyRotation()
             else -> null
         }
         return when (protocol) {
@@ -121,7 +136,11 @@ class DecisionSettings(
                     keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
             }
             DecisionProtocol.SystemOne -> {
-                val source = UsageSource("jev-decision", "Jev", model, UsagePurpose.Other)
+                val source = if (DecisionConfig.isNvidiaEndpoint(endpoint)) {
+                    UsageSource("nvidia-decision", "NVIDIA NIM", model, UsagePurpose.Other)
+                } else {
+                    UsageSource("jev-decision", "Jev", model, UsagePurpose.Other)
+                }
                 SystemOneDecisionModel(endpoint, key, model,
                     onUsage = { tokens, attempts -> usage.record(source, tokens, attempts) },
                     keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
@@ -141,12 +160,12 @@ class DecisionSettings(
         )
     }
 
-    /** 存着的自己填的 Key(几把时逐把列出);借用 Gemini 服务商密钥时为空。 */
+    /** 存着的自己填的 Key(几把时逐把列出);借用 Gemini / NVIDIA 服务商密钥时为空。 */
     fun explicitKeys(): List<String> = KeyPoolManager.shared.parseKeys(apiKey())
 
     /**
      * 自己填的 Key 里被上游拒绝过(401/403)、这次运行里不再参与轮换的那几把,和服务商详情同一个来源([KeyPoolManager.rejected]);
-     * 借用 Gemini 服务商密钥时被拒的标在那家服务商详情里。
+     * 借用服务商密钥时被拒的标在那家服务商详情里。
      */
     val rejectedKeys: Flow<Set<String>> = KeyPoolManager.shared.rejected.map { it[EXPLICIT_KEY_POOL].orEmpty() }
 
@@ -183,6 +202,9 @@ class DecisionSettings(
                 KeystoreKeyCipher("mika-decision-key"),
                 (app as? MikaApp)?.usage ?: UsageSink { _, _ -> },
                 geminiKeyRotation = { ProviderStore.get(app).geminiDeveloperKeyRotation() },
+                nvidiaKeyRotation = { ProviderStore.get(app).nvidiaNimKeyRotation() },
+                nvidiaKeyProvider = { ProviderStore.get(app).nvidiaNimApiKey() },
+                nvidiaCachedModels = { ProviderStore.get(app).cachedNvidiaDecisionModels() },
                 geminiKeyProvider = { ProviderStore.get(app).geminiDeveloperApiKey() },
             ).also { instance = it }
         }

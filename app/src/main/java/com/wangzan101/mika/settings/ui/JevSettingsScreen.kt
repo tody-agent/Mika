@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,9 +26,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.ModelCatalog
+import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.core.model.decision.DecisionModel
 import com.wangzan101.mika.core.model.decision.DecisionProtocol
+import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.settings.DecisionSettings
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.DetailNote
@@ -56,6 +61,7 @@ enum class JevPreset(val endpoint: String?, val model: String?, val protocol: De
     TypeSafe(DecisionConfig.TYPE_SAFE_ENDPOINT, DecisionConfig.TYPE_SAFE_MODEL, DecisionProtocol.SystemOne),
     OpenRouter(DecisionConfig.OPEN_ROUTER_ENDPOINT, DecisionConfig.OPEN_ROUTER_MODEL, DecisionProtocol.SystemOne),
     AliyunTokenPlan(DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT, DecisionConfig.ALIYUN_TOKEN_PLAN_MODEL, DecisionProtocol.SystemOne),
+    Nvidia(DecisionConfig.NVIDIA_ENDPOINT, DecisionConfig.NVIDIA_MODEL, DecisionProtocol.SystemOne),
     Custom(null, null, null);
 
     companion object {
@@ -74,18 +80,35 @@ internal suspend fun testDecisionConnection(model: DecisionModel): Boolean {
 fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var config by remember(settings) { mutableStateOf(settings.state.value) }
-    // 输入框里显示的是「从 Gemini 服务商借用的 Key」还是「用户手填的显式 Key」(见 [JevKeyInput])。
-    // 借用态下点保存/测试传空串,真正走「持久化空显式 Key + 运行时按 Gemini 密钥池轮换」。
+    // 输入框里显示的是「从 Gemini / NVIDIA NIM 服务商借用的 Key」还是「用户手填的显式 Key」(见 [JevKeyInput])。
+    // 借用态下点保存/测试传空串,真正走「持久化空显式 Key + 运行时按对应服务商密钥池轮换」。
     // Secrets deliberately stay out of rememberSaveable and the saved-state bundle.
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
     var preset by remember(settings) { mutableStateOf(JevPreset.of(config)) }
+    val isNvidia = DecisionConfig.isNvidiaEndpoint(config.endpoint)
+    var nvidiaModels by remember(settings, isNvidia) {
+        mutableStateOf((settings.cachedNvidiaDecisionModels() + DecisionConfig.NVIDIA_DEFAULT_MODELS).distinct())
+    }
+    var refreshTick by remember { mutableIntStateOf(0) }
     // 存着的自己填的几把 Key 和其中被拒绝的,与服务商详情同一套状态(见 [DecisionSettings.rejectedKeys])
     var savedKeys by remember(settings) { mutableStateOf(settings.explicitKeys()) }
     val rejectedKeys by settings.rejectedKeys.collectAsState(emptySet())
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
+
+    LaunchedEffect(isNvidia, refreshTick) {
+        if (!isNvidia) return@LaunchedEffect
+        val endpoint = config.endpoint
+        val requestKey = key.trim().ifEmpty { null }
+        val result = withContext(Dispatchers.IO) {
+            runCatching { ModelCatalog(NetProxy.shared.client()).decisionModels(endpoint, requestKey) }.getOrNull()
+        }
+        if (result is ModelListResult.Ok && result.models.isNotEmpty()) {
+            nvidiaModels = (result.models.map { it.id } + DecisionConfig.NVIDIA_DEFAULT_MODELS).distinct()
+        }
+    }
 
     fun edit(next: DecisionConfig) {
         if (!busy) {
@@ -112,12 +135,12 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
         onKey = { if (!busy) { keyInput = keyInput.typed(it); notice = null } },
         onPreset = { p ->
             if (!busy) {
-                // 切到 Google 预设且当前没有手填 Key 时,自动展示服务商的 Key 并回到借用态
-                keyInput = if (p == JevPreset.Google) {
-                    JevKeyInput.onGooglePreset(keyInput, settings.storedGeminiApiKey(),
-                        endpointChanged = p.endpoint != null && p.endpoint != config.endpoint)
-                } else {
-                    JevKeyInput.onOtherPreset(keyInput, endpointChanged = p.endpoint != null && p.endpoint != config.endpoint)
+                val endpointChanged = p.endpoint != null && p.endpoint != config.endpoint
+                // 切到 Google / NVIDIA 预设且当前没有手填 Key 时,自动展示对应服务商的 Key 并回到借用态
+                keyInput = when (p) {
+                    JevPreset.Google -> JevKeyInput.onGooglePreset(keyInput, settings.storedGeminiApiKey(), endpointChanged)
+                    JevPreset.Nvidia -> JevKeyInput.onNvidiaPreset(keyInput, settings.storedNvidiaApiKey(), endpointChanged)
+                    else -> JevKeyInput.onOtherPreset(keyInput, endpointChanged)
                 }
                 preset = p
                 val nextEndpoint = p.endpoint ?: config.endpoint
@@ -141,11 +164,11 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                         withContext(Dispatchers.IO) { settings.save(next, apiKey) }
                         config = settings.state.value
                         savedKeys = settings.explicitKeys()
-                        // 存的就是空显式 Key 的 Google 预设:仍处于借用态,继续展示服务商的 Key
+                        // 存的就是空显式 Key 的可借用预设:仍处于借用态,继续展示服务商的 Key
                         keyInput = JevKeyInput.afterSave(
                             savedExplicit = apiKey,
-                            savedIsGoogle = JevPreset.of(config) == JevPreset.Google,
-                            storedGemini = settings.storedGeminiApiKey(),
+                            savedIsGoogle = JevKeyInput.canBorrow(config),
+                            storedGemini = settings.borrowedApiKeyFor(config),
                         )
                         notice = R.string.jev_saved
                     } catch (e: CancellationException) { throw e }
@@ -175,6 +198,8 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
         keys = savedKeys,
         rejectedKeys = rejectedKeys intersect savedKeys.toSet(),
         onReactivate = settings::reactivateKeys,
+        nvidiaModels = if (isNvidia) nvidiaModels else emptyList(),
+        onRefreshNvidiaModels = { if (!busy) refreshTick++ },
     )
 }
 
@@ -191,6 +216,8 @@ fun JevSettingsContent(
     keys: List<String> = emptyList(),
     rejectedKeys: Set<String> = emptySet(),
     onReactivate: () -> Unit = {},
+    nvidiaModels: List<String> = emptyList(),
+    onRefreshNvidiaModels: () -> Unit = {},
 ) {
     var showKey by remember { mutableStateOf(false) }
     PageScaffold(stringResource(R.string.jev_title), onBack, Modifier.imePadding()) {
@@ -208,6 +235,7 @@ fun JevSettingsContent(
                     JevPreset.TypeSafe -> "TypeSafe"
                     JevPreset.OpenRouter -> "OpenRouter"
                     JevPreset.AliyunTokenPlan -> "阿里云百炼 Token Plan"
+                    JevPreset.Nvidia -> "NVIDIA NIM"
                     JevPreset.Custom -> stringResource(R.string.preset_custom)
                 }
                 SelectChip(label, preset == p, { if (!busy) onPreset(p) }, Modifier.testTag("jev-preset-${p.name}"))
@@ -222,6 +250,28 @@ fun JevSettingsContent(
             InputRow("API Key", apiKey, { if (!busy) onKey(it) }, stringResource(R.string.model_key_hint),
                 keyboard = KeyboardType.Password, secret = !showKey, modifier = Modifier.testTag("jev-key")) {
                 TextButton({ showKey = !showKey }) { Text(stringResource(if (showKey) R.string.hide else R.string.show)) }
+            }
+        }
+        if (DecisionConfig.isNvidiaEndpoint(config.endpoint) && nvidiaModels.isNotEmpty()) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                nvidiaModels.forEach { modelId ->
+                    SelectChip(
+                        modelId.substringAfterLast('/'),
+                        config.model.trim() == modelId,
+                        { if (!busy) onConfig(config.copy(model = modelId)) },
+                        Modifier.testTag("jev-model-chip-$modelId"),
+                    )
+                }
+                SelectChip(
+                    stringResource(R.string.refresh),
+                    false,
+                    { if (!busy) onRefreshNvidiaModels() },
+                    Modifier.testTag("jev-refresh-models"),
+                )
             }
         }
         DetailNote("", stringResource(R.string.jev_details), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))

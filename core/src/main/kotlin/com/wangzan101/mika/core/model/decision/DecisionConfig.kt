@@ -22,9 +22,14 @@ data class DecisionConfig(
         const val TYPE_SAFE_ENDPOINT = "https://api.typesafe.ai/v1/systemone"
         const val OPEN_ROUTER_ENDPOINT = "https://openrouter.ai/api/v1/systemone"
         const val ALIYUN_TOKEN_PLAN_ENDPOINT = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
+        const val NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/systemone"
+        const val NVIDIA_DECISIONS_ENDPOINT = "https://integrate.api.nvidia.com/v1/decisions"
         const val TYPE_SAFE_MODEL = "jev-1.14.0"
         const val OPEN_ROUTER_MODEL = "typesafe/jev-1.14"
         const val ALIYUN_TOKEN_PLAN_MODEL = "decision-model"
+        const val NVIDIA_MODEL = "nvidia/nemotron-3.5-decision-8b"
+        const val NVIDIA_PPLX_DECIDER_MODEL = "perplexity-ai/pplx-decider-v1.3"
+        val NVIDIA_DEFAULT_MODELS: List<String> = listOf(NVIDIA_MODEL, NVIDIA_PPLX_DECIDER_MODEL)
 
         /** Accept a complete endpoint, with cleartext HTTP limited to local services. */
         fun isValidEndpoint(endpoint: String): Boolean = endpointUrl(endpoint) != null
@@ -34,9 +39,15 @@ data class DecisionConfig(
             return host.endsWith("aiplatform.googleapis.com")
         }
 
+        fun isNvidiaEndpoint(endpoint: String): Boolean {
+            val host = (endpointUrl(endpoint) ?: endpoint.trim().toHttpUrlOrNull())?.host ?: return false
+            return host.equals("integrate.api.nvidia.com", ignoreCase = true)
+        }
+
         fun isGoogleEndpoint(endpoint: String): Boolean {
             val url = endpointUrl(endpoint) ?: return false
             if (isAiPlatformEndpoint(endpoint)) return false
+            if (isNvidiaEndpoint(endpoint)) return false
             return url.host == "generativelanguage.googleapis.com" ||
                 url.encodedPath.trimEnd('/').endsWith("/decisions")
         }

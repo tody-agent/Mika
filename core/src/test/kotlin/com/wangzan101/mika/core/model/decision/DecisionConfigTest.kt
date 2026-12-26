@@ -92,4 +92,21 @@ class DecisionConfigTest {
             assertFalse(endpoint, DecisionConfig.isGoogleEndpoint(endpoint))
         }
     }
+
+    @Test fun nvidiaEndpointsValidateAndInferSystemOneProtocol() {
+        assertTrue(DecisionConfig.isValidEndpoint(DecisionConfig.NVIDIA_ENDPOINT))
+        assertTrue(DecisionConfig.isValidEndpoint(DecisionConfig.NVIDIA_DECISIONS_ENDPOINT))
+        assertTrue(DecisionConfig.isNvidiaEndpoint(DecisionConfig.NVIDIA_ENDPOINT))
+        assertTrue(DecisionConfig.isNvidiaEndpoint(DecisionConfig.NVIDIA_DECISIONS_ENDPOINT))
+        assertFalse(DecisionConfig.isGoogleEndpoint(DecisionConfig.NVIDIA_ENDPOINT))
+        assertFalse(DecisionConfig.isGoogleEndpoint(DecisionConfig.NVIDIA_DECISIONS_ENDPOINT))
+        assertEquals(
+            DecisionProtocol.SystemOne,
+            DecisionConfig.inferredProtocol(DecisionConfig.NVIDIA_ENDPOINT, DecisionConfig.NVIDIA_MODEL),
+        )
+        assertEquals(
+            DecisionProtocol.SystemOne,
+            DecisionConfig.inferredProtocol(DecisionConfig.NVIDIA_DECISIONS_ENDPOINT, DecisionConfig.NVIDIA_PPLX_DECIDER_MODEL),
+        )
+    }
 }

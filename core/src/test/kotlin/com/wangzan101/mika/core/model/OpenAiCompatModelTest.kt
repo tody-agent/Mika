@@ -604,6 +604,47 @@ class OpenAiCompatModelTest {
         assertEquals(InterruptedHistory.RUNTIME, msgs[4]["content"]!!.jsonPrimitive.content)
     }
 
+    @Test fun nvidiaChatTemplateThinkingControlsEnableThinkingAndStripsOnRejection() = runTest {
+        assertTrue(isNvidiaNimUrl("https://integrate.api.nvidia.com/v1"))
+        assertFalse(isNvidiaNimUrl("https://api.openai.com/v1"))
+
+        val reply = """{"choices":[{"finish_reason":"stop","message":{"content":"ok"}}]}"""
+        val reasoningCaps = Capabilities(true, true, 128_000, reasoning = true)
+        val nimUrl = server.url("/nvidia-nim/v1").toString().trimEnd('/')
+
+        server.enqueue(ok(reply))
+        OpenAiCompatModel(nimUrl, "nvapi-x", "nvidia/nemotron-3.5-super-vl-120b-a12b", reasoningCaps, OkHttpClient())
+            .complete("s", user, emptyList())
+        val defaultBody = body()
+        assertFalse(defaultBody.containsKey("reasoning_effort"))
+        assertEquals(
+            "true",
+            defaultBody["chat_template_kwargs"]!!.jsonObject["enable_thinking"]!!.jsonPrimitive.content,
+        )
+
+        server.enqueue(ok(reply))
+        OpenAiCompatModel(
+            nimUrl, "nvapi-x", "nvidia/nemotron-3.5-super-vl-120b-a12b", reasoningCaps, OkHttpClient(),
+            reasoningEffort = "none",
+        ).complete("s", user, emptyList())
+        val offBody = body()
+        assertFalse(offBody.containsKey("reasoning_effort"))
+        assertEquals(
+            "false",
+            offBody["chat_template_kwargs"]!!.jsonObject["enable_thinking"]!!.jsonPrimitive.content,
+        )
+
+        // When a model rejects chat_template_kwargs with HTTP 400, OptionalFields omits it and retries cleanly.
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"unknown parameter chat_template_kwargs"}}"""))
+        server.enqueue(ok(reply))
+        OpenAiCompatModel(
+            server.url("/v1").toString().trimEnd('/'), "nvapi-x", "plain-model", reasoningCaps, OkHttpClient(),
+            chatTemplateThinking = true,
+        ).complete("s", user, emptyList())
+        assertTrue(body().containsKey("chat_template_kwargs"))
+        assertFalse(body().containsKey("chat_template_kwargs"))
+    }
+
     private companion object {
         const val GOLDEN_OPENAI_EXPLICIT =
             """{"model":"m","messages":[{"role":"system","content":[{"type":"text","text":"SYS","cache_control":{"type":"ephemeral"}}]},{"role":"user","content":"goal"},{"role":"assistant","content":"ok","tool_calls":[{"id":"t1","type":"function","function":{"name":"a","arguments":"{}"}}]},{"role":"tool","tool_call_id":"t1","content":"r1"},{"role":"user","content":[{"type":"text","text":"state 1","cache_control":{"type":"ephemeral"}}]},{"role":"assistant","content":"done"}],"tools":[{"type":"function","function":{"name":"a","description":"d","parameters":{"type":"object"}}},{"type":"function","function":{"name":"b","description":"d","parameters":{"type":"object"}}}],"stream":false}"""

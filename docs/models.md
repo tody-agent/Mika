@@ -8,7 +8,7 @@ Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或�
 
 打开设置里的「模型」（第一次打开 App 时也会引导你）。内置了一批常见服务商的预设，清单见 [README](readme/README.zh-CN.md) 里「支持的模型服务商」；其他服务商用目录上方的「自定义接口」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
 
-1. 添加服务商：在目录里点一家，或点筛选下面的「本地模型」「自定义接口」（填接口地址），进入填 Key 页填 API Key。本地模型（Ollama、LM Studio）的地址预填了默认端口，改成那台机器的地址即可，Key 可不填；Cloudflare Workers AI 填 Account ID 代替地址。
+1. 添加服务商：在目录里点一家，或点筛选下面的「本地模型」「自定义接口」（填接口地址），进入填 Key 页填 API Key。本地模型（Ollama、LM Studio）的地址预填了默认端口，改成那台机器的地址即可，Key 可不填；Cloudflare Workers AI 填 Account ID 代替地址。NVIDIA NIM（`https://integrate.api.nvidia.com/v1`）可用 NVIDIA Build 提供的免费原型测试 API Key，会从 `/models` 自动拉取实时模型列表，并通过 `chat_template_kwargs.enable_thinking` 控制思考模式。
 2. 点「测试并保存」，Mika 读取并保存服务商的模型列表。还没有主模型时（首次上手、连第一家），再让推荐的模型（手填了模型名的用它）试调用一次工具，通过才设为主模型；没通过时服务商照样保存，说明原因并给出「选主模型」。服务商不提供模型列表（或列出来是空的）时，用 Mika 内置的这家模型清单；内置清单里也没有这家时，可手填文档中的模型 ID。填 Key 页最上面是这家的几个地址（比如「智谱 / 智谱 Coding Plan」）和「自定义地址」（本地模型是 Ollama、LM Studio 两个），下面一张卡片依次是接口地址、API Key、账号备注（自定义接口先选接口类型，账号备注换成名字）；测试时一步步写出读到几个模型、在试哪个当主模型，存好后同一页列出拿到的全部模型（能聊天的和别的用途分开），点「完成」回到打开目录的那一页（服务商列表，或主模型、备用模型这些选择页，新的模型马上能选）；「不测试，直接保存」只在测试没通过时出现。之后选主模型时，Mika 先让选中的这一个模型试调用一次工具，通过才换，没通过原来的主模型不变；已经是主模型的不再重复测试；从「仅用于朗读」改回主模型时会重新测试。从列表里选看图、轻量模型和备援不试调用；手填的模型名（任何用途、任何备援，包括在服务商详情「用作」里手填的）都先试调用一次才生效，看图模型只回话也算通过；从跳过测试存下的服务商里选主模型的备援，也会先试调用。把模型组设为主模型、用账号登录时自动选主模型，不试调用。
 3. 主模型要支持工具调用。可选：看图模型（看懂界面、看图找按钮）、轻量模型（便宜快的即可，处理判断结局、提取记忆等小事）、语音转文字（见下文）。
 
@@ -50,12 +50,14 @@ Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或�
 
 | 服务商 | 完整请求地址 | 默认模型 ID |
 |---|---|---|
+| Google | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-1` |
+| NVIDIA NIM | `https://integrate.api.nvidia.com/v1/systemone` | `nvidia/nemotron-3.5-decision-8b` |
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
 | 阿里云百炼 Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
 | 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
 
-填入这家服务商的 API Key，打开开关并点「保存」，从下一次任务生效。切换服务商预设时重新填写对应的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
+填入这家服务商的 API Key（Google 和 NVIDIA NIM 可留空，自动复用「模型」设置里对应的 Gemini 或 NVIDIA NIM Key 及轮换池），打开开关并点「保存」，从下一次任务生效。NVIDIA NIM 也支持 `perplexity-ai/pplx-decider-v1.3` 和 `/v1/decisions` 接口；选中 NVIDIA NIM 预设时会自动从 `/v1/models` 拉取实时决策模型，并提供一键选择标签和刷新按钮。切换服务商预设时会清除手动填写的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
 
 开启后，Jev 用于已开启经验回放时的历史路线选择，会发送请求、候选路线模板及从原话提取的参数。API Key 与配置加密保存在手机上。主模型仍负责规划、文字生成和工具调用，Jev 不直接操作手机，也不替代确认关卡。
 

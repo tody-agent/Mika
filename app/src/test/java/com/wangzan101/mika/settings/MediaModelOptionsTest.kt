@@ -161,6 +161,7 @@ class MediaModelOptionsTest {
             listOf(
                 ListedModel("draw-1", imageOutput = true),
                 ListedModel("clip-1", videoOutput = true),
+                ListedModel("decide-1", decisionOutput = true),
                 ListedModel("plain-1"),
             ),
         )
@@ -170,7 +171,9 @@ class MediaModelOptionsTest {
         assertEquals(null, byId.getValue("draw-1").videoOutput)
         assertEquals(true, byId.getValue("clip-1").videoOutput)
         assertEquals(null, byId.getValue("clip-1").imageOutput)
+        assertEquals(true, byId.getValue("decide-1").decisionOutput)
         assertEquals(null, byId.getValue("plain-1").imageOutput)
         assertEquals(null, byId.getValue("plain-1").videoOutput)
+        assertEquals(null, byId.getValue("plain-1").decisionOutput)
     }
 }

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.zh-Hant.dark.svg" /><img src="../media/readme/download.zh-Hant.light.svg" height="102" alt="下載 APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.zh-Hant.dark.svg" /><img src="../media/readme/star.zh-Hant.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · 開源免費 · 沒有伺服器 · 不用 Root</sub><br/>
-<sub><a href="#三步開始">三步開始 ↓</a> · <a href="../README.md">文件</a></sub>
+<sub><a href="#三步開始">三步開始 ↓</a> · <a href="../README.md">文件</a> · <a href="../../CHANGELOG.md">更新日誌</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%E4%B8%8B%E8%BC%89&color=2ea043" alt="下載量" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%E7%89%88%E6%9C%AC" alt="版本" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20日榜%2F週榜第一-555" alt="Trendshift" /></a>
 
@@ -154,7 +154,7 @@
 
 內建的服務商預設和「自定義」能接的介面類型，完整清單見英文版 README 的 [And more](../../README.md#and-more) 一節，會隨程式碼自動更新。
 
-也可以不填 Key：用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 帳號登入。新增模型的步驟和各家登入的注意事項見[模型與登入](../models.md)。
+也可以不填 Key：用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 帳號登入。新增模型的步驟和各家登入的注意事項見[模型與登入](../models.md)。 NVIDIA NIM 還為對話、視覺、推理與決策模型提供免費原型測試額度，並支援自動即時拉取模型清單。
 
 </details>
 

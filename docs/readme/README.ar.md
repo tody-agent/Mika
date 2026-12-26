@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 
 <div dir="rtl">
 
@@ -15,7 +15,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ar.dark.svg" /><img src="../media/readme/download.ar.light.svg" height="102" alt="تنزيل APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ar.dark.svg" /><img src="../media/readme/star.ar.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · مفتوح المصدر ومجاني · بلا خادم · بلا root</sub><br/>
-<sub><a href="#ابدأ-في-ثلاث-خطوات">ابدأ ↓</a> · <a href="../README.en.md">التوثيق</a></sub>
+<sub><a href="#ابدأ-في-ثلاث-خطوات">ابدأ ↓</a> · <a href="../README.en.md">التوثيق</a> · <a href="../../CHANGELOG.md">سجل التغييرات</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="النجوم" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="مرات التنزيل" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="الإصدار" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: المركز الأول بين مستودعات Kotlin يوميًا وأسبوعيًا" /></a>
 
@@ -156,7 +156,7 @@
 
 القائمة الكاملة للمزوّدين المُعدّين مسبقًا، وأنواع واجهات API التي يتصل بها خيار «مخصص»، موجودة في قسم [And more](../../README.md#and-more) من ملف README الإنجليزي، وتتحدّث تلقائيًا من الشيفرة المصدرية.
 
-ويمكنك أيضًا الاستغناء عن المفتاح وتسجيل الدخول بحساب ChatGPT ‏(Go / Plus / Pro / Business) أو xAI / Grok أو OpenRouter. خطوات إضافة نموذج، وما ينبغي معرفته عن كل طريقة لتسجيل الدخول، موجودة في [النماذج وتسجيل الدخول](../models.en.md).
+ويمكنك أيضًا الاستغناء عن المفتاح وتسجيل الدخول بحساب ChatGPT ‏(Go / Plus / Pro / Business) أو xAI / Grok أو OpenRouter. خطوات إضافة نموذج، وما ينبغي معرفته عن كل طريقة لتسجيل الدخول، موجودة في [النماذج وتسجيل الدخول](../models.en.md). يوفر NVIDIA NIM أيضًا رموزًا مجانية للنماذج الأولية لنماذج الدردشة والرؤية والاستدلال واتخاذ القرار مع اكتشاف تلقائي مباشر للنماذج.
 
 </details>
 

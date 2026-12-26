@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4826ee1853c8 -->
+<!-- translated-from: README.md @ 3b65f96a6310 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@ Mika mengoperasikan aplikasi, menjelajah web, menjalankan kode, membuat gambar d
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.id.dark.svg" /><img src="../media/readme/download.id.light.svg" height="102" alt="Unduh APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.id.dark.svg" /><img src="../media/readme/star.id.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Sumber terbuka dan gratis · Tanpa server · Tanpa root</sub><br/>
-<sub><a href="#mulai-dalam-tiga-langkah">Mulai ↓</a> · <a href="../README.en.md">Dokumentasi</a></sub>
+<sub><a href="#mulai-dalam-tiga-langkah">Mulai ↓</a> · <a href="../README.en.md">Dokumentasi</a> · <a href="../../CHANGELOG.md">Catatan perubahan</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=unduhan&color=2ea043" alt="unduhan" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=versi" alt="versi" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: repositori Kotlin #1 harian dan mingguan" /></a>
 
@@ -153,7 +153,7 @@ Daftar lengkapnya ada di bagian [And more](../../README.md#and-more) README baha
 
 Daftar lengkap penyedia bawaan, serta jenis API yang bisa dihubungkan lewat opsi "Kustom" (Custom), ada di bagian [And more](../../README.md#and-more) README bahasa Inggris dan diperbarui otomatis dari kode sumber.
 
-Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Go / Plus / Pro / Business), xAI / Grok, atau OpenRouter. Langkah menambahkan model, dan hal yang perlu diketahui tentang setiap cara masuk, ada di [model dan cara masuk](../models.en.md).
+Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Go / Plus / Pro / Business), xAI / Grok, atau OpenRouter. Langkah menambahkan model, dan hal yang perlu diketahui tentang setiap cara masuk, ada di [model dan cara masuk](../models.en.md). NVIDIA NIM juga menawarkan token prototipe gratis untuk model obrolan, visi, penalaran, dan keputusan dengan penemuan model langsung secara otomatis.
 
 </details>
 

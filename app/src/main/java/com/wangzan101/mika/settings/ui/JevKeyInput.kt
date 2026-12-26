@@ -1,13 +1,14 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.settings.DecisionSettings
 
 /**
- * 决策设置页 API Key 输入框的状态:框里显示的是「从 Gemini 服务商借用的 Key」还是「用户手填的显式 Key」。
+ * 决策设置页 API Key 输入框的状态:框里显示的是「从 Gemini / NVIDIA NIM 服务商借用的 Key」还是「用户手填的显式 Key」。
  *
  * 借用态下输入框里展示的是服务商的 Key(方便用户看见用的是哪把),但交给
  * [DecisionSettings.save] / [DecisionSettings.testModel] 的显式 Key 是空串:
- * 只有存空的显式 Key,运行时才会走「按 Gemini 服务商密钥池轮换」那条路。
+ * 只有存空的显式 Key,运行时才会走「按对应服务商密钥池轮换」那条路。
  * 用户一旦手动改输入框,就转成显式 Key,借用态结束。
  */
 internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
@@ -21,23 +22,33 @@ internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
     fun endpointChanged(): JevKeyInput = JevKeyInput("", borrowed = false)
 
     companion object {
-        /** 打开页面时:存的是空显式 Key 且当前是 Google 预设,就从 Gemini 服务商那里借用;否则照存着的显式 Key 展示。 */
-        fun atStart(settings: DecisionSettings): JevKeyInput =
-            if (JevPreset.of(settings.state.value) == JevPreset.Google && settings.apiKey().isBlank()) {
-                JevKeyInput(settings.storedGeminiApiKey(), borrowed = true)
+        fun canBorrow(config: DecisionConfig): Boolean =
+            JevPreset.of(config) == JevPreset.Google || DecisionConfig.isNvidiaEndpoint(config.endpoint)
+
+        /** 打开页面时:存的是空显式 Key 且当前是 Google 或 NVIDIA NIM 端点,就从对应服务商借用;否则照存着的显式 Key 展示。 */
+        fun atStart(settings: DecisionSettings): JevKeyInput {
+            val cfg = settings.state.value
+            val explicit = settings.apiKey()
+            return if (canBorrow(cfg) && explicit.isBlank()) {
+                JevKeyInput(settings.borrowedApiKeyFor(cfg), borrowed = true)
             } else {
-                JevKeyInput(settings.apiKey(), borrowed = false)
+                JevKeyInput(explicit, borrowed = false)
             }
+        }
 
         /** 切到 Google 预设:带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
         fun onGooglePreset(current: JevKeyInput, storedGemini: String, endpointChanged: Boolean): JevKeyInput =
             if (endpointChanged || current.text.isBlank()) JevKeyInput(storedGemini, borrowed = true) else current
 
+        /** 切到 NVIDIA NIM 预设:带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
+        fun onNvidiaPreset(current: JevKeyInput, storedNvidia: String, endpointChanged: Boolean): JevKeyInput =
+            if (endpointChanged || current.text.isBlank()) JevKeyInput(storedNvidia, borrowed = true) else current
+
         /** 切到别的预设(地址变了):清空输入框。 */
         fun onOtherPreset(current: JevKeyInput, endpointChanged: Boolean): JevKeyInput =
             if (endpointChanged) JevKeyInput("", borrowed = false) else current
 
-        /** 保存成功后:存的是空显式 Key 的 Google 预设就继续借用,否则按存下的显式 Key 展示。 */
+        /** 保存成功后:存的是空显式 Key 的可借用预设就继续借用,否则按存下的显式 Key 展示。 */
         fun afterSave(savedExplicit: String, savedIsGoogle: Boolean, storedGemini: String): JevKeyInput =
             if (savedExplicit.isBlank() && savedIsGoogle) JevKeyInput(storedGemini, borrowed = true)
             else JevKeyInput(savedExplicit.trim(), borrowed = false)

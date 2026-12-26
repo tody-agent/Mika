@@ -147,4 +147,18 @@ class ProviderPresetsTest {
         assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com?x=1"))
         assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com#x"))
     }
+
+    @Test fun nvidiaNimPresetMapsVendorKeySiteAndBaseUrl() {
+        val nv = preset("NVIDIA NIM")
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, nv.kind)
+        assertEquals("https://integrate.api.nvidia.com/v1", nv.baseUrl)
+        assertEquals(listOf("nemotron"), nv.familyTokens)
+        assertEquals(emptyList<String>(), nv.reasoningLevels)
+        assertEquals(nv, ProviderPresets.forBaseUrl("https://integrate.api.nvidia.com/v1/"))
+        assertEquals(nv, ProviderPresets.forHost("https://integrate.api.nvidia.com/v1/chat/completions"))
+        assertEquals("https://build.nvidia.com/settings/api-keys", ProviderKeySites.forBaseUrl(nv.baseUrl))
+        val vendor = Vendors.byId("nvidia")
+        assertEquals("NVIDIA NIM", vendor?.name)
+        assertEquals(listOf("NVIDIA NIM"), vendor?.presets)
+    }
 }

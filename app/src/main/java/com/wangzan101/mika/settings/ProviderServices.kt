@@ -147,6 +147,46 @@ private fun ProviderStore.geminiDeveloperKey(): Pair<String, String>? {
         .firstNotNullOfOrNull { p -> stored(p.id)?.let { p.id to it } }
 }
 
+/** Returns a stored NVIDIA NIM API key (`OpenAiCompat` with `integrate.api.nvidia.com`). */
+fun ProviderStore.nvidiaNimApiKey(): String? = synchronized(this) { nvidiaNimKey()?.second }
+
+/** 决策模型没单独填 Key 时借用 NVIDIA NIM 服务商的密钥池:现取一把、被拒记账换下一把。 */
+fun ProviderStore.nvidiaNimKeyRotation(): ProviderKeyRotation? =
+    synchronized(this) { nvidiaNimKey()?.first }?.let(::keyRotation)
+
+/** 从已连接的 NVIDIA NIM 服务商缓存目录中取出明确标为决策模型的 ID 列表。 */
+fun ProviderStore.cachedNvidiaDecisionModels(): List<String> = synchronized(this) {
+    nvidiaNimProvider()?.models.orEmpty().filter { it.decisionOutput == true }.map { it.id }.distinct()
+}
+
+private fun ProviderStore.nvidiaNimProvider(): Provider? {
+    val mainCfg = configFor(ModelRole.Main)
+    mainCfg?.let { provider(it.providerId) }?.takeIf {
+        it.kind == ProviderConfig.Kind.OpenAiCompat &&
+            com.wangzan101.mika.core.model.decision.DecisionConfig.isNvidiaEndpoint(it.baseUrl)
+    }?.let { return it }
+    return _providers.value.firstOrNull {
+        it.kind == ProviderConfig.Kind.OpenAiCompat &&
+            com.wangzan101.mika.core.model.decision.DecisionConfig.isNvidiaEndpoint(it.baseUrl)
+    }
+}
+
+private fun ProviderStore.nvidiaNimKey(): Pair<String, String>? {
+    fun stored(providerId: String): String? =
+        providerKeys(providerId).firstOrNull()?.takeIf { key -> key.all { ch -> ch.code in 33..126 } }
+    val mainCfg = configFor(ModelRole.Main)
+    mainCfg?.let { provider(it.providerId) }?.takeIf {
+        it.kind == ProviderConfig.Kind.OpenAiCompat &&
+            com.wangzan101.mika.core.model.decision.DecisionConfig.isNvidiaEndpoint(it.baseUrl)
+    }?.let { p -> stored(p.id)?.let { return p.id to it } }
+    return _providers.value.asSequence()
+        .filter {
+            it.kind == ProviderConfig.Kind.OpenAiCompat &&
+                com.wangzan101.mika.core.model.decision.DecisionConfig.isNvidiaEndpoint(it.baseUrl)
+        }
+        .firstNotNullOfOrNull { p -> stored(p.id)?.let { p.id to it } }
+}
+
 internal fun ProviderStore.resolveGrounding(): GroundingTarget? {
     val cfg = configFor(ModelRole.Main) ?: return null
     val p = provider(cfg.providerId)

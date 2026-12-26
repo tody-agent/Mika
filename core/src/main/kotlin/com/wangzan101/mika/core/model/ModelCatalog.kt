@@ -50,6 +50,8 @@ data class ListedModel(
     val imageOutput: Boolean? = null,
     /** 接口明确标明能生成视频(如 `type: "video"`、`output_modalities` 含 `video`、支持 `/videos`);未标明为 null。 */
     val videoOutput: Boolean? = null,
+    /** 接口明确标明是决策模型(如 `type: "decision"`、支持 `/decisions` 或 `/systemone`);未标明为 null。 */
+    val decisionOutput: Boolean? = null,
 ) {
     val usable: Boolean get() = endpoint != null || unsupportedApis.isEmpty()
 }
@@ -175,7 +177,21 @@ class ModelCatalog(private val http: OkHttpClient) {
         } ?: return@run illegalKey()
         val root = fetch(req).getOrElse { return@run it.asFailure() }
         val data = (root["data"] ?: root["models"]) as? JsonArray ?: return@run ModelListResult.Failed(ListFailure.BadResponse)
-        ModelListResult.Ok(data.mapNotNull { (it as? JsonObject)?.let(::openAiModel) }.distinctBy { it.id })
+        val parsed = data.mapNotNull { (it as? JsonObject)?.let(::openAiModel) }.distinctBy { it.id }
+        val models = if (isNvidiaNimUrl(baseUrl)) {
+            parsed.map(::enrichNvidiaModel).sortedWith(NVIDIA_COMPARATOR)
+        } else parsed
+        ModelListResult.Ok(models)
+    }
+
+    /** 拉取 OpenAI 兼容端点下明确标为决策模型(`decisionOutput == true`)的实时列表;自动去掉尾部的 `/systemone` 或 `/decisions`。 */
+    suspend fun decisionModels(baseUrl: String, apiKey: String? = null, headers: Map<String, String> = emptyMap()): ModelListResult {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        val modelsBase = trimmed.removeSuffix("/systemone").removeSuffix("/decisions").trimEnd('/')
+        return when (val result = openAiCompat(modelsBase, apiKey, headers)) {
+            is ModelListResult.Ok -> ModelListResult.Ok(result.models.filter { it.decisionOutput == true }, result.fromCatalog)
+            is ModelListResult.Failed -> result
+        }
     }
 
     suspend fun anthropic(baseUrl: String, apiKey: String, headers: Map<String, String> = emptyMap()): ModelListResult = run {
@@ -258,8 +274,11 @@ class ModelCatalog(private val http: OkHttpClient) {
             ?.mapNotNull(ModelProtocol::ofPath)
             ?.distinct()
             ?.takeIf { it.isNotEmpty() }
-        val rawType = o.str("type")?.lowercase()
+        val rawType = (o.str("type") ?: o.str("model_type"))?.lowercase()
         val subType = o.str("sub_type")?.lowercase()
+        val hasDecisionOutput = rawType in DECISION_TYPES ||
+            subType in DECISION_TYPES ||
+            rawEndpoints?.any { it.endsWith("/decisions") || it.endsWith("/systemone") } == true
         val hasImageOutput = rawType in IMAGE_TYPES ||
             subType in IMAGE_SUB_TYPES ||
             outputs?.any { it.equals("image", ignoreCase = true) || it.startsWith("image/", ignoreCase = true) } == true ||
@@ -281,14 +300,15 @@ class ModelCatalog(private val http: OkHttpClient) {
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
             // 有的网关只列思考参数,这时没列 tools 不能说明不支持工具调用。
             toolCalls = caps?.obj("tools")?.bool("supported") ?: caps?.bool("tools")
-                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls")
+                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls") ?: o.bool("supports_tools")
                 ?: params?.takeUnless { it.all(::isReasoningParam) }?.let { "tools" in it },
             vision = inputs?.let { "image" in it } ?: modalIn?.let { m -> m.any { it == "image" || it.startsWith("image/") } }
-                ?: modality?.let { "image" in it } ?: o.bool("supports_image_in") ?: caps?.bool("vision"),
+                ?: modality?.let { "image" in it } ?: o.bool("supports_image_in") ?: caps?.bool("vision")
+                ?: true.takeIf { rawType == "vlm" },
             contextTokens = o.int("context_length") ?: o.int("context_window") ?: o.int("max_context_length")
                 ?: o.obj("limit")?.int("context"),
             reasoning = params?.any(::isReasoningParam) ?: caps?.obj("reasoning")?.bool("supported")
-                ?: o.bool("supports_reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
+                ?: o.bool("supports_reasoning") ?: o.bool("supports_thinking") ?: reasoningLevels?.let { it.isNotEmpty() },
             endpoint = endpoint,
             reasoningEfforts = efforts,
             unsupportedApis = if (endpoint == null) api?.keys?.toList().orEmpty() else emptyList(),
@@ -298,9 +318,11 @@ class ModelCatalog(private val http: OkHttpClient) {
             chat = when (rawType) {
                 in CHAT_TYPES -> true
                 in NON_CHAT_TYPES -> false
-                // 只出图、出声音的不是对话模型;出文字的不另记
-                else -> outputs?.takeIf { oList -> oList.none { it.equals("text", ignoreCase = true) } }?.let { false }
+                // 只出图、出声音的不是对话模型;只提供决策端点的也不是对话模型;出文字的不另记
+                else -> if (hasDecisionOutput && protocols == null) false
+                else outputs?.takeIf { oList -> oList.none { it.equals("text", ignoreCase = true) } }?.let { false }
             },
+            decisionOutput = if (hasDecisionOutput) true else null,
         )
     }
 
@@ -476,14 +498,70 @@ class ModelCatalog(private val http: OkHttpClient) {
         val EFFORT_ORDER = listOf("low", "medium", "high", "xhigh", "max")
         /** 列表里 `type` 一项的写法:是对话模型的,和不是的(向量、重排、画图、语音、审核)。 */
         val CHAT_TYPES = setOf("chat", "llm", "language", "text", "vlm", "code")
+        val DECISION_TYPES = setOf("decision", "decisions", "decider")
         val NON_CHAT_TYPES = setOf(
             "embedding", "embeddings", "rerank", "reranker", "image", "images", "text-to-image", "image-generation",
             "video", "videos", "text-to-video", "image-to-video", "video-generation",
             "audio", "tts", "stt", "asr", "speech", "transcription", "moderation",
+            "decision", "decisions", "decider",
         )
         val IMAGE_TYPES = setOf("image", "images", "text-to-image", "image-generation")
         val IMAGE_SUB_TYPES = setOf("image", "text-to-image", "image-to-image")
         val VIDEO_TYPES = setOf("video", "videos", "text-to-video", "image-to-video", "video-generation")
         val VIDEO_SUB_TYPES = setOf("video", "text-to-video", "image-to-video")
+
+        val NVIDIA_NON_CHAT_TOKENS = setOf(
+            "embed", "embedqa", "nemoretriever", "rerank", "nemoguard", "guard",
+            "gliner", "gliner2", "pii", "nvclip", "clip", "detector",
+            "translate", "tts", "asr", "parakeet", "studiovoice", "magpie",
+        )
+        val NVIDIA_VISION_TOKENS = setOf("vl", "vlm", "vision", "omni")
+        val NVIDIA_REASONING_TOKENS = setOf("reasoning", "reason", "reason2", "thinking")
+        val NVIDIA_REASONING_SUBSTRINGS = listOf(
+            "nemotron-3-ultra", "nemotron-3-super", "nemotron-3.5-super", "nemotron-3.5-lightning",
+        )
+        val NVIDIA_FLAGSHIP_TOKENS = setOf("super", "ultra", "pro", "lightning")
+        val NVIDIA_SMALL_TOKENS = setOf("bolt", "e4b", "nano", "mini")
+        val NVIDIA_TOKEN_SPLIT = Regex("[^a-z0-9]+")
+
+        val NVIDIA_COMPARATOR: Comparator<ListedModel> = compareBy(
+            { it.chat == false },
+            { nvidiaTierRank(it.id) },
+        )
+
+        fun nvidiaTokens(id: String): Set<String> =
+            id.lowercase().split(NVIDIA_TOKEN_SPLIT).filter { it.isNotEmpty() }.toSet()
+
+        fun nvidiaTierRank(id: String): Int {
+            val lower = id.lowercase()
+            val tokens = nvidiaTokens(lower)
+            return when {
+                "super-vl" in lower || tokens.any { it in NVIDIA_FLAGSHIP_TOKENS } -> 0
+                tokens.any { it in NVIDIA_SMALL_TOKENS } -> 2
+                else -> 1
+            }
+        }
+
+        fun enrichNvidiaModel(m: ListedModel): ListedModel {
+            val lower = m.id.lowercase()
+            val tokens = nvidiaTokens(lower)
+            if (m.decisionOutput == true || tokens.any { it in DECISION_TYPES }) {
+                return m.copy(decisionOutput = true, chat = false, toolCalls = m.toolCalls ?: false)
+            }
+            if (tokens.any { it in NVIDIA_NON_CHAT_TOKENS }) {
+                return m.copy(chat = false, toolCalls = m.toolCalls ?: false)
+            }
+            val vision = m.vision ?: true.takeIf { tokens.any { it in NVIDIA_VISION_TOKENS } }
+            val reasoning = m.reasoning ?: true.takeIf {
+                tokens.any { it in NVIDIA_REASONING_TOKENS } || NVIDIA_REASONING_SUBSTRINGS.any { it in lower }
+            }
+            return m.copy(vision = vision, reasoning = reasoning)
+        }
     }
+}
+
+internal fun isNvidiaNimUrl(baseUrl: String): Boolean {
+    val trimmed = baseUrl.trim()
+    return trimmed.toHttpUrlOrNull()?.host?.equals("integrate.api.nvidia.com", ignoreCase = true) == true ||
+        trimmed.contains("/nvidia-nim", ignoreCase = true)
 }
