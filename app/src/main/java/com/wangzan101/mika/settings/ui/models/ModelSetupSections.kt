@@ -90,14 +90,29 @@ internal val PAGE_ROLES = listOf(ModelRole.Main, ModelRole.Vision)
 
 /** 对话和声音模型共用一组用途卡。思考强度、上下文这些调法在「高级设置」([AdvancedModelsContent])。 */
 @Composable
-internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit,
-    onVoice: (() -> Unit)? = null, voiceChoice: VoiceChoice? = null,
+internal fun RolesSection(
+    ui: ModelSetupUi,
+    onPick: (ModelRole) -> Unit,
+    onVoice: (() -> Unit)? = null,
+    voiceChoice: VoiceChoice? = null,
+    onDecision: (() -> Unit)? = null,
 ) {
     GroupCard {
         PAGE_ROLES.forEachIndexed { i, role ->
             RoleCard(ModelsCopy.roleIcon(role), ModelsCopy.roleLabel(role), ModelsCopy.roleLine(ui, role), first = i == 0, tag = "role-${role.name.lowercase()}") {
                 onPick(role)
             }
+        }
+        if (onDecision != null) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val decision by remember { com.wangzan101.mika.settings.DecisionSettings.get(context) }.state.collectAsState()
+            RoleCard(
+                ModelsCopy.DECISION_ICON,
+                stringResource(R.string.models_decision),
+                ModelsCopy.decisionLine(decision),
+                tag = "models-decision",
+                onClick = onDecision,
+            )
         }
         if (onVoice != null) {
             RoleCard(

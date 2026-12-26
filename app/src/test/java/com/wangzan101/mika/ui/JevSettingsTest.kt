@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.model.decision.DecisionCatalog
 import com.wangzan101.mika.core.model.decision.DecisionChoice
 import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.core.model.decision.DecisionModel
+import com.wangzan101.mika.core.model.decision.DecisionProtocol
 import com.wangzan101.mika.core.model.decision.DecisionQuestion
 import com.wangzan101.mika.core.model.decision.DecisionResult
 import com.wangzan101.mika.core.model.decision.DecisionState
@@ -26,6 +27,8 @@ import com.wangzan101.mika.settings.DecisionSettings
 import com.wangzan101.mika.settings.ProviderKeyRotation
 import com.wangzan101.mika.settings.ui.JevKeyInput
 import com.wangzan101.mika.settings.ui.JevPreset
+import com.wangzan101.mika.settings.ui.initialDecisionDraft
+import com.wangzan101.mika.settings.ui.models.ModelsCopy
 import com.wangzan101.mika.settings.ui.probeDecisionConnection
 import com.wangzan101.mika.settings.ui.testDecisionConnection
 
@@ -263,5 +266,116 @@ class JevSettingsTest {
             s.reactivateKeys()
             assertEquals(emptySet<String>(), s.rejectedKeys.first())
         }
+    }
+
+    @Test fun decisionLineFormatsDisabledAndEnabledStates() {
+        val prev = com.wangzan101.mika.i18n.UiText.source
+        com.wangzan101.mika.i18n.UiText.source = com.wangzan101.mika.i18n.ResFileTexts.english
+        try {
+            val disabled = ModelsCopy.decisionLine(DecisionConfig(enabled = false))
+            assertFalse(disabled.isModel)
+            assertTrue(disabled.unset)
+            assertEquals("Off", disabled.title)
+
+            val orWithFallback = ModelsCopy.decisionLine(
+                DecisionConfig(
+                    enabled = true,
+                    endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
+                    model = DecisionConfig.OPEN_ROUTER_MODEL,
+                    protocol = DecisionProtocol.SystemOne,
+                    fallbacks = listOf(DecisionCatalog.GPT_6_LUNA_OR),
+                ),
+            )
+            assertTrue(orWithFallback.isModel)
+            assertEquals("google/gemini-decision-2", orWithFallback.title)
+            assertEquals("OpenRouter (+1)", orWithFallback.subtitle)
+
+            val nvidia = ModelsCopy.decisionLine(
+                DecisionConfig(
+                    enabled = true,
+                    endpoint = DecisionConfig.NVIDIA_ENDPOINT,
+                    model = DecisionConfig.NVIDIA_MODEL,
+                    protocol = DecisionProtocol.SystemOne,
+                ),
+            )
+            assertTrue(nvidia.isModel)
+            assertEquals("nvidia/nemotron-3.5-decision-8b", nvidia.title)
+            assertEquals("NVIDIA NIM", nvidia.subtitle)
+
+            val google = ModelsCopy.decisionLine(
+                DecisionConfig(
+                    enabled = true,
+                    endpoint = DecisionConfig.GOOGLE_ENDPOINT,
+                    model = DecisionConfig.GOOGLE_MODEL,
+                    protocol = DecisionProtocol.Google,
+                ),
+            )
+            assertTrue(google.isModel)
+            assertEquals("gemini-decision-2", google.title)
+            assertEquals("Google", google.subtitle)
+        } finally {
+            com.wangzan101.mika.i18n.UiText.source = prev
+        }
+    }
+
+    @Test fun initialDecisionDraftPrefersOpenRouterOrNvidiaWhenNoRecordOrGeminiKey() {
+        val onlyOr = DecisionSettings(
+            tmp.newFolder(), AesGcmKeyCipher { aes },
+            openRouterKeyProvider = { "sk-or-only" },
+            nvidiaKeyProvider = { "" },
+            geminiKeyProvider = { "" },
+        )
+        val orDraft = initialDecisionDraft(onlyOr)
+        assertEquals(DecisionConfig.OPEN_ROUTER_ENDPOINT, orDraft.endpoint)
+        assertEquals(DecisionConfig.OPEN_ROUTER_MODEL, orDraft.model)
+        assertEquals(DecisionProtocol.SystemOne, orDraft.protocol)
+        val orKeyInput = JevKeyInput.atStart(onlyOr, orDraft)
+        assertTrue(orKeyInput.borrowed)
+        assertEquals("sk-or-only", orKeyInput.text)
+        assertEquals("", orKeyInput.explicit)
+
+        val onlyNvidia = DecisionSettings(
+            tmp.newFolder(), AesGcmKeyCipher { aes },
+            openRouterKeyProvider = { "" },
+            nvidiaKeyProvider = { "nvapi-only" },
+            geminiKeyProvider = { "" },
+        )
+        val nvDraft = initialDecisionDraft(onlyNvidia)
+        assertEquals(DecisionConfig.NVIDIA_ENDPOINT, nvDraft.endpoint)
+        assertEquals(DecisionConfig.NVIDIA_MODEL, nvDraft.model)
+        assertEquals(DecisionProtocol.SystemOne, nvDraft.protocol)
+        val nvKeyInput = JevKeyInput.atStart(onlyNvidia, nvDraft)
+        assertTrue(nvKeyInput.borrowed)
+        assertEquals("nvapi-only", nvKeyInput.text)
+        assertEquals("", nvKeyInput.explicit)
+
+        val geminiAndOr = DecisionSettings(
+            tmp.newFolder(), AesGcmKeyCipher { aes },
+            openRouterKeyProvider = { "sk-or-1" },
+            nvidiaKeyProvider = { "nvapi-1" },
+            geminiKeyProvider = { "AIza-1" },
+        )
+        val bothDraft = initialDecisionDraft(geminiAndOr)
+        assertEquals(DecisionConfig.GOOGLE_ENDPOINT, bothDraft.endpoint)
+        assertEquals(DecisionConfig.GOOGLE_MODEL, bothDraft.model)
+
+        val saved = DecisionSettings(
+            tmp.newFolder(), AesGcmKeyCipher { aes },
+            openRouterKeyProvider = { "sk-or-only" },
+            nvidiaKeyProvider = { "nvapi-only" },
+            geminiKeyProvider = { "" },
+        )
+        saved.save(
+            DecisionConfig(
+                enabled = false,
+                endpoint = DecisionConfig.GOOGLE_ENDPOINT,
+                model = DecisionConfig.GOOGLE_MODEL,
+                protocol = DecisionProtocol.Google,
+            ),
+            "AIza-saved",
+        )
+        val afterSave = initialDecisionDraft(saved)
+        assertEquals(DecisionConfig.GOOGLE_ENDPOINT, afterSave.endpoint)
+        assertEquals(DecisionConfig.GOOGLE_MODEL, afterSave.model)
     }
 }

@@ -41,8 +41,7 @@ internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
         }
 
         /** 打开页面时:存的是空显式 Key 且当前配置支持借用服务商 Key(Google / OpenRouter / NVIDIA NIM),就从对应服务商借用。 */
-        fun atStart(settings: DecisionSettings): JevKeyInput {
-            val cfg = settings.state.value
+        fun atStart(settings: DecisionSettings, cfg: DecisionConfig = settings.state.value): JevKeyInput {
             val explicit = settings.apiKey()
             return if (canBorrow(cfg) && explicit.isBlank()) {
                 JevKeyInput(settings.borrowedApiKeyFor(cfg), borrowed = true)

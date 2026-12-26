@@ -13,8 +13,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.wangzan101.mika.core.model.chatgpt.SignInFailure
 import com.wangzan101.mika.core.model.GroupStrategy
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.model.decision.DecisionConfig
+import com.wangzan101.mika.core.model.decision.DecisionProtocol
 import com.wangzan101.mika.core.model.ListFailure
 import com.wangzan101.mika.core.model.ModelListResult
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.wangzan101.mika.settings.ModelOption
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
@@ -359,6 +362,28 @@ object ModelsCopy {
 
     /** 「视频模型」:生成短视频,同样不在 [ModelRole] 里。 */
     val VIDEO_ICON: ImageVector get() = MikaIcons.Camera
+
+    val DECISION_ICON: ImageVector get() = MikaIcons.Route
+
+    fun decisionProviderLabel(config: DecisionConfig): String = when {
+        config.protocol == DecisionProtocol.Google || DecisionConfig.isGoogleEndpoint(config.endpoint) -> "Google"
+        DecisionConfig.isOpenRouterEndpoint(config.endpoint) -> "OpenRouter"
+        DecisionConfig.isNvidiaEndpoint(config.endpoint) -> "NVIDIA NIM"
+        config.endpoint == DecisionConfig.TYPE_SAFE_ENDPOINT -> "TypeSafe"
+        config.endpoint == DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT -> "阿里云百炼 Token Plan"
+        else -> config.endpoint.trim().toHttpUrlOrNull()?.host ?: tr(R.string.preset_custom)
+    }
+
+    fun decisionLine(config: DecisionConfig): RoleLine {
+        val primary = config.model.trim()
+        return if (config.enabled && primary.isNotEmpty()) {
+            val provider = decisionProviderLabel(config)
+            val extra = if (config.fallbacks.isNotEmpty()) "$provider (+${config.fallbacks.size})" else provider
+            RoleLine(primary, extra, isModel = true)
+        } else {
+            RoleLine(tr(R.string.state_turned_off), "", unset = true)
+        }
+    }
 
     fun roleIcon(role: ModelRole): ImageVector = when (role) {
         ModelRole.Main -> MikaIcons.Spark

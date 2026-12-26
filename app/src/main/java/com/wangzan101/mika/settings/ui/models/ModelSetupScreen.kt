@@ -265,7 +265,7 @@ fun ModelSetupScreen(
     }
     val under: ModelSubPage = if (showProviders) ModelSubPage.Providers(base.depth + 1) else base
     val origin: ModelSubPage = when {
-        openDecision -> ModelSubPage.Decision
+        openDecision -> ModelSubPage.Decision(under.depth + 1)
         groupEditing != null -> ModelSubPage.GroupEdit(groupEditing ?: "")
         groupsOpen -> ModelSubPage.Groups
         provider != null && allModels -> ModelSubPage.AllModels(provider.id, under.depth + 2)
@@ -511,7 +511,7 @@ private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
     /** 「高级设置」:轻量模型、思考强度、上下文、备用模型、模型组、决策模型的入口。 */
     data object Advanced : ModelSubPage(1)
-    data object Decision : ModelSubPage(2)
+    data class Decision(val level: Int) : ModelSubPage(level)
     /** 「服务商」页(含下面摊开的「添加服务商」目录):比打开它的那一页深一层。 */
     data class Providers(val level: Int) : ModelSubPage(level)
     data object Groups : ModelSubPage(2)
@@ -618,7 +618,7 @@ fun ModelSetupContent(
                     ProvidersSection(ui, actions)
                     // 还没服务商时主模型选不了:不放这张卡,页面只做「选一家」;连好后紧跟在服务商下面
                     if (ui.providers.isNotEmpty()) {
-                        RolesSection(ui, onPick)
+                        RolesSection(ui, onPick, onDecision = actions.openDecision)
                         FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
                     }
                 } else {
@@ -645,7 +645,7 @@ fun ModelSetupContent(
                     val hubOpen = voiceCatalog != null && actions.openSpeech != null && actions.openVoice != null &&
                         actions.openCallMode != null && actions.openVoiceCatalog != null
                     if (voiceCatalog != null && hubOpen) {
-                        RolesSection(ui, onPick)
+                        RolesSection(ui, onPick, onDecision = actions.openDecision)
                         GenerateSection(actions.openImage, actions.openVideo)
                         VoiceHubSection(
                             voiceCatalog, ui.providers, readAloudOn,
@@ -653,7 +653,7 @@ fun ModelSetupContent(
                             onCallMode = actions.openCallMode!!,
                         )
                     } else {
-                        RolesSection(ui, onPick, actions.openVoice, voiceChoice)
+                        RolesSection(ui, onPick, actions.openVoice, voiceChoice, onDecision = actions.openDecision)
                         SpeechSection(ui, actions.openSpeech)
                         GenerateSection(actions.openImage, actions.openVideo)
                         VoiceCatalogSection(actions.openVoiceCatalog)

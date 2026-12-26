@@ -51,6 +51,8 @@ class DecisionSettings(
     private val mutable = MutableStateFlow(runCatching { read()?.first }.getOrNull() ?: DecisionConfig())
     val state: StateFlow<DecisionConfig> = mutable.asStateFlow()
 
+    fun hasSavedRecord(): Boolean = file.exists()
+
     @Synchronized fun apiKey(): String = runCatching {
         read()?.takeIf { it.first == state.value }?.second.orEmpty()
     }.getOrDefault("")

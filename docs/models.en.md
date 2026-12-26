@@ -46,7 +46,7 @@ When using the official DeepSeek API, open a finished task's details and look un
 
 ## Jev decision model (optional)
 
-Configure it separately in **Settings › Model › Advanced settings › Decision model · Jev**. It is off by default and does not change your main, vision or light model selections.
+Configure it separately in **Settings › Model › Decision model** (right below Vision model, and also accessible under **Advanced settings**). It is off by default and does not change your main, vision or light model selections.
 
 | Provider | Complete request URL | Default model ID |
 |---|---|---|

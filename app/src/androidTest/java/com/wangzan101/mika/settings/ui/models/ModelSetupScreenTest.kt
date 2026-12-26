@@ -137,7 +137,7 @@ class ModelSetupScreenTest {
         assertEquals(listOf("directory Chat", "provider p2", "role Vision", "next"), calls)
     }
 
-    /** 模型页只列主模型和看图模型,网页搜索和「高级设置」各一行;轻量模型在高级设置里。 */
+    /** 模型页列主模型、看图模型和决策模型,网页搜索和「高级设置」各一行;轻量模型在高级设置里。 */
     @Test fun settingsPageShowsMainAndVisionWithoutBottomButton() {
         show(connected(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain)), onboarding = false)
         compose.onNodeWithText(ModelsCopy.TITLE).assertIsDisplayed()
@@ -147,10 +147,10 @@ class ModelSetupScreenTest {
         compose.onNodeWithText(ModelsCopy.OFF).assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.OFF_NOTE).assertIsDisplayed()
         compose.onNodeWithTag("role-light").assertDoesNotExist()
-        compose.onNodeWithTag("models-decision").assertDoesNotExist()
+        compose.onNodeWithTag("models-decision").performScrollTo().performClick()
         compose.onNodeWithTag("models-web-search").performScrollTo().performClick()
         compose.onNodeWithTag("models-advanced").performScrollTo().performClick()
-        assertEquals(listOf("web search", "advanced"), calls)
+        assertEquals(listOf("decision", "web search", "advanced"), calls)
     }
 
     /** 高级设置页:轻量模型、决策模型的入口都在。 */
@@ -266,7 +266,7 @@ class ModelSetupScreenTest {
 
     @Test fun decisionModelIsNotAnOnboardingRequirement() {
         show(connected(), onboarding = true)
-        compose.onNodeWithTag("models-decision").assertDoesNotExist()
+        compose.onNodeWithTag("models-decision").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("setup-next").assertIsEnabled()
     }
 
