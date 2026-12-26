@@ -18,4 +18,14 @@
     <string name="jev_save_failed">保存できませんでした。保存済みの設定は変わりません。</string>
     <string name="jev_google_endpoint_note">キーを空にすると「モデル」の Gemini キーを使います。入力 100 万トークンあたり 0.10 ドル、出力は無料。</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform エンドポイント（aiplatform.googleapis.com）は非対応です。Gemini Developer API（generativelanguage.googleapis.com）と Gemini API キーを使ってください。</string>
+    <string name="jev_waterfall_label">クイックフォールバック</string>
+    <string name="jev_waterfall_speed">速度と安定性</string>
+    <string name="jev_waterfall_free">無料優先</string>
+    <string name="jev_openrouter_endpoint_note">キーを空にすると「モデル」の OpenRouter キーを使います。OpenRouter Decisions API v1 を使います。</string>
+    <string name="jev_fallbacks">予備モデル</string>
+    <string name="jev_ultrafast_steps">UI 操作を高速化（Ultrafast）</string>
+    <string name="jev_fast_front_desk">窓口で素早く依頼</string>
+    <string name="jev_allow_free_notices">通知の仕分けに :free モデルを許可</string>
+    <string name="jev_free_notices_note">無料（:free）試用エンドポイントはモデル改善のためリクエストを記録する場合があります。個人通知ではオフ推奨です。</string>
+    <string name="jev_test_fallback_success">接続できました（予備モデルが応答しました）。</string>
 </resources>

@@ -5,21 +5,25 @@ import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.core.model.headerOrReject
-import com.wangzan101.mika.core.model.withKeyRotationOnFailure
-import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import com.wangzan101.mika.core.model.usage.RunUsageTally
+import com.wangzan101.mika.core.model.withKeyRotationOnFailure
+import com.wangzan101.mika.core.net.NetProxy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -28,7 +32,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-/** TypeSafe and OpenRouter's System One endpoint share this text/JSON request and response shape. */
+/** OpenRouter Decisions API v1, TypeSafe, and Bailian System One share this Bearer + `state` shape. */
 class SystemOneDecisionModel(
     endpoint: String,
     apiKey: String,
@@ -38,17 +42,21 @@ class SystemOneDecisionModel(
     private val keySupplier: (() -> String?)? = null,
     /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)冷却或耗尽、换下一把重发,用成功了恢复可用(见 [KeyLedger])。 */
     private val keyLedger: KeyLedger? = null,
+    private val timeoutMs: Long = TIMEOUT_MS.toLong(),
+    private val beforeCall: (() -> Unit)? = null,
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint) ?: throw DecisionError.InvalidRequest()
+    private val spec = DecisionCatalog.specOf(model)
     private val key = apiKey.trim().also {
         if (it.isEmpty() || it.any { character -> character.code !in 33..126 } || model.isBlank()) {
             throw DecisionError.InvalidRequest()
         }
     }
+    private val maxCallMs = timeoutMs.takeIf { it > 0 } ?: TIMEOUT_MS.toLong()
     // Preserve the caller's proxy, pool and cancellation behavior, but bound the entire optional decision.
     private val client = http.newBuilder()
-        .callTimeout(http.callTimeoutMillis.takeIf { it in 1..TIMEOUT_MS }?.toLong() ?: TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+        .callTimeout(http.callTimeoutMillis.takeIf { it in 1..maxCallMs }?.toLong() ?: maxCallMs, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .followSslRedirects(false)
@@ -60,32 +68,47 @@ class SystemOneDecisionModel(
         options: Map<String, String>,
         applicability: String?,
     ): DecisionChoice {
+        if (instructions.isBlank() || options.isEmpty() || options.size > spec.maxOptions ||
+            options.any { it.key.isBlank() || it.value.isBlank() } || applicability?.isBlank() == true
+        ) throw DecisionError.InvalidRequest()
+        val questions = buildMap {
+            put("choice", DecisionQuestion.Choice(instructions, options))
+            if (applicability != null) put("applicable", DecisionQuestion.Noul(applicability))
+        }
+        val result = execute(DecisionState.Json(state), questions, DecisionCallOptions(), minCriteria = 1)
+        val choice = result.answers["choice"] as? DecisionAnswer.Choice ?: throw DecisionError.InvalidResponse()
+        val applicable = if (applicability != null) {
+            (result.answers["applicable"] as? DecisionAnswer.Noul)?.noul ?: throw DecisionError.InvalidResponse()
+        } else null
+        return DecisionChoice(choice.choice, choice.probabilities.getValue(choice.choice), applicable)
+    }
+
+    override suspend fun evaluate(
+        state: DecisionState,
+        questions: Map<String, DecisionQuestion>,
+        options: DecisionCallOptions,
+    ): DecisionResult = execute(state, questions, options, minCriteria = 1)
+
+    private suspend fun execute(
+        state: DecisionState,
+        questions: Map<String, DecisionQuestion>,
+        options: DecisionCallOptions,
+        minCriteria: Int,
+    ): DecisionResult {
         val context = currentCoroutineContext()
+        context.ensureActive()
+        if (state is DecisionState.Multimodal && !spec.supportsImages) throw DecisionError.NoEligibleModel()
+        if (options.disallowFreeTrialLogged && spec.isFreeTrialLogged) throw DecisionError.NoEligibleModel()
+        validateQuestions(questions, minCriteria)
+        // Run budget/precondition gate outside network catch block so ModelError.ProactiveBudgetExceeded propagates.
+        beforeCall?.invoke()
         var issued = 0
         var usage: Usage? = null
         try {
-            context.ensureActive()
-            if (instructions.isBlank() || options.isEmpty() || options.size > 255 ||
-                options.any { it.key.isBlank() || it.value.isBlank() } || applicability?.isBlank() == true
-            ) throw DecisionError.InvalidRequest()
-            val payload = buildJsonObject {
-                put("model", model)
-                put("state", state)
-                putJsonObject("questions") {
-                    putJsonObject("choice") {
-                        put("type", "choice")
-                        put("instructions", instructions)
-                        putJsonObject("criteria") { options.forEach { (id, description) -> put(id, description) } }
-                    }
-                    if (applicability != null) putJsonObject("applicable") {
-                        put("type", "noul")
-                        put("instructions", applicability)
-                    }
-                }
-            }
-            val root = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
+            val payload = buildPayload(state, questions)
+            val root = withKeyRotationOnFailure(::resolveKey, keyLedger) { currentKey ->
                 val request = Request.Builder().url(url)
-                    .headerOrReject("Authorization", "Bearer ${key.orEmpty()}")
+                    .headerOrReject("Authorization", "Bearer ${currentKey.orEmpty()}")
                     .header("Accept", "application/json")
                     .post(payload.toString().toRequestBody(JSON))
                     .build()
@@ -99,11 +122,12 @@ class SystemOneDecisionModel(
                     else -> DecisionError.Http(reply.status)
                 }
                 try { Json.parseToJsonElement(reply.body) as? JsonObject }
-                    catch (_: Exception) { null }
+                catch (_: Exception) { null }
                     ?: throw DecisionError.InvalidResponse()
             }
             usage = usage(root)
-            return choice(root, options, applicability != null)
+            val modelUsed = string(root["model"])?.takeIf { it.isNotBlank() } ?: model
+            return DecisionResult(parseAnswers(root, questions), modelUsed)
         } catch (error: CancellationException) {
             throw error
         } catch (error: DecisionError) {
@@ -113,6 +137,10 @@ class SystemOneDecisionModel(
         } catch (error: ModelError.QuotaExceeded) {
             throw error
         } catch (error: ModelError.RateLimited) {
+            throw error
+        } catch (error: ModelError.ModelNotAvailable) {
+            throw error
+        } catch (error: ModelError.ProactiveBudgetExceeded) {
             throw error
         } catch (error: ModelError.Proxy) {
             throw ModelError.Proxy(error.failure)
@@ -127,25 +155,156 @@ class SystemOneDecisionModel(
         }
     }
 
-    private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: key
+    private fun validateQuestions(questions: Map<String, DecisionQuestion>, minCriteria: Int) {
+        if (questions.isEmpty() || questions.size > spec.maxQuestions || questions.any { it.key.isBlank() }) {
+            throw DecisionError.InvalidRequest()
+        }
+        for (question in questions.values) {
+            if (question.instructions.isBlank()) throw DecisionError.InvalidRequest()
+            when (question) {
+                is DecisionQuestion.Noul -> Unit
+                is DecisionQuestion.Choice -> {
+                    if (question.criteria.size !in minCriteria..spec.maxOptions ||
+                        question.criteria.any { it.key.isBlank() || it.value.isBlank() }
+                    ) throw DecisionError.InvalidRequest()
+                }
+                is DecisionQuestion.Score -> {
+                    if (question.levels.size !in 2..spec.maxOptions ||
+                        question.levels.any { it.isBlank() } ||
+                        question.levels.distinct().size != question.levels.size
+                    ) throw DecisionError.InvalidRequest()
+                }
+            }
+        }
+    }
 
-    private fun choice(root: JsonObject, options: Map<String, String>, needsApplicability: Boolean): DecisionChoice {
+    private fun buildPayload(state: DecisionState, questions: Map<String, DecisionQuestion>): JsonObject = buildJsonObject {
+        put("model", model)
+        put("state", encodeState(state))
+        putJsonObject("questions") {
+            questions.forEach { (id, question) ->
+                putJsonObject(id) {
+                    when (question) {
+                        is DecisionQuestion.Noul -> {
+                            put("type", "noul")
+                            put("instructions", question.instructions)
+                            if (question.trueCriteria != null || question.falseCriteria != null) {
+                                putJsonObject("criteria") {
+                                    question.trueCriteria?.let { put("true", it) }
+                                    question.falseCriteria?.let { put("false", it) }
+                                }
+                            }
+                        }
+                        is DecisionQuestion.Choice -> {
+                            put("type", "choice")
+                            put("instructions", question.instructions)
+                            putJsonObject("criteria") {
+                                question.criteria.forEach { (key, description) -> put(key, description) }
+                            }
+                        }
+                        is DecisionQuestion.Score -> {
+                            put("type", "score")
+                            put("instructions", question.instructions)
+                            putJsonArray("levels") {
+                                question.levels.forEach { add(JsonPrimitive(it)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun encodeState(state: DecisionState): JsonElement = when (state) {
+        is DecisionState.Json -> state.value
+        is DecisionState.Multimodal -> buildJsonArray {
+            add(JsonPrimitive(state.text))
+            for (img in state.images) {
+                add(buildJsonObject {
+                    put("type", "image_url")
+                    putJsonObject("image_url") {
+                        put("url", "data:image/jpeg;base64,${img.base64Jpeg}")
+                        if (img.lowDetail && spec.supportsLowDetail) {
+                            put("detail", "low")
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun parseAnswers(root: JsonObject, questions: Map<String, DecisionQuestion>): Map<String, DecisionAnswer> {
         val answers = root["answers"] as? JsonObject ?: throw DecisionError.InvalidResponse()
-        val answer = answers["choice"] as? JsonObject ?: throw DecisionError.InvalidResponse()
-        if (string(answer["type"]) != "choice") throw DecisionError.InvalidResponse()
-        val selected = string(answer["choice"])?.takeIf { it in options } ?: throw DecisionError.InvalidResponse()
-        val probabilities = answer["probabilities"] as? JsonObject ?: throw DecisionError.InvalidResponse()
-        if (probabilities.keys != options.keys) throw DecisionError.InvalidResponse()
-        val values = probabilities.mapValues { (_, value) -> probability(value) }
+        val parsed = LinkedHashMap<String, DecisionAnswer>(questions.size)
+        for ((id, question) in questions) {
+            val answer = answers[id] as? JsonObject ?: throw DecisionError.InvalidResponse()
+            val type = string(answer["type"])
+            if (type == "refusal") {
+                parsed[id] = DecisionAnswer.Refusal
+                continue
+            }
+            val confidence = optionalProbability(answer["confidence"])
+            parsed[id] = when (question) {
+                is DecisionQuestion.Noul -> {
+                    if (type != "noul") throw DecisionError.InvalidResponse()
+                    DecisionAnswer.Noul(probability(answer["noul"]), confidence)
+                }
+                is DecisionQuestion.Choice -> {
+                    if (type != "choice") throw DecisionError.InvalidResponse()
+                    val selected = string(answer["choice"])?.takeIf { it in question.criteria }
+                        ?: throw DecisionError.InvalidResponse()
+                    val raw = (answer["probabilities"] as? JsonObject)
+                        ?: (answer["criteria"] as? JsonObject)
+                        ?: throw DecisionError.InvalidResponse()
+                    DecisionAnswer.Choice(selected, validateProbabilities(raw, question.criteria.keys, selected), confidence)
+                }
+                is DecisionQuestion.Score -> {
+                    if (type != "score") throw DecisionError.InvalidResponse()
+                    val selected = string(answer["score"])?.takeIf { it in question.levels }
+                        ?: throw DecisionError.InvalidResponse()
+                    val raw = scoreProbabilities(answer)
+                    DecisionAnswer.Score(selected, validateProbabilities(raw, question.levels.toSet(), selected), confidence)
+                }
+            }
+        }
+        return parsed
+    }
+
+    private fun scoreProbabilities(answer: JsonObject): Map<String, JsonElement> {
+        (answer["probabilities"] as? JsonObject)?.let { return it }
+        (answer["criteria"] as? JsonObject)?.let { return it }
+        return when (val levels = answer["levels"]) {
+            is JsonObject -> levels
+            is JsonArray -> LinkedHashMap<String, JsonElement>(levels.size).apply {
+                for (entry in levels) {
+                    val obj = entry as? JsonObject ?: throw DecisionError.InvalidResponse()
+                    val label = string(obj["label"]) ?: throw DecisionError.InvalidResponse()
+                    val prob = obj["probability"] ?: throw DecisionError.InvalidResponse()
+                    if (put(label, prob) != null) throw DecisionError.InvalidResponse()
+                }
+            }
+            else -> throw DecisionError.InvalidResponse()
+        }
+    }
+
+    private fun validateProbabilities(
+        raw: Map<String, JsonElement>,
+        expectedKeys: Set<String>,
+        selected: String,
+    ): Map<String, Double> {
+        if (raw.keys != expectedKeys) throw DecisionError.InvalidResponse()
+        val values = raw.mapValues { (_, value) -> probability(value) }
         if (abs(values.values.sum() - 1.0) > 0.01) throw DecisionError.InvalidResponse()
         val selectedProbability = values.getValue(selected)
         if (values.values.any { it > selectedProbability + 1e-9 }) throw DecisionError.InvalidResponse()
-        val applicable = if (needsApplicability) {
-            val answer = answers["applicable"] as? JsonObject ?: throw DecisionError.InvalidResponse()
-            if (string(answer["type"]) != "noul") throw DecisionError.InvalidResponse()
-            probability(answer["noul"])
-        } else null
-        return DecisionChoice(selected, selectedProbability, applicable)
+        return values
+    }
+
+    private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: key
+
+    private fun optionalProbability(value: JsonElement?): Double? {
+        if (value == null || value is JsonNull) return null
+        return probability(value)
     }
 
     private fun probability(value: JsonElement?): Double {
@@ -160,7 +319,7 @@ class SystemOneDecisionModel(
         val value = root["usage"] as? JsonObject ?: return null
         fun count(key: String) = (value[key] as? JsonPrimitive)?.takeUnless { it.isString }
             ?.intOrNull?.takeIf { it >= 0 }
-        return Usage(count("input_tokens") ?: return null, count("output_tokens") ?: return null)
+        return Usage(count("input_tokens") ?: return null, count("output_tokens") ?: 0)
     }
 
     private companion object {

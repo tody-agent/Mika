@@ -18,4 +18,14 @@
     <string name="jev_save_failed">Kaydedilemedi. Önceki kayıtlı ayarlarınız değişmedi.</string>
     <string name="jev_google_endpoint_note">Model\'deki Gemini anahtarını kullanmak için anahtarı boş bırakın. 1M giriş token\'ı başına 0,10 $; çıktı ücretsiz.</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform uç noktaları (aiplatform.googleapis.com) desteklenmez. Bir Gemini API anahtarıyla Gemini Developer API\'yi (generativelanguage.googleapis.com) kullanın.</string>
+    <string name="jev_waterfall_label">Hızlı yedek zincirleri</string>
+    <string name="jev_waterfall_speed">Hız ve kararlılık</string>
+    <string name="jev_waterfall_free">Önce ücretsiz</string>
+    <string name="jev_openrouter_endpoint_note">Model bölümündeki OpenRouter anahtarını kullanmak için anahtarı boş bırakın. OpenRouter Decisions API v1 kullanır.</string>
+    <string name="jev_fallbacks">Yedek modeller</string>
+    <string name="jev_ultrafast_steps">Arayüz adımlarını hızlandır (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Ön masada hızlı görevlendirme</string>
+    <string name="jev_allow_free_notices">Bildirim ayrıştırma için :free modellere izin ver</string>
+    <string name="jev_free_notices_note">Ücretsiz (:free) deneme uç noktaları modelleri geliştirmek için istekleri kaydedebilir. Kişisel bildirimler için kapalı tutun.</string>
+    <string name="jev_test_fallback_success">Bağlantı çalışıyor (yedek model yanıtladı).</string>
 </resources>

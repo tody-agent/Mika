@@ -1,8 +1,14 @@
 package com.wangzan101.mika.ui
 
+import com.wangzan101.mika.core.model.decision.DecisionAnswer
+import com.wangzan101.mika.core.model.decision.DecisionCallOptions
+import com.wangzan101.mika.core.model.decision.DecisionCatalog
 import com.wangzan101.mika.core.model.decision.DecisionChoice
 import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.core.model.decision.DecisionModel
+import com.wangzan101.mika.core.model.decision.DecisionQuestion
+import com.wangzan101.mika.core.model.decision.DecisionResult
+import com.wangzan101.mika.core.model.decision.DecisionState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -20,6 +26,7 @@ import com.wangzan101.mika.settings.DecisionSettings
 import com.wangzan101.mika.settings.ProviderKeyRotation
 import com.wangzan101.mika.settings.ui.JevKeyInput
 import com.wangzan101.mika.settings.ui.JevPreset
+import com.wangzan101.mika.settings.ui.probeDecisionConnection
 import com.wangzan101.mika.settings.ui.testDecisionConnection
 
 class JevSettingsTest {
@@ -39,15 +46,48 @@ class JevSettingsTest {
         assertTrue(testDecisionConnection(model))
         assertTrue(called)
         assertFalse(testDecisionConnection(DecisionModel { _, _, _, _ -> DecisionChoice("other", 0.9) }))
+
+        val fallbackModel = object : DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = DecisionChoice("greeting", 0.9)
+
+            override suspend fun evaluate(
+                state: DecisionState,
+                questions: Map<String, DecisionQuestion>,
+                options: DecisionCallOptions,
+            ) = DecisionResult(
+                mapOf("choice" to DecisionAnswer.Choice("greeting", mapOf("greeting" to 0.95, "other" to 0.05))),
+                modelUsed = DecisionCatalog.GPT_6_LUNA_OR,
+            )
+        }
+        val outcome = probeDecisionConnection(fallbackModel, DecisionCatalog.GEMINI_DECISION_2_OR)
+        assertTrue(outcome.ok)
+        assertTrue(outcome.usedFallback)
+        assertEquals(DecisionCatalog.GPT_6_LUNA_OR, outcome.modelUsed)
     }
 
     @Test fun presetsKeepExactProviderModelIdentifiersAndRecognizeCustomConfiguration() {
         assertEquals(JevPreset.Google, JevPreset.entries.first())
         assertEquals(JevPreset.Google, JevPreset.of(DecisionConfig()))
+        assertEquals(JevPreset.Google, JevPreset.of(DecisionConfig(model = DecisionConfig.LEGACY_GOOGLE_MODEL)))
         assertEquals(JevPreset.TypeSafe, JevPreset.of(DecisionConfig(endpoint = DecisionConfig.TYPE_SAFE_ENDPOINT,
             model = DecisionConfig.TYPE_SAFE_MODEL)))
         assertEquals(JevPreset.OpenRouter, JevPreset.of(DecisionConfig(endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
             model = DecisionConfig.OPEN_ROUTER_MODEL)))
+        DecisionCatalog.OPEN_ROUTER_MODELS.forEach { orModel ->
+            assertEquals(orModel, JevPreset.OpenRouter, JevPreset.of(DecisionConfig(
+                endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
+                model = orModel,
+            )))
+        }
+        assertEquals(JevPreset.OpenRouter, JevPreset.of(DecisionConfig(
+            endpoint = DecisionConfig.LEGACY_OPEN_ROUTER_ENDPOINT,
+            model = DecisionCatalog.JEV_OR,
+        )))
         // 双字段都匹配 → 命中新预设
         assertEquals(JevPreset.AliyunTokenPlan, JevPreset.of(DecisionConfig(
             endpoint = DecisionConfig.ALIYUN_TOKEN_PLAN_ENDPOINT,
@@ -137,6 +177,21 @@ class JevSettingsTest {
         // 存完后:存的是空显式 Key 的 Google 预设 → 仍借用
         assertTrue(JevKeyInput.afterSave("", savedIsGoogle = true, storedGemini = "AIza-1").borrowed)
         assertFalse(JevKeyInput.afterSave("AIza-explicit", savedIsGoogle = true, storedGemini = "x").borrowed)
+    }
+
+    @Test fun borrowedOpenRouterKeyIsShownOnStartAndPresetSwitch() {
+        val s = DecisionSettings(tmp.root, AesGcmKeyCipher { aes }, openRouterKeyProvider = { " sk-or-1 " })
+        s.save(DecisionConfig(endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT, model = DecisionConfig.OPEN_ROUTER_MODEL), "")
+        val start = JevKeyInput.atStart(s)
+        assertTrue(start.borrowed)
+        assertEquals("sk-or-1", start.text)
+        assertEquals("", start.explicit)
+
+        val switched = JevKeyInput.onBorrowedPreset(JevKeyInput("", borrowed = false), "sk-or-1", endpointChanged = true)
+        assertTrue(switched.borrowed)
+        assertEquals("sk-or-1", switched.text)
+        assertTrue(JevKeyInput.afterSaveBorrowed("", borrowedKey = "sk-or-1").borrowed)
+        assertFalse(JevKeyInput.afterSaveBorrowed("sk-explicit", borrowedKey = "sk-or-1").borrowed)
     }
 
     /**

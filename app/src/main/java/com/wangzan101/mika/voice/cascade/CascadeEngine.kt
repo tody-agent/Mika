@@ -111,8 +111,9 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         background: DeskBackground?,
         judge: ChatModel?,
         recordRequest: Boolean,
+        decision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
     ): LlmBrain = LlmBrain(think, system, tools, background = background, log = { MikaLog.w(TAG, it) }, recordRequest = recordRequest,
-        judge = judge ?: think)
+        judge = judge ?: think, decision = decision)
 
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */
     fun blocker(use: CallUse): StandardBlocker? {
@@ -165,7 +166,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         val speed = VoiceSettings.get(context).state.value.speed.takeIf { it > 0f && it != 1f }
         // 口语说明只放一次:前台的口语提示词自己已经带着。
         val system = if (instructions.startsWith(LlmBrain.SPOKEN_STYLE)) instructions else LlmBrain.SPOKEN_STYLE + "\n\n" + instructions
-        val brain = standardBrain(think, system, tools, background, judgeModel(), recordRequest = use == CallUse.InApp)
+        val decision = runCatching { com.wangzan101.mika.settings.DecisionSettings.get(context).createModel() }.getOrNull()
+        val brain = standardBrain(think, system, tools, background, judgeModel(), recordRequest = use == CallUse.InApp, decision = decision)
         brain.seed(prior)
         val s = selections
         return CascadeVoiceSession(

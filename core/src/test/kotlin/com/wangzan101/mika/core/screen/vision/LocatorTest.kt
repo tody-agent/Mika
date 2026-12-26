@@ -367,4 +367,60 @@ class LocatorTest {
         assertEquals("elements", found(locator(LocScreen(listOf(wlan)), tree).locate("WLAN", "WLAN")).source)
         assertEquals(0, tree.requests.size)
     }
+
+    @Test fun decisionConfirmsRedBoxAndFallsBackWhenUncertainOrNoEligibleModel() = runTest {
+        var seenLowDetail: Boolean? = null
+        var seenImageBytes: Int? = null
+        fun decision(noul: Double?, error: Throwable? = null) = object : com.wangzan101.mika.core.model.decision.DecisionModel {
+            override suspend fun choose(
+                state: kotlinx.serialization.json.JsonElement,
+                instructions: String,
+                options: Map<String, String>,
+                applicability: String?,
+            ) = error("unused")
+
+            override suspend fun evaluate(
+                state: com.wangzan101.mika.core.model.decision.DecisionState,
+                questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+            ): com.wangzan101.mika.core.model.decision.DecisionResult {
+                val mm = state as com.wangzan101.mika.core.model.decision.DecisionState.Multimodal
+                seenLowDetail = mm.images.single().lowDetail
+                seenImageBytes = Base64.getDecoder().decode(mm.images.single().base64Jpeg).size
+                if (error != null) throw error
+                return com.wangzan101.mika.core.model.decision.DecisionResult(
+                    mapOf("confirmed" to (noul?.let { com.wangzan101.mika.core.model.decision.DecisionAnswer.Noul(it) }
+                        ?: com.wangzan101.mika.core.model.decision.DecisionAnswer.Refusal)),
+                )
+            }
+        }
+        val box = """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}"""
+
+        // High noul (>= 0.80): skips Vision confirm call (only 1 grounding request)
+        val mYes = says(box)
+        val rYes = found(Locator(LocScreen(listOf(wlan)), VisionService(mYes, JvmTestImageOps), LocateRegistry(), ScreenFamily("phone", "p"), decision(0.92)).locate("WLAN", null))
+        assertEquals("vision", rYes.source)
+        assertEquals(1, mYes.requests.size)
+        assertEquals(true, seenLowDetail)
+        assertTrue((seenImageBytes ?: 0) > 0)
+
+        // Low noul (<= 0.20): fails confirmation without calling Vision confirm (2 grounding attempts total)
+        val mNo = says(box, box)
+        val rNo = notFound(Locator(LocScreen(listOf(wlan)), VisionService(mNo, JvmTestImageOps), LocateRegistry(), ScreenFamily("phone", "p"), decision(0.10)).locate("WLAN", null))
+        assertEquals("not_confirmed", rNo.reason)
+        assertEquals(2, mNo.requests.size)
+
+        // Uncertain (0.50): falls back to Vision confirm ("是")
+        val mMid = says(box, "是")
+        val rMid = found(Locator(LocScreen(listOf(wlan)), VisionService(mMid, JvmTestImageOps), LocateRegistry(), ScreenFamily("phone", "p"), decision(0.50)).locate("WLAN", null))
+        assertEquals("vision", rMid.source)
+        assertEquals(2, mMid.requests.size)
+
+        // NoEligibleModel: falls back to Vision confirm ("是")
+        val mNoModel = says(box, "是")
+        val rNoModel = found(Locator(LocScreen(listOf(wlan)), VisionService(mNoModel, JvmTestImageOps), LocateRegistry(), ScreenFamily("phone", "p"),
+            decision(null, com.wangzan101.mika.core.model.decision.DecisionError.NoEligibleModel())).locate("WLAN", null))
+        assertEquals("vision", rNoModel.source)
+        assertEquals(2, mNoModel.requests.size)
+    }
 }

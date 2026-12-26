@@ -30,6 +30,7 @@ fun textDeskBrain(app: MikaApp, conversationId: String, mainOverride: ModelChoic
         log = { MikaLog.w("MikaDesk", it) },
         // 「嘴上答应了却没开工」的检查用轻量模型,没配时用前台自己的
         judge = app.tasks.modelSnapshot(app, session, mainOverride).oneShotLight ?: model,
+        decision = app.tasks.decisionModel(app),
     )
 }
 

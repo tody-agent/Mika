@@ -50,18 +50,24 @@ Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或�
 
 | 服务商 | 完整请求地址 | 默认模型 ID |
 |---|---|---|
-| Google | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-1` |
 | NVIDIA NIM | `https://integrate.api.nvidia.com/v1/systemone` | `nvidia/nemotron-3.5-decision-8b` |
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
-| OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
+| OpenRouter | `https://openrouter.ai/api/v1/decisions` | `google/gemini-decision-2` |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-2` |
 | 阿里云百炼 Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
-| 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
+| 自定义 | 填完整的 Decisions / System One 兼容接口地址 | 按服务商填写 |
 
-填入这家服务商的 API Key（Google 和 NVIDIA NIM 可留空，自动复用「模型」设置里对应的 Gemini 或 NVIDIA NIM Key 及轮换池），打开开关并点「保存」，从下一次任务生效。NVIDIA NIM 也支持 `perplexity-ai/pplx-decider-v1.3` 和 `/v1/decisions` 接口；选中 NVIDIA NIM 预设时会自动从 `/v1/models` 拉取实时决策模型，并提供一键选择标签和刷新按钮。切换服务商预设时会清除手动填写的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
+填入这家服务商的 API Key（使用 Google、OpenRouter 或 NVIDIA NIM 预设且留空时，会自动借用「模型」设置里对应的服务商 Key 及轮换池），打开开关并点「保存」，从下一次任务生效。OpenRouter 预设另提供快捷模型选项（如 `openai/gpt-6-luna-decisions`、`nvidia/nemotron-3.5-decision-8b:free`、`antdigital/lingdt-decision-fast-1.0:free`、`typesafe/jev-1.14`）及可选备用模型列表：`DecisionChain` 会按顺序回退，遇限流自动冷却并跳过不支持当前能力（如图片）的成员；NVIDIA NIM 也支持 `perplexity-ai/pplx-decider-v1.3` 和 `/v1/decisions` 接口，选中 NVIDIA NIM 预设时会自动从 `/v1/models` 拉取实时决策模型并提供一键选择标签和刷新按钮。切换服务商预设时会清除手动填写的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
 
-开启后，Jev 用于已开启经验回放时的历史路线选择，会发送请求、候选路线模板及从原话提取的参数。API Key 与配置加密保存在手机上。主模型仍负责规划、文字生成和工具调用，Jev 不直接操作手机，也不替代确认关卡。
+开启后，决策模型可在多个轻量化判断中加速并自动回退到现有聊天或看图模型（API Key 与配置加密保存在手机上；主模型仍负责复杂规划、文字生成和工具调用，所有确认关卡、不可逆判定与安全边界保持不变）：
 
-没有合适候选、参数无法唯一提取、概率不足、接口出错或超时，都会回到原有模型流程。Jev 明确选择不复用路线时，则跳过回放，由主模型继续规划。关闭并保存后，新任务不再调用 Jev；已开始的任务使用启动时的配置。用量页按模型名记录这些请求；运行记录中的 `jev_route` 标明采用了决策、跳过回放还是回退。此版本没有接入图片、Box 定位、逐步界面动作选择或记忆生成。
+- **经验回放与开局前缀**（`RouteMatcher`）：完整路线匹配与带搜索词的开局前缀匹配。
+- **前台快派与跟进检查**（`DeskFastDispatch`、`DeskBrain`）：在无未完成任务且无附加引用上下文的纯文本指令下可直接派单（独立开关），并检查口头承诺后是否漏掉开工。
+- **通知判定**（`NoticeTriage`）：整批通知一次判定；默认不把通知发往可能记录日志的 `:free` 端点，需手动打开开关才会允许。
+- **结局判定与看图定位复核**（`OutcomeJudge`、`Locator`）：判断任务结局，以及用轻量 JPEG（`ImageProfile`）复核红框定位结果。
+- **无图快速界面步进与屏图导航**（`UltrafastStepper`、`GraphNavigator`）：在树质量足够的页面上按元素表零截图操作（独立开关），以及在已学得的 `ScreenGraph` 上一次决策后零模型多步跳转。
+
+没有合适候选、概率不足、接口出错或超时，都会回到原有聊天或看图模型流程。用量页按实际响应的模型名记录这些请求；运行记录中的 `jev_route` 与 `ultrafastCalls` 记录采用、跳过和回退情况。关闭并保存后，新任务不再调用决策模型；已开始的任务使用启动时的配置。
 
 ## 语音转文字
 

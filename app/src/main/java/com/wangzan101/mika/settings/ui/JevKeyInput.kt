@@ -1,10 +1,11 @@
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.core.model.decision.DecisionConfig
+import com.wangzan101.mika.core.model.decision.DecisionProtocol
 import com.wangzan101.mika.settings.DecisionSettings
 
 /**
- * 决策设置页 API Key 输入框的状态:框里显示的是「从 Gemini / NVIDIA NIM 服务商借用的 Key」还是「用户手填的显式 Key」。
+ * 决策设置页 API Key 输入框的状态:框里显示的是「从 Gemini / OpenRouter / NVIDIA NIM 服务商借用的 Key」还是「用户手填的显式 Key」。
  *
  * 借用态下输入框里展示的是服务商的 Key(方便用户看见用的是哪把),但交给
  * [DecisionSettings.save] / [DecisionSettings.testModel] 的显式 Key 是空串:
@@ -23,9 +24,23 @@ internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
 
     companion object {
         fun canBorrow(config: DecisionConfig): Boolean =
-            JevPreset.of(config) == JevPreset.Google || DecisionConfig.isNvidiaEndpoint(config.endpoint)
+            config.protocol == DecisionProtocol.Google ||
+                DecisionConfig.isOpenRouterEndpoint(config.endpoint) ||
+                DecisionConfig.isNvidiaEndpoint(config.endpoint)
 
-        /** 打开页面时:存的是空显式 Key 且当前是 Google 或 NVIDIA NIM 端点,就从对应服务商借用;否则照存着的显式 Key 展示。 */
+        fun borrowedKeyFor(
+            config: DecisionConfig,
+            storedGemini: String,
+            storedOpenRouter: String,
+            storedNvidia: String = "",
+        ): String? = when {
+            config.protocol == DecisionProtocol.Google -> storedGemini
+            DecisionConfig.isOpenRouterEndpoint(config.endpoint) -> storedOpenRouter
+            DecisionConfig.isNvidiaEndpoint(config.endpoint) -> storedNvidia
+            else -> null
+        }
+
+        /** 打开页面时:存的是空显式 Key 且当前配置支持借用服务商 Key(Google / OpenRouter / NVIDIA NIM),就从对应服务商借用。 */
         fun atStart(settings: DecisionSettings): JevKeyInput {
             val cfg = settings.state.value
             val explicit = settings.apiKey()
@@ -36,21 +51,29 @@ internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
             }
         }
 
-        /** 切到 Google 预设:带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
+        /** 切到支持借用的预设(Google / OpenRouter / NVIDIA NIM):带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
+        fun onBorrowedPreset(current: JevKeyInput, storedKey: String, endpointChanged: Boolean): JevKeyInput =
+            if (endpointChanged || current.text.isBlank()) JevKeyInput(storedKey, borrowed = true) else current
+
+        /** 切到 Google 预设(兼容旧调用)。 */
         fun onGooglePreset(current: JevKeyInput, storedGemini: String, endpointChanged: Boolean): JevKeyInput =
-            if (endpointChanged || current.text.isBlank()) JevKeyInput(storedGemini, borrowed = true) else current
+            onBorrowedPreset(current, storedGemini, endpointChanged)
 
         /** 切到 NVIDIA NIM 预设:带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
         fun onNvidiaPreset(current: JevKeyInput, storedNvidia: String, endpointChanged: Boolean): JevKeyInput =
-            if (endpointChanged || current.text.isBlank()) JevKeyInput(storedNvidia, borrowed = true) else current
+            onBorrowedPreset(current, storedNvidia, endpointChanged)
 
         /** 切到别的预设(地址变了):清空输入框。 */
         fun onOtherPreset(current: JevKeyInput, endpointChanged: Boolean): JevKeyInput =
             if (endpointChanged) JevKeyInput("", borrowed = false) else current
 
-        /** 保存成功后:存的是空显式 Key 的可借用预设就继续借用,否则按存下的显式 Key 展示。 */
-        fun afterSave(savedExplicit: String, savedIsGoogle: Boolean, storedGemini: String): JevKeyInput =
-            if (savedExplicit.isBlank() && savedIsGoogle) JevKeyInput(storedGemini, borrowed = true)
+        /** 保存成功后:存的是空显式 Key 且支持借用就继续借用,否则按存下的显式 Key 展示。 */
+        fun afterSaveBorrowed(savedExplicit: String, borrowedKey: String?): JevKeyInput =
+            if (savedExplicit.isBlank() && borrowedKey != null) JevKeyInput(borrowedKey, borrowed = true)
             else JevKeyInput(savedExplicit.trim(), borrowed = false)
+
+        /** 保存成功后(兼容旧调用)。 */
+        fun afterSave(savedExplicit: String, savedIsGoogle: Boolean, storedGemini: String): JevKeyInput =
+            afterSaveBorrowed(savedExplicit, storedGemini.takeIf { savedIsGoogle })
     }
 }

@@ -18,4 +18,14 @@
     <string name="jev_save_failed">Não foi possível salvar. As configurações salvas anteriormente não foram alteradas.</string>
     <string name="jev_google_endpoint_note">Deixe a chave vazia para usar sua chave Gemini de Modelo. US$ 0,10 por 1 mi de tokens de entrada; a saída é grátis.</string>
     <string name="jev_aiplatform_unsupported">Os endpoints do Google Cloud AI Platform (aiplatform.googleapis.com) não são compatíveis. Use a Gemini Developer API (generativelanguage.googleapis.com) com uma chave de API do Gemini.</string>
+    <string name="jev_waterfall_label">Cadeias rápidas de reserva</string>
+    <string name="jev_waterfall_speed">Velocidade e estabilidade</string>
+    <string name="jev_waterfall_free">Grátis primeiro</string>
+    <string name="jev_openrouter_endpoint_note">Deixe a chave vazia para reutilizar sua chave OpenRouter de Modelo. Usa OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Modelos de reserva</string>
+    <string name="jev_ultrafast_steps">Acelerar passos de interface (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Despacho rápido na recepção</string>
+    <string name="jev_allow_free_notices">Permitir modelos :free para triagem de avisos</string>
+    <string name="jev_free_notices_note">Endpoints gratuitos (:free) podem registrar pedidos para melhorar modelos. Mantenha desativado para avisos pessoais.</string>
+    <string name="jev_test_fallback_success">A conexão funciona (respondido por um modelo de reserva).</string>
 </resources>

@@ -82,9 +82,16 @@ object RouteRecorder {
         // 槽按原字的位置换成 {n};模板里没成槽的页面值照样标着(模板要交给选路线的模型),比对时都按原字
         val template = PageValues.replaceSpans(goal, ranges.mapIndexed { i, r -> r to "{${i + 1}}" }, ours = true)
 
-        fun anchors(a: Anchors, target: Selector?) = Anchors(a.packageName, a.texts.map(String::trim).filter { s ->
-            RouteAnchors.stable(s) && s != target?.name?.trim() && slots.none { it.trim() in s }
-        }.distinct().take(RouteAnchors.MAX))
+        fun anchors(a: Anchors, target: Selector?) = Anchors(
+            a.packageName,
+            a.texts.map(String::trim).filter { s ->
+                RouteAnchors.stable(s) && s != target?.name?.trim() && slots.none { it.trim() in s }
+            }.distinct().take(RouteAnchors.MAX),
+            skeleton = emptyList(),
+            selected = a.selected.map(String::trim).filter { s ->
+                RouteAnchors.stable(s) && slots.none { it.trim() in s }
+            }.distinct().sorted().take(RouteAnchors.MAX_SELECTED),
+        )
 
         val steps = acts.mapIndexed { i, a -> RouteStep(a.tool, args[i].toString(), targets[i], anchors(a.before, a.target), anchors(a.after, null)) }
         val packages = (acts.mapNotNull { a -> if (tools.verb(a.tool) == Verb.LaunchApp) parse(a.argsJson)?.get("package")?.let { (it as? JsonPrimitive)?.contentOrNull } else null } +

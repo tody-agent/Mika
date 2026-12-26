@@ -39,6 +39,8 @@ class DeskTurns(
     private val title: suspend (conversationId: String, first: String) -> Unit,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
+    /** Optional 0-Chat-LLM fast-dispatch hook returning `(taskId, ackText)` for standalone in-app text commands. */
+    private val fastDispatch: (suspend (conversationId: String, rawText: String, prior: List<Turn>, exec: DeskToolExecutor) -> Pair<String, String>?)? = null,
 ) {
     private val lines = HashMap<String, DeskLine>()
 
@@ -56,7 +58,7 @@ class DeskTurns(
         val epoch = store.epoch(conversationId)
         return synchronized(lines) {
             lines[conversationId]?.takeIf { it.epoch == epoch }
-                ?: DeskLine(conversationId, epoch, store, executor, title, scope, io).also { lines[conversationId] = it }
+                ?: DeskLine(conversationId, epoch, store, executor, title, scope, io, fastDispatch).also { lines[conversationId] = it }
         }
     }
 }
@@ -96,6 +98,7 @@ class DeskLine internal constructor(
     private val title: suspend (String, String) -> Unit,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
+    private val fastDispatch: (suspend (conversationId: String, rawText: String, prior: List<Turn>, exec: DeskToolExecutor) -> Pair<String, String>?)? = null,
 ) {
     /** 回话队列:这条对话的每一轮回话、汇报、带附件派单的落库都排在这里。 */
     val queue = Mutex()
@@ -159,10 +162,23 @@ class DeskLine internal constructor(
         val tasks = mutableListOf<String>()
         var failure: String? = null
         try {
-            prepare(brain)
+            val prior = prepare(brain)
             current = UserWords.saidToDesk(text).ifBlank { null }
-            withContext(store.meter(conversationId)) {
-                brain.reply(text, context(reply, tasks, executor(words), sink))
+            val fast = if (via == null && fastDispatch != null) {
+                fastDispatch.invoke(conversationId, text, prior, executor(words))
+            } else null
+            if (fast != null) {
+                val (taskId, ack) = fast
+                tasks += taskId
+                sink.dispatched(taskId)
+                if (ack.isNotBlank()) {
+                    reply.append(ack)
+                    sink.said(reply.toString())
+                }
+            } else {
+                withContext(store.meter(conversationId)) {
+                    brain.reply(text, context(reply, tasks, executor(words), sink))
+                }
             }
         } catch (e: CancellationException) {
             current = null
@@ -266,10 +282,11 @@ class DeskLine internal constructor(
     }
 
     /** 每一轮回话、汇报前:重读这条对话存下的轮次(别的入口写进来的也在),垫给这一轮新造的前台,记下其中用户说过的话。 */
-    private suspend fun prepare(brain: DeskBrain) {
+    private suspend fun prepare(brain: DeskBrain): List<Turn> {
         val prior = withContext(io) { runCatching { store.turns(conversationId) }.getOrDefault(emptyList()) }
         said.addAllAbsent(prior.map { UserWords.saidToDesk(it.userText) }.filter { it.isNotBlank() })
         brain.seed(prior)
+        return prior
     }
 
     /** 和前台共用账本的工具执行器:[check] 是用户开口的一轮用的 [words],或汇报一轮用的 [DeskWords.None];各建一次。 */

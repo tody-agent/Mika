@@ -18,6 +18,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.map.ScreenGraph
 import com.wangzan101.mika.core.screen.map.ScreenMapRender
 import com.wangzan101.mika.core.screen.map.ScreenRecognizer
+import com.wangzan101.mika.core.screen.map.Transition
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -150,12 +151,16 @@ class Replayer(
             // 屏图核对：changed=true 也可能落到错屏，认出落屏和预期屏比对；落错屏重读一次（过渡期读屏可能没跟上导航），仍错才交还
             val g = graph
             if (g != null && step.after.texts.isNotEmpty()) {
-                val expected = ScreenRecognizer.identify(step.after.texts.toSet(), g.nodes())
+                val expected = ScreenRecognizer.identify(step.after.texts.toSet(), g.nodes(), selectedTexts = step.after.selected.toSet())
                 if (expected != null) {
-                    var landedId = fresh?.let { ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes())?.id }
+                    var landedId = fresh?.let {
+                        ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                    }
                     if (landedId != expected.id) {
                         val retry = tools.interfaces.peek()
-                        landedId = retry?.let { ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes())?.id }
+                        landedId = retry?.let {
+                            ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                        }
                         if (landedId != expected.id) {
                             val pos = ScreenMapRender.renderPosition(g, landedId)
                             return diverged("landed on a different screen", pos.ifEmpty { now }, executed = true, screenMap = ScreenMapRender.renderMap(g, landedId))
@@ -164,6 +169,100 @@ class Replayer(
                 }
             }
             event(i, true, describe(step, choice.slots))
+        }
+        return ReplayOutcome.Completed(total)
+    }
+
+    /** Execute a pure-navigation sequence of [Transition] edges from a [ScreenGraph] without calling any LLM. */
+    suspend fun runTransitions(app: String, routeId: String, edges: List<Transition>): ReplayOutcome {
+        val total = edges.size
+        fun event(i: Int, matched: Boolean, detail: String) =
+            emit(RunEvent.Replay(clock(), routeId, i + 1, total, matched, Redactor.text(detail)))
+
+        for ((i, edge) in edges.withIndex()) {
+            fun diverged(
+                why: String,
+                seen: String,
+                executed: Boolean = false,
+                error: String? = null,
+                screenMap: String? = null,
+                blocked: Boolean = false,
+            ): ReplayOutcome {
+                event(i, false, why)
+                return ReplayOutcome.Diverged(i, "${describe(edge)} ($why)", seen, executed, error, screenMap, blocked)
+            }
+            if (tools.index[edge.action]?.routable != true || (edge.action != "phone_tap" && edge.action != "phone_back")) {
+                return diverged("not a replayable graph edge", "")
+            }
+            try { gate() } catch (_: com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired) {
+                return diverged("screen changed during lock; read the current state before continuing", "", blocked = true)
+            } catch (e: TargetAppRestoreFailed) {
+                return diverged("could not restore the target app", e.message.orEmpty(), error = TargetAppRestoreFailed.CODE, blocked = true)
+            }
+            var snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
+            if (snap.changedDuringRead && edge.action == "phone_tap" && edge.selector?.let { find(snap, it, emptyList()) } == null) {
+                tools.settle(SETTLE_MS)
+                snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
+            }
+            if (snap.protected) return diverged("the page is protected", PROTECTED_SEEN)
+            val seen = summary(snap)
+            val loading = snap.changedDuringRead
+            if (snap.packageName != app) return diverged("the foreground app is not $app", seen)
+
+            val call = when (edge.action) {
+                "phone_tap" -> {
+                    val sel = edge.selector ?: return diverged("the graph tap edge has no selector", seen)
+                    val target = find(snap, sel, emptyList())
+                        ?: return diverged("the target element is not unique or not found", seen, blocked = loading)
+                    JsonObject(mapOf("ref" to JsonPrimitive(target.ref), "snapshotId" to JsonPrimitive(snap.snapshotId)))
+                }
+                else -> JsonObject(emptyMap())
+            }
+            val id = "graph-${++seq}"
+            val out = when (val o = executor.run(Part.ToolCall(id, edge.action, call.toString()), Origin.Replay)) {
+                is ActionOutcome.Ran -> o
+                is ActionOutcome.Refused -> when (o.code) {
+                    "guard_stopped" -> return diverged("the action guard stopped the task", seen)
+                    "confirmation_required", "confirmation_mismatch" -> {
+                        event(i, false, "irreversible action, handed back to the model for confirmation")
+                        return ReplayOutcome.StoppedForConfirmation(i)
+                    }
+                    "target_unresolved" -> return diverged("cannot tell which element the tap would hit", seen)
+                    "own_app" -> return diverged("it acts on Mika itself", seen)
+                    "approval_unavailable" -> return diverged("this run cannot get approval for a payment step", seen, error = "approval_unavailable")
+                    ManualControl.CHANGED -> return diverged("the user took over the screen", seen, error = o.code, blocked = true)
+                    else -> return diverged("the action was refused", seen, error = o.code)
+                }
+                is ActionOutcome.Cancelled -> return diverged("cancelled", seen, blocked = true)
+            }
+            val exec = out.exec
+            val fresh = out.seen ?: tools.interfaces.peek()
+            val now = fresh?.let { if (it.protected) PROTECTED_SEEN else summary(it) } ?: seen
+            if (exec.outcome != null || exec.content["ok"] != JsonPrimitive(true)) {
+                val error = (exec.content["error"] as? JsonPrimitive)?.contentOrNull
+                val executed = exec.outcome != null || error !in NOT_EXECUTED
+                return diverged(
+                    "the action failed" + error?.let { ": $it" }.orEmpty(),
+                    now, executed = executed, error = error, blocked = !executed && error in BLOCKED_BEFORE,
+                )
+            }
+            val g = graph
+            if (g != null && edge.to != null) {
+                var landedId = fresh?.let {
+                    ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                }
+                if (landedId != edge.to) {
+                    val retry = tools.interfaces.peek()
+                    landedId = retry?.let {
+                        ScreenRecognizer.identify(RouteAnchors.texts(it).toSet(), g.nodes(), selectedTexts = RouteAnchors.selectedTexts(it).toSet())?.id
+                    }
+                    if (landedId != edge.to) {
+                        val pos = ScreenMapRender.renderPosition(g, landedId)
+                        return diverged("landed on a different screen", pos.ifEmpty { now }, executed = true, screenMap = ScreenMapRender.renderMap(g, landedId))
+                    }
+                }
+            }
+            event(i, true, describe(edge))
         }
         return ReplayOutcome.Completed(total)
     }
@@ -275,6 +374,11 @@ class Replayer(
                 (o?.get("key") as? JsonPrimitive)?.contentOrNull,
             ).joinToString(" ")
             return if (what.isEmpty()) step.tool else "${step.tool} $what"
+        }
+
+        fun describe(edge: Transition): String {
+            val what = edge.target?.takeIf { it.isNotEmpty() }?.let { "「$it」" }
+            return if (what == null) edge.action else "${edge.action} $what"
         }
     }
 }

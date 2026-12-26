@@ -18,4 +18,14 @@
     <string name="jev_test_failed">Kiểm tra thất bại. Kiểm tra endpoint, mô hình, khóa API và mạng.</string>
     <string name="jev_saved">Đã lưu. Tác vụ mới sẽ dùng các cài đặt này.</string>
     <string name="jev_save_failed">Không thể lưu. Cài đặt đã lưu trước đó của bạn không thay đổi.</string>
+    <string name="jev_waterfall_label">Chuỗi dự phòng nhanh</string>
+    <string name="jev_waterfall_speed">Tốc độ &amp; ổn định</string>
+    <string name="jev_waterfall_free">Ưu tiên miễn phí</string>
+    <string name="jev_openrouter_endpoint_note">Để trống key để tự mượn key OpenRouter trong Mô hình. Dùng OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Model dự phòng</string>
+    <string name="jev_ultrafast_steps">Tăng tốc bước thao tác UI (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Giao việc nhanh ở FrontDesk</string>
+    <string name="jev_allow_free_notices">Cho phép model :free phân loại thông báo</string>
+    <string name="jev_free_notices_note">Endpoint :free miễn phí có thể ghi log để huấn luyện mô hình. Nên tắt với thông báo cá nhân.</string>
+    <string name="jev_test_fallback_success">Kết nối hoạt động (được trả lời bởi model dự phòng).</string>
 </resources>

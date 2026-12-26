@@ -102,4 +102,35 @@ class ScreenMapBuilderTest {
         assertEquals(TransitionEffect.STATE_CHANGED, t.effect)
         assertEquals(node.id, t.to)
     }
+
+    @Test fun v2StoresNavSelectorsSplitsSelectedTabsAndFiltersDeviceBrands() {
+        val app = "com.example.app"
+        val tabHome = Anchors(app, listOf("Home", "Chat"), skeleton = listOf("Home", "Chat", "Mine"), selected = listOf("Home"))
+        val tabMine = Anchors(app, listOf("Home", "Chat"), skeleton = listOf("Home", "Chat", "Mine"), selected = listOf("Mine"))
+        val selMine = Selector("tab", "Mine", "id/tab_mine", listOf(0, 0, 1, 1), 0, uniqueAtRecord = true)
+        val selEdit = Selector("edit", "Search", "id/search", listOf(0, 0, 1, 1), 0, uniqueAtRecord = true)
+        val iconA = Selector("button", "", "id/icon_a", listOf(0, 0, 1, 1), 0, uniqueAtRecord = true)
+        val iconB = Selector("button", "", "id/icon_b", listOf(0, 0, 1, 1), 1, uniqueAtRecord = true)
+        val events = listOf(
+            nav(1, "phone_tap", selMine, tabHome, tabMine),
+            nav(2, "phone_type_text", selEdit, tabMine, tabMine),
+            nav(3, "phone_tap", iconA, tabHome, tabMine),
+            nav(4, "phone_tap", iconB, tabHome, tabMine),
+        )
+        val graph = ScreenMapBuilder().apply("run4", events).getValue(app)
+        assertEquals(ScreenGraph.CURRENT_SCHEMA_VERSION, graph.schemaVersion)
+        assertEquals("tabs with same skeleton must split", 2, graph.nodes.size)
+        val homeNode = graph.nodes.values.first { "Home" in it.selectedAnchors }
+        val mineNode = graph.nodes.values.first { "Mine" in it.selectedAnchors }
+        assertTrue(homeNode.id != mineNode.id)
+        assertEquals(3, homeNode.transitions.size)
+        assertEquals(selMine, homeNode.transitions.values.first { it.target == "Mine" }.selector)
+        assertEquals(null, mineNode.transitions.values.single().selector)
+
+        assertTrue(!com.wangzan101.mika.core.learn.replay.RouteAnchors.stable("Xiaomi"))
+        assertTrue(!com.wangzan101.mika.core.learn.replay.RouteAnchors.stable("Redmi"))
+        assertTrue(!com.wangzan101.mika.core.learn.replay.RouteAnchors.stable("Pixel"))
+        assertTrue(!com.wangzan101.mika.core.learn.replay.RouteAnchors.stable("Galaxy"))
+        assertTrue(!com.wangzan101.mika.core.learn.replay.RouteAnchors.stable("iPhone"))
+    }
 }

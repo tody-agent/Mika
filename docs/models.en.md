@@ -50,18 +50,24 @@ Configure it separately in **Settings › Model › Advanced settings › Decisi
 
 | Provider | Complete request URL | Default model ID |
 |---|---|---|
-| Google | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-1` |
 | NVIDIA NIM | `https://integrate.api.nvidia.com/v1/systemone` | `nvidia/nemotron-3.5-decision-8b` |
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
-| OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
+| OpenRouter | `https://openrouter.ai/api/v1/decisions` | `google/gemini-decision-2` |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/decisions` | `gemini-decision-2` |
 | Alibaba Cloud Bailian Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
-| Custom | A complete System One-compatible endpoint | As specified by the provider |
+| Custom | A complete Decisions / System One-compatible endpoint | As specified by the provider |
 
-Enter that provider's API key (or leave it empty for Google or NVIDIA NIM to reuse your Gemini or NVIDIA NIM key and rotating key pool from Model settings), enable the switch and choose **Save**. NVIDIA NIM also supports `perplexity-ai/pplx-decider-v1.3` and the `/v1/decisions` endpoint, and selecting the NVIDIA NIM preset automatically fetches live decision models from `/v1/models` with one-tap selection chips and a Refresh option. Changes apply to the next task. Selecting a different provider preset clears a manually entered key. **Test connection** classifies a fixed greeting without sending conversations or screenshots, saving settings, or enabling the service. The provider may charge for this test. Custom endpoints require HTTPS, except for local or LAN services; a chat `/chat/completions` endpoint is not compatible.
+Enter that provider's API key (when Google, OpenRouter, or NVIDIA NIM is left blank, Mika automatically reuses your matching key and rotating key pool from Model settings), enable the switch and choose **Save**. The OpenRouter preset also offers quick-pick model chips (such as `openai/gpt-6-luna-decisions`, `nvidia/nemotron-3.5-decision-8b:free`, `antdigital/lingdt-decision-fast-1.0:free`, and `typesafe/jev-1.14`) and an optional fallback list: `DecisionChain` tries models in order, cools down rate-limited members and skips models that lack a required capability (such as image input). NVIDIA NIM also supports `perplexity-ai/pplx-decider-v1.3` and the `/v1/decisions` endpoint, and selecting the NVIDIA NIM preset automatically fetches live decision models from `/v1/models` with one-tap selection chips and a Refresh option. Changes apply to the next task. Selecting a different provider preset clears a manually entered key. **Test connection** classifies a fixed greeting without sending conversations or screenshots, saving settings, or enabling the service. The provider may charge for this test. Custom endpoints require HTTPS, except for local or LAN services; a chat `/chat/completions` endpoint is not compatible.
 
-When enabled, Jev selects saved routes while experience replay is on. It sends the request, the candidate route templates and parameters extracted from the user's exact words. The API key and settings are encrypted on the phone. The main model still plans, generates text and calls tools; Jev never operates the phone directly or replaces confirmation gates.
+When enabled, the decision model speeds up bounded judgments and falls back cleanly to your chat or vision models (API keys and settings are encrypted on the phone; the main model still handles complex planning, text generation and non-UI tools, and every confirmation and safety gate stays unchanged):
 
-Missing candidates, ambiguous parameters, low probabilities, errors and timeouts fall back to the existing model flow. A confident choice not to reuse a route skips replay and lets the main model plan. Disable and save to stop Jev calls in new tasks; tasks already running keep their starting configuration. Usage is recorded by model name, and the `jev_route` run event identifies selection, skipped replay or fallback. This version does not use images, Box grounding, per-step UI action selection or memory generation.
+- **Route and opening-prefix replay** (`RouteMatcher`): matches saved routes and search/navigation opening prefixes.
+- **FrontDesk fast-dispatch and follow-through** (`DeskFastDispatch`, `DeskBrain`): dispatches clear standalone text commands directly when no task is unfinished and no quote/context is attached (separate toggle), and checks whether a reply promised work without starting it.
+- **Notice triage** (`NoticeTriage`): triages a batch of notifications in a single call; `:free` endpoints that may log trial data are excluded by default unless explicitly opted in.
+- **Outcome judging and visual locate confirmation** (`OutcomeJudge`, `Locator`): judges finished task outcomes and confirms red-box locator frames using compact JPEG profiles (`ImageProfile`).
+- **Zero-image UI stepping and screen-graph navigation** (`UltrafastStepper`, `GraphNavigator`): steps through adequate UI trees without sending screenshots (separate toggle), and navigates multi-hop paths over passively learned `ScreenGraph`s after one destination decision.
+
+Missing candidates, low probabilities, errors and timeouts fall back to the existing chat or vision model flow. Usage is recorded by actual responding model name; `jev_route` and `ultrafastCalls` record selections, skips and fallbacks. Disable and save to stop decision-model calls in new tasks; tasks already running keep their starting configuration.
 
 ## Speech to text
 

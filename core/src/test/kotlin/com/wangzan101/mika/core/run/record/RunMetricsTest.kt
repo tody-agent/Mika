@@ -129,6 +129,17 @@ class RunMetricsTest {
         assertEquals(2_000L, m.firstFeedbackMs)
         assertEquals(2, m.modelCalls)
         assertEquals(1, m.lightCalls)
+        assertEquals(0, m.ultrafastCalls)
+
+        val uf = RunMetrics.of(listOf(
+            started(1_000),
+            reply(1_200, 2, "phone_tap", role = "ultrafast_rejected"),
+            reply(1_500, 2, "phone_tap", repliedAt = 1_500, role = "ultrafast"),
+            RunEvent.TaskEnded(2_000, "succeeded", "x"),
+        ))!!
+        assertEquals(500L, uf.firstFeedbackMs)
+        assertEquals(0, uf.lightCalls)
+        assertEquals(1, uf.ultrafastCalls)
     }
 
     @Test fun oldRecordsWithoutArrivalTimeUseTheReplyTime() {

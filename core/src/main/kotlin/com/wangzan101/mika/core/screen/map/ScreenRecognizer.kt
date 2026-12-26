@@ -12,7 +12,12 @@ data class Recognition(val id: String, val confidence: Double, val matched: Set<
  * 「确定/返回」哪都有，稀有度把置信度压到阈值下 → 不知道就返回 null，不猜（design D2）。
  */
 object ScreenRecognizer {
-    fun identify(texts: Set<String>, nodes: List<ScreenNode>, confidenceMin: Double = 0.5): Recognition? {
+    fun identify(
+        texts: Set<String>,
+        nodes: List<ScreenNode>,
+        confidenceMin: Double = 0.5,
+        selectedTexts: Set<String> = emptySet(),
+    ): Recognition? {
         if (nodes.isEmpty() || texts.isEmpty()) return null
         // 每个骨架文字在多少个屏的 anchors 里出现过（文档频率）
         val df = nodes.flatMap { it.anchors.keys }.groupingBy { it }.eachCount()
@@ -21,20 +26,30 @@ object ScreenRecognizer {
         var bestScore = -1.0
         var bestMatched: Set<String> = emptySet()
         var bestOverlap = 0
+        var bestCoverage = -1.0
+        var bestRarity = -1.0
 
         for (node in nodes) {
             if (node.anchors.isEmpty()) continue
+            if (selectedTexts.isNotEmpty() && node.selectedAnchors.isNotEmpty() && selectedTexts.none { it in node.selectedAnchors.keys }) {
+                continue
+            }
             val matched = node.anchors.keys.filterTo(linkedSetOf()) { it in texts }
             if (matched.isEmpty()) continue
             val coverage = matched.size.toDouble() / node.anchors.size
             val rarityMean = matched.sumOf { 1.0 / maxOf(1, df[it] ?: 1) } / matched.size
             val score = coverage * rarityMean
-            // 分数相同取重合数多者
-            if (score > bestScore || (score == bestScore && matched.size > bestOverlap)) {
+            val better = score > bestScore ||
+                (score == bestScore && matched.size > bestOverlap) ||
+                (score == bestScore && matched.size == bestOverlap && coverage > bestCoverage) ||
+                (score == bestScore && matched.size == bestOverlap && coverage == bestCoverage && rarityMean > bestRarity)
+            if (better) {
                 best = node
                 bestScore = score
                 bestMatched = matched
                 bestOverlap = matched.size
+                bestCoverage = coverage
+                bestRarity = rarityMean
             }
         }
 

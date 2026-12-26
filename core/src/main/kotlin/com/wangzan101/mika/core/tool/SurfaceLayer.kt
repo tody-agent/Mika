@@ -3,6 +3,40 @@ package com.wangzan101.mika.core.tool
 import kotlinx.serialization.json.JsonObject
 
 /**
+ * Boundary-clean representation of a UI control passed from `core.screen.uistate` to `core.agent`
+ * without violating module dependency rules (`PackageDependencyTest`).
+ */
+data class UltrafastControl(
+    val ref: String,
+    val role: String,
+    val name: String,
+    val value: String?,
+    val placeholder: String?,
+    val clickable: Boolean,
+    val editable: Boolean,
+    val scrollable: Boolean,
+    val secret: Boolean,
+    val focused: Boolean,
+    val searchField: Boolean,
+    val states: Set<String>,
+    val href: String?,
+)
+
+/** Boundary-clean screen snapshot consumed by `UltrafastStepper`. */
+data class UltrafastScreen(
+    val surfaceId: String,
+    val snapshotId: String,
+    val place: String?,
+    val title: String?,
+    val visibleText: String,
+    val treeAdequate: Boolean,
+    val changedDuringRead: Boolean,
+    val protected: Boolean,
+    val paymentPage: Boolean = false,
+    val controls: List<UltrafastControl>,
+)
+
+/**
  * 有界面的能力(手机、网页)共用的那一层在每次调用前后做的事:在操作哪块屏、动作前后看一眼报实际效果、附上动作之后的界面、
  * 等界面稳定、此刻的样子。分发器只经这个接口用到它,不认识读屏、元素、编号这些界面状态;具体实现由装配层在开局给。
  * 屏用能力的 id 指。
@@ -61,6 +95,12 @@ internal interface SurfaceLayer {
 
     /** 此刻那个地方的版本(网页的手机版、电脑版);没有或读不到为 null。 */
     suspend fun mode(): String?
+
+    /** Fresh snapshot projection for `UltrafastStepper`, or null if unavailable/stale. */
+    fun ultrafastSnapshot(): UltrafastScreen? = null
+
+    /** Current UI revision counter from the active surface port, or null when unsupported. */
+    suspend fun uiRevision(): Long? = null
 }
 
 /** 一块屏都没装的任务(群里不是主人在说话、只聊天的那一轮):没有屏可看、可等,调用直接执行。 */
@@ -81,4 +121,6 @@ internal object NoSurfaces : SurfaceLayer {
     override suspend fun imageNow(): Pair<ByteArray, Int>? = null
     override suspend fun viewNow(): ToolDispatcher.Glance? = null
     override suspend fun mode(): String? = null
+    override fun ultrafastSnapshot(): UltrafastScreen? = null
+    override suspend fun uiRevision(): Long? = null
 }

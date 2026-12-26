@@ -59,10 +59,10 @@ class ToolDispatcherFrameTest {
         // 附的帧登记进回看,旧图被裁掉后还能找回
         val back = d.execute(call("view_past_screens", """{"ids":[$id]}"""))
         assertEquals(1, back.images.size)
-        // 发给模型时按统一编码:JPEG,长边 1280
+        // 发给模型时按统一编码:JPEG,长边 1024(SCREEN_STANDARD)
         val part = d.modelImage(r.images.single(), r.imageIds.single()) as Part.Image
         assertEquals("image/jpeg", part.mime)
-        assertEquals(1280, maxOf(part.width, part.height))
+        assertEquals(1024, maxOf(part.width, part.height))
         assertEquals(id.toInt(), part.screenshotId)
         assertEquals(part.width to part.height, JvmTestImageOps.size(Base64.getDecoder().decode(part.pngBase64)))
     }

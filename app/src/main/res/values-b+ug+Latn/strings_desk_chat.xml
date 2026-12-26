@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d ish bëjiriliwatidu</string>
     <string name="desk_pill_waiting">· %1$d ish sizni kütüwatidu</string>
     <string name="desk_card_preparing">Teyyarliniwatidu</string>
+    <string name="desk_fast_dispatched">Ijra qiliwatimen…</string>
 </resources>

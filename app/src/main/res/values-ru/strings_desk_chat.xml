@@ -31,4 +31,5 @@
     <string name="desk_pill_many">В работе: %1$d</string>
     <string name="desk_pill_waiting">· ждут вас: %1$d</string>
     <string name="desk_card_preparing">Подготовка</string>
+    <string name="desk_fast_dispatched">Выполняю…</string>
 </resources>

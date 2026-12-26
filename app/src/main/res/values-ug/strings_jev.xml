@@ -18,4 +18,14 @@
     <string name="jev_save_failed">ساقلاش مەغلۇپ بولدى، ئىلگىرى ساقلانغان تەڭشەكلەر ئۆزگەرمىدى.</string>
     <string name="jev_google_endpoint_note">Key بوش قالدۇرۇلسا «مودېل» دىكى Gemini ئاچقۇچى ئىشلىتىلىدۇ. ھەر 1 مىليون كىرگۈزۈش token ئۈچۈن 0.10 ئامېرىكا دوللىرى، چىقىرىش ھەقسىز.</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform ئۇلانمىسى (aiplatform.googleapis.com) قوللانمايدۇ. ئۇنىڭ ئورنىغا Gemini Developer API (generativelanguage.googleapis.com) ۋە Gemini API ئاچقۇچىنى ئىشلىتىڭ.</string>
+    <string name="jev_waterfall_label">تېز زاپاس زەنجىر</string>
+    <string name="jev_waterfall_speed">سۈرئەت ۋە مۇقىملىق</string>
+    <string name="jev_waterfall_free">ئالدى بىلەن ھەقسىز</string>
+    <string name="jev_openrouter_endpoint_note">Key بوش قالدۇرۇلسا «مودېل» دىكى OpenRouter ئاچقۇچى ئىشلىتىلىدۇ. OpenRouter Decisions API v1 نى ئىشلىتىدۇ.</string>
+    <string name="jev_fallbacks">زاپاس مودېللار</string>
+    <string name="jev_ultrafast_steps">كۆرۈنمە يۈز قەدەملىرىنى تېزلىتىش (Ultrafast)</string>
+    <string name="jev_fast_front_desk">ئالدى تەرەپتە تېز ئەۋەتىش</string>
+    <string name="jev_allow_free_notices">ئۇقتۇرۇش تۈرگە ئايرىشتا :free مودېللارغا يول قويۇش</string>
+    <string name="jev_free_notices_note">ھەقسىز (:free) سىناق ئۇلانمىلىرى مودېلنى ياخشىلاش ئۈچۈن سوراشنى خاتىرىلىشى مۇمكىن. شەخسىي ئۇقتۇرۇشلاردا ئېتىك تۇرغۇزۇڭ.</string>
+    <string name="jev_test_fallback_success">ئۇلىنىش مۇۋەپپەقىيەتلىك بولدى (زاپاس مودېل جاۋاب بەردى).</string>
 </resources>

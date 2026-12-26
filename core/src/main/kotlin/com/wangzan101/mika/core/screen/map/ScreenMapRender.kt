@@ -17,10 +17,14 @@ object ScreenMapRender {
      * 进入某 App 时给模型的屏图：有图才给，读不到屏([skeletonTexts] 为 null)不给；
      * 认得出当前屏就带「你在哪 + 从这怎么走」，认不出只给屏清单。
      */
-    fun renderMapFor(graph: ScreenGraph?, skeletonTexts: Set<String>?): String? {
+    fun renderMapFor(
+        graph: ScreenGraph?,
+        skeletonTexts: Set<String>?,
+        selectedTexts: Set<String> = emptySet(),
+    ): String? {
         if (graph == null || graph.nodes.isEmpty()) return null
         if (skeletonTexts == null) return null
-        val currentId = ScreenRecognizer.identify(skeletonTexts, graph.nodes())?.id
+        val currentId = ScreenRecognizer.identify(skeletonTexts, graph.nodes(), selectedTexts = selectedTexts)?.id
         return renderMap(graph, currentId)
     }
 

@@ -177,6 +177,12 @@ class AgentLoop(
     /** 这一轮用的人格(名字 · 修订号);只写进运行记录,不参与提示词拼装。没有人格为 null。 */
     internal val personaLabel: String? = null,
     internal val stages: TaskStages? = null,
+    /** Optional `jev-ultrafast` speculative decision model for fast 0-image UI steps. */
+    ultrafast: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
+    /** Optional lightweight chat model for `TYPE` field text generation (falls back to [model]). */
+    ultrafastTextHelper: ChatModel? = null,
+    /** Optional decision model for 0-LLM [GraphNavigator] traversal over [screenMaps]. */
+    graphDecision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -195,7 +201,22 @@ class AgentLoop(
         tools.observer = { record { order.observed(RunEvent.Observed.of(it)) } }
     }
 
-    internal val caller = ModelCaller(model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks)
+    private val ultrafastStepper: UltrafastStepper? =
+        ultrafast?.let { UltrafastStepper(it, ultrafastTextHelper ?: model, ::now) }
+
+    internal val graphNav: GraphNavigator? =
+        if (graphDecision != null && screenMaps != null) {
+            GraphNavigator(
+                graphDecision, screenMaps, tools, ::awaitGate,
+                { r -> gateState = r; _state.value = r }, ::emit, clock,
+            )
+        } else null
+
+    internal val caller = ModelCaller(
+        model, tools, router, retry, ::emit, ::now, autonomous, trace, modelFallbacks,
+        ultrafast = ultrafastStepper,
+        taskText = { taskText.orEmpty() },
+    )
     /** 本任务的上下文生成器(外壳、预算、已给过的参考资料)。 */
     internal var ctx = ContextBuilder()
     /** 本任务里用户发来的屏幕(开局时建)。 */
@@ -231,7 +252,9 @@ class AgentLoop(
         override suspend fun awaitAnswer(prompt: String, options: List<String>?) = user.awaitAnswer(prompt, options)
     }
     init { tools.ctx.ask = askPort }
-    internal val replay = routes?.let { RouteReplay(it, tools, ::awaitGate, { r -> gateState = r; _state.value = r }, ::emit, clock) }
+    internal val replay = routes?.let {
+        RouteReplay(it, tools, ::awaitGate, { r -> gateState = r; _state.value = r }, ::emit, clock, screenMaps = screenMaps)
+    }
 
     @Volatile internal var job: Job? = null
     /** 锁屏/被拿走关卡等完之后恢复的界面状态(当前这一步、批或回放)。 */
@@ -289,6 +312,7 @@ class AgentLoop(
         personaLabel?.let { emit(RunEvent.State(now(), "persona", it)) }
         var end: TaskState? = null
         replay?.reset()
+        graphNav?.reset()
         lastEnd = null
         handsOn = false
         try {
@@ -478,6 +502,7 @@ class AgentLoop(
             return advice
         }
         private val track = StepTrack()
+        private var lastStepUltrafast = false
         private val eachLoop = EachLoopDetector()
         private val progress = TaskProgressTracker(::now, ::emit)
         private var firstToolStep: Int? = null
@@ -500,11 +525,16 @@ class AgentLoop(
             // 第一次模型调用之前:有合适的路线就先照着做,不调模型;做完或对不上都交还模型
             if (replayAllowed && replay != null) {
                 replay.run(task, history, executor, ctx, track)?.let { place = it; handsOn = true }
+                if (replay.lastPackages.isNotEmpty()) graphNav?.markVisited(replay.lastPackages)
             }
         }
 
         private suspend fun runStep(step: Int): TaskState? {
             appendSteers(history, inbox)
+            val activeApp = place?.takeIf { it.kind == com.wangzan101.mika.core.screen.observation.PlaceKind.App }?.name
+            if (replayAllowed && graphNav != null && activeApp != null) {
+                graphNav.tryNavigate(activeApp, task, history, executor, ctx, track)?.let { place = it; handsOn = true }
+            }
             if (maxSteps != Int.MAX_VALUE) TurnPolicy.beforeStep(TurnSnapshot(step, maxSteps))?.let { history += ctx.notice(it.source, it.text) }
             appendRuntimeState(history, place, labels, step, progress.pending(step, afterFirstTool = firstToolStep == step - 1))
             _state.value = TaskState.Running(step, note, progress = progress.state(step))
@@ -531,6 +561,7 @@ class AgentLoop(
                 return null
             }
             val (reply, used) = routed
+            lastStepUltrafast = used is UltrafastMarker
             val rawText = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
             val parsed = CompletionPlanBlock.extract(rawText)
             parsed.stage?.let { stages?.reported(it) }
@@ -820,6 +851,12 @@ class AgentLoop(
             val isError = (exec.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
             noteResultEvents(verb, exec.content)
             exec.place?.let { place = it }
+            val currentPlace = exec.place?.name ?: place?.name
+            val typed = StuckAdvice.typedText(verb, parseArgs(call.argsJson), exec.content)
+            ultrafastStepper?.recordAction(step, call.name, exec.content["target"]?.let { (it as? JsonPrimitive)?.contentOrNull }, typed, exec.changed)
+            if (lastStepUltrafast) {
+                track.noteUltrafastOutcome(currentPlace, exec.changed)
+            }
             track.after(verb, !isError, ran.verdicts.isNotEmpty() || advised, exec.changed, false, exec.place?.name)
             if (eachLoop.feed(verb, !isError)) {
                 history += ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS))
@@ -846,8 +883,13 @@ class AgentLoop(
             val isError = (exec.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
             if (exec.images.isNotEmpty()) {
                 // 读到的图片文件不是屏幕画面,不带 screenshotId
+                val profile = if (offScreen && verb != Verb.ViewPastScreens) {
+                    com.wangzan101.mika.core.screen.vision.ImageProfile.VISION_DETAIL
+                } else {
+                    com.wangzan101.mika.core.screen.vision.ImageProfile.SCREEN_STANDARD
+                }
                 history += Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
-                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.Mika)
+                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i), profile) }, Author.Mika)
             }
             for (lookup in NoticePolicy.knowledgeAfter(verb, exec.place, !isError)) when (lookup) {
                 is KnowledgeLookup.App -> injectKnowledge(history, knowledge?.byPackage(lookup.pkg), lookup.pkg)

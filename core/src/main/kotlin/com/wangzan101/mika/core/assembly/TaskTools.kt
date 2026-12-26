@@ -200,6 +200,8 @@ fun toolDispatcher(
     skydive: com.wangzan101.mika.core.cap.phone.skydive.SkydivePort? = null,
     /** 盯开屏广告计时用的时钟;测试给虚拟时间的。 */
     splashClock: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic,
+    /** Optional decision model used by screen locators for fast red-box confirmation. */
+    decision: com.wangzan101.mika.core.model.decision.DecisionModel? = null,
 ): ToolDispatcher {
     // 设备文件、授权文件夹:机主自己的任务(手机上、私聊渠道、定时)都能用
     val phoneFiles = deviceFiles?.takeIf {
@@ -213,7 +215,8 @@ fun toolDispatcher(
     }?.let { com.wangzan101.mika.core.cap.sandbox.WorkspaceScreenshots(it, workspace) }
     val config = ToolConfig(visionEnabled, skills, recordFrames, vision, inlineScreen, adaptiveVision, memory, profile, utterances, conversationId,
         imageOps, scheduleTrigger, scheduleAdmin, runSpec, childHost, userScreens, personalSkills, selfConfig, runRecords, webSearch, self, selfOperate,
-        screenshotStore?.let { store -> { path, png -> store.save(path, png) } }, taskMemory = taskMemory, notices = notices, skillFetch = skillFetch, webFetch = webFetch)
+        screenshotStore?.let { store -> { path, png -> store.save(path, png) } }, taskMemory = taskMemory, notices = notices, skillFetch = skillFetch, webFetch = webFetch,
+        decision = decision)
     val providers: List<CapabilityProvider> = listOf(
         object : CapabilityProvider {
             override val id = PHONE

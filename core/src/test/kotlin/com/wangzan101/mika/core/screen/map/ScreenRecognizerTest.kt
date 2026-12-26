@@ -55,4 +55,22 @@ class ScreenRecognizerTest {
         val b = node("b", "确定", "返回", "设置")
         assertNull(ScreenRecognizer.identify(setOf("确定", "返回"), listOf(a, b)))
     }
+
+    @Test fun selectedTabsDisjointnessPreventsWrongTabMerge() {
+        val home = ScreenNode("home", "com.example.app", anchors = mapOf("Home" to 1, "Chat" to 1, "Mine" to 1), selectedAnchors = mapOf("Home" to 1))
+        val mine = ScreenNode("mine", "com.example.app", anchors = mapOf("Home" to 1, "Chat" to 1, "Mine" to 1), selectedAnchors = mapOf("Mine" to 1))
+        val recMine = ScreenRecognizer.identify(setOf("Home", "Chat", "Mine"), listOf(home, mine), confidenceMin = 0.2, selectedTexts = setOf("Mine"))
+        assertNotNull(recMine)
+        assertEquals("mine", recMine!!.id)
+        val recOther = ScreenRecognizer.identify(setOf("Home", "Chat", "Mine"), listOf(home, mine), confidenceMin = 0.2, selectedTexts = setOf("Explore"))
+        assertNull(recOther)
+    }
+
+    @Test fun deterministicTieBreakPrefersOverlapThenCoverage() {
+        val a = node("a", "X", "Y", "Z")
+        val b = node("b", "X", "Y", "W")
+        val r = ScreenRecognizer.identify(setOf("X", "Y"), listOf(a, b), confidenceMin = 0.2)
+        assertNotNull(r)
+        assertEquals("a", r!!.id)
+    }
 }

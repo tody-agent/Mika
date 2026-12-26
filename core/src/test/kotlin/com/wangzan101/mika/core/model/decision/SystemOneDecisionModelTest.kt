@@ -1,9 +1,11 @@
 package com.wangzan101.mika.core.model.decision
 
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.core.model.usage.RunUsageTally
+import com.wangzan101.mika.core.screen.observation.Untrusted
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -12,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
@@ -267,5 +270,102 @@ class SystemOneDecisionModelTest {
         assertEquals("open", decision.choose(state, "Choose", options, null).choice)
         assertEquals(listOf("k1:401", "k2:429", "k3:ok"), outcomes)
         assertEquals(listOf("Bearer k1", "Bearer k2", "Bearer k3"), (1..3).map { server.takeRequest().getHeader("Authorization") })
+    }
+
+    @Test fun evaluatesMultimodalStateRespectsLowDetailAndParsesRefusalAndNoulCriteria() = runBlocking {
+        enqueue(
+            """{
+                "model":"google/gemini-decision-2",
+                "answers":{
+                    "ok":{"type":"noul","noul":0.91,"confidence":0.88},
+                    "blocked":{"type":"refusal"}
+                },
+                "usage":{"input_tokens":200}
+            }""",
+        )
+        val gemini = model("/api/v1/decisions", DecisionCatalog.GEMINI_DECISION_2_OR)
+        val result = gemini.evaluate(
+            DecisionState.Multimodal("Verify red box", listOf(DecisionImage("AAAA", lowDetail = true))),
+            linkedMapOf(
+                "ok" to DecisionQuestion.Noul("Is it highlighted?", trueCriteria = "Yes", falseCriteria = "No"),
+                "blocked" to DecisionQuestion.Noul("Sensitive?"),
+            ),
+        )
+        assertEquals("google/gemini-decision-2", result.modelUsed)
+        assertEquals(DecisionAnswer.Noul(0.91, 0.88), result.answers["ok"])
+        assertEquals(DecisionAnswer.Refusal, result.answers["blocked"])
+
+        val body = Json.parseToJsonElement(server.takeRequest(2, TimeUnit.SECONDS)!!.body.readUtf8()).jsonObject
+        val stateArr = body["state"]!!.jsonArray
+        assertEquals("Verify red box", stateArr[0].jsonPrimitive.content)
+        val imgObj = stateArr[1].jsonObject["image_url"]!!.jsonObject
+        assertEquals("data:image/jpeg;base64,AAAA", imgObj["url"]!!.jsonPrimitive.content)
+        assertEquals("low", imgObj["detail"]!!.jsonPrimitive.content)
+        val criteria = body["questions"]!!.jsonObject["ok"]!!.jsonObject["criteria"]!!.jsonObject
+        assertEquals("Yes", criteria["true"]!!.jsonPrimitive.content)
+        assertEquals("No", criteria["false"]!!.jsonPrimitive.content)
+
+        // GPT-6 Luna supports images without lowDetail flag
+        enqueue("""{"answers":{"ok":{"type":"noul","noul":0.82}},"usage":{"input_tokens":100,"output_tokens":0}}""")
+        val luna = model("/api/v1/decisions", DecisionCatalog.GPT_6_LUNA_OR)
+        luna.evaluate(
+            DecisionState.Multimodal("Check", listOf(DecisionImage("BBBB", lowDetail = true))),
+            mapOf("ok" to DecisionQuestion.Noul("Matches?")),
+        )
+        val lunaImgObj = Json.parseToJsonElement(server.takeRequest(2, TimeUnit.SECONDS)!!.body.readUtf8())
+            .jsonObject["state"]!!.jsonArray[1].jsonObject["image_url"]!!.jsonObject
+        assertNull(lunaImgObj["detail"])
+    }
+
+    @Test fun rejectsUnsupportedMultimodalFreeTrialLoggedAndPropagatesBeforeCallError() = runBlocking {
+        val freeModel = model("/api/v1/decisions", DecisionCatalog.NEMOTRON_FREE_OR)
+        assertTrue(
+            failure {
+                freeModel.evaluate(
+                    DecisionState.Multimodal("img", listOf(DecisionImage("AAAA"))),
+                    mapOf("q" to DecisionQuestion.Noul("ok?")),
+                )
+            } is DecisionError.NoEligibleModel,
+        )
+        assertTrue(
+            failure {
+                freeModel.evaluate(
+                    DecisionState.Json(JsonPrimitive("private notice")),
+                    mapOf("q" to DecisionQuestion.Noul("ok?")),
+                    DecisionCallOptions(disallowFreeTrialLogged = true),
+                )
+            } is DecisionError.NoEligibleModel,
+        )
+        assertEquals(0, server.requestCount)
+
+        val http = OkHttpClient().also(clients::add)
+        val gated = SystemOneDecisionModel(
+            server.url("/api/v1/decisions").toString(), key, DecisionCatalog.GEMINI_DECISION_2_OR, http,
+            beforeCall = { throw ModelError.ProactiveBudgetExceeded(limit = 200_000L, used = 200_000L) },
+        )
+        assertTrue(
+            failure {
+                gated.evaluate(DecisionState.Json(JsonPrimitive("x")), mapOf("q" to DecisionQuestion.Noul("ok?")))
+            } is ModelError.ProactiveBudgetExceeded,
+        )
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test fun pageValuesRenderingWrapsEvaluateInputsAndQuestions() = runBlocking {
+        enqueue("""{"model":"google/gemini-decision-2","answers":{"q":{"type":"noul","noul":0.9}}}""")
+        val wrapped = PageValues.rendering(model("/api/v1/decisions", DecisionCatalog.GEMINI_DECISION_2_OR))
+        val marked = PageValues.mark("milk")
+        wrapped.evaluate(
+            DecisionState.Multimodal("Check $marked", listOf(DecisionImage("AAAA"))),
+            mapOf("q" to DecisionQuestion.Noul("Does $marked fit?", trueCriteria = "Matches $marked")),
+        )
+        val raw = server.takeRequest(2, TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = Json.parseToJsonElement(raw).jsonObject
+        val wrappedMilk = Untrusted.wrap("milk", PageValues.SOURCE)
+        assertEquals("Check $wrappedMilk", body["state"]!!.jsonArray[0].jsonPrimitive.content)
+        val qObj = body["questions"]!!.jsonObject["q"]!!.jsonObject
+        assertEquals("Does $wrappedMilk fit?", qObj["instructions"]!!.jsonPrimitive.content)
+        assertEquals("Matches $wrappedMilk", qObj["criteria"]!!.jsonObject["true"]!!.jsonPrimitive.content)
+        assertFalse(PageValues.OPEN in raw || PageValues.CLOSE in raw)
     }
 }

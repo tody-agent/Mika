@@ -547,7 +547,11 @@ class ToolDispatcher internal constructor(
     private fun stepLabel() = if (ctx.currentStep > 0) "第${ctx.currentStep}步" else "回放"
 
     /** 发给主模型的一张图,按 [ModelImage] 统一编码;[screenshotId] 是屏幕画面的回看编号。 */
-    fun modelImage(img: ByteArray, screenshotId: Int?): Part = ModelImage.part(img, imageOps, screenshotId)
+    fun modelImage(
+        img: ByteArray,
+        screenshotId: Int?,
+        profile: com.wangzan101.mika.core.screen.vision.ImageProfile = com.wangzan101.mika.core.screen.vision.ImageProfile.SCREEN_STANDARD,
+    ): Part = ModelImage.part(img, imageOps, screenshotId, profile)
 
     /**
      * 主模型能看图时此刻在用的那个地方的一帧画面和它的编号(可回看);受保护页面、付款页不给,还什么都没打开、拿不到时为 null。
@@ -560,6 +564,12 @@ class ToolDispatcher internal constructor(
 
     /** 主模型能看图时动作之后再看一眼:内容和画面是同一时刻的;什么都没打开时为 null。读到的记进账本。 */
     suspend fun lookNow(): Glance? = surfaces.viewNow()?.let { v -> Glance(v.content, v.image, v.imageId, remember(v.observations, surface)) }
+
+    /** Fresh boundary-clean screen snapshot for `UltrafastStepper`, or null when unavailable or stale. */
+    fun ultrafastSnapshot(): UltrafastScreen? = surfaces.ultrafastSnapshot()
+
+    /** Current UI revision counter from the active surface port, or null when unsupported. */
+    suspend fun uiRevision(): Long? = surfaces.uiRevision()
 
     /** 打开链接的工具此刻会不会放行这组参数(只看链接规则与参考资料,不执行)。 */
     fun linkAllowed(action: String?, uri: String?, pkg: String?): Boolean =

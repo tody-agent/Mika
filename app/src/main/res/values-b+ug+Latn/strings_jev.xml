@@ -18,4 +18,14 @@
     <string name="jev_save_failed">Saqlash meghlup boldi, ilgiri saqlan\'ghan tengshekler özgermidi.</string>
     <string name="jev_google_endpoint_note">Key bosh qaldurulsa «modël» diki Gemini achquchi ishlitilidu. Her 1 milyon kirgüzüsh token üchün 0.10 amërika dolliri, chiqirish heqsiz.</string>
     <string name="jev_aiplatform_unsupported">Google Cloud AI Platform ulanmisi (aiplatform.googleapis.com) qollanmaydu. Uning ornigha Gemini Developer API (generativelanguage.googleapis.com) we Gemini API achquchini ishliting.</string>
+    <string name="jev_waterfall_label">Tëz zapas zenjir</string>
+    <string name="jev_waterfall_speed">Sür\'et we muqimliq</string>
+    <string name="jev_waterfall_free">Aldi bilen heqsiz</string>
+    <string name="jev_openrouter_endpoint_note">Key bosh qaldurulsa «modël» diki OpenRouter achquchi ishlitilidu. OpenRouter Decisions API v1 ni ishlitidu.</string>
+    <string name="jev_fallbacks">Zapas modëllar</string>
+    <string name="jev_ultrafast_steps">Körünme yüz qedemlirini tëzlitish (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Aldi terepte tëz ewetish</string>
+    <string name="jev_allow_free_notices">Uqturush türge ayrishta :free modëllargha yol qoyush</string>
+    <string name="jev_free_notices_note">Heqsiz (:free) sinaq ulanmiliri modëlni yaxshilash üchün sorashni xatirilishi mümkin. Shexsiy uqturushlarda ëtik turghuzung.</string>
+    <string name="jev_test_fallback_success">Ulinish muweppeqiyetlik boldi (zapas modël jawab berdi).</string>
 </resources>

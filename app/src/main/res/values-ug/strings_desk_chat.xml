@@ -31,4 +31,5 @@
     <string name="desk_pill_many">%1$d ئىش بېجىرىلىۋاتىدۇ</string>
     <string name="desk_pill_waiting">· %1$d ئىش سىزنى كۈتۈۋاتىدۇ</string>
     <string name="desk_card_preparing">تەييارلىنىۋاتىدۇ</string>
+    <string name="desk_fast_dispatched">ئىجرا قىلىۋاتىمەن…</string>
 </resources>

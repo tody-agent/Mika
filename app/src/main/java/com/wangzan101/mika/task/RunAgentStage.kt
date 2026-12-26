@@ -146,6 +146,9 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         // 同一网站、App 里连着联系别人、提交:只在用户选了慢一些的操作节奏的地方隔一段随机的时间,「快」不另等
         outwardPacing = ph.pace.outwardPacing(),
         personaLabel = personaLabel,
+        ultrafast = if (m.ultrafastSteps) decision else null,
+        ultrafastTextHelper = light ?: model,
+        graphDecision = decision,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
@@ -153,7 +156,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     // 收尾和学习都是主循环之外的一次性调用:带上各自的备援链和重试
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
         RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
-        runRecords, priorTurns)
+        runRecords, priorTurns, decision = decision)
     return agent
 }
 

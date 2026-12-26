@@ -40,6 +40,7 @@ data class RunMetrics(
     val firstFeedbackMs: Long? = null,
     val modelCalls: Int = 0,
     val lightCalls: Int = 0,
+    val ultrafastCalls: Int = 0,
     val callsWithoutUsage: Int = 0,
     val inputTokens: Long = 0,
     val outputTokens: Long = 0,
@@ -90,6 +91,7 @@ data class RunMetrics(
         private var firstFeedback: Long? = null
         private var calls = 0
         private var light = 0
+        private var ultrafast = 0
         private var noUsage = 0
         private var input = 0L
         private var output = 0L
@@ -110,7 +112,8 @@ data class RunMetrics(
                 is RunEvent.TaskStarted -> if (started == null) { started = e.atMs; goal = e.goal.takeWhole(GOAL_MAX) }
                 is RunEvent.ModelReply -> {
                     calls++
-                    if (e.role == ROLE_LIGHT || !e.acted) light++
+                    if (e.role == ROLE_LIGHT || e.role == ROLE_LIGHT_REJECTED) light++
+                    if (e.role == ROLE_ULTRAFAST) ultrafast++
                     if (e.inputTokens == null && e.outputTokens == null) noUsage++
                     input += e.inputTokens ?: 0
                     output += e.outputTokens ?: 0
@@ -173,6 +176,7 @@ data class RunMetrics(
                 firstFeedbackMs = firstFeedback?.let { (it - start).coerceAtLeast(0) },
                 modelCalls = calls,
                 lightCalls = light,
+                ultrafastCalls = ultrafast,
                 callsWithoutUsage = noUsage,
                 inputTokens = input,
                 outputTokens = output,
@@ -210,6 +214,8 @@ data class RunMetrics(
         private const val OBSERVE = "observe"
         private const val ACT = "act"
         private const val ROLE_LIGHT = "light"
+        private const val ROLE_LIGHT_REJECTED = "light_rejected"
+        private const val ROLE_ULTRAFAST = "ultrafast"
         /** 包在外层调用里的子步:一批动作里的一步、页面脚本里的一个动作。 */
         private val NESTED = setOf("batch", "script")
         private val SUCCESS = setOf("succeeded", "unverified")

@@ -87,8 +87,8 @@ sealed interface RunEvent {
          */
         val repliedAtMs: Long? = null,
     ) : RunEvent {
-        /** 这次回复真的驱动了这一步(改派掉的轻量模型回复不算)。 */
-        val acted: Boolean get() = role != "light_rejected"
+        /** 这次回复真的驱动了这一步(改派掉的轻量模型/Ultrafast 回复不算)。 */
+        val acted: Boolean get() = role != "light_rejected" && role != "ultrafast_rejected"
     }
 
     /** [resultJson] 含守卫结论,整条记下;只有超过 [MAX_RESULT] 字才截短并留标记。 */

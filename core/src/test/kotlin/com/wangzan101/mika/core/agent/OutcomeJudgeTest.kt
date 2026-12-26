@@ -78,4 +78,44 @@ class OutcomeJudgeTest {
         ))!!.parts.single() as Part.Text).text
         assertTrue(text, text.contains("only partly done: 只看了两条") && text.contains("not done: 视频不存在") && text.contains("result: 没有"))
     }
+
+    @Test fun decisionJudgesOutcomeAndFallsBackWhenUncertain() = runTest {
+        fun decision(choice: String, prob: Double, model: String = "google/gemini-decision-2") =
+            object : com.wangzan101.mika.core.model.decision.DecisionModel {
+                override suspend fun choose(
+                    state: kotlinx.serialization.json.JsonElement,
+                    instructions: String,
+                    options: Map<String, String>,
+                    applicability: String?,
+                ) = error("unused")
+
+                override suspend fun evaluate(
+                    state: com.wangzan101.mika.core.model.decision.DecisionState,
+                    questions: Map<String, com.wangzan101.mika.core.model.decision.DecisionQuestion>,
+                    options: com.wangzan101.mika.core.model.decision.DecisionCallOptions,
+                ) = com.wangzan101.mika.core.model.decision.DecisionResult(
+                    mapOf(
+                        "outcome" to com.wangzan101.mika.core.model.decision.DecisionAnswer.Choice(
+                            choice,
+                            mapOf("done" to if (choice == "done") prob else (1.0 - prob) / 2,
+                                "partial" to if (choice == "partial") prob else (1.0 - prob) / 2,
+                                "not_possible" to if (choice == "not_possible") prob else (1.0 - prob) / 2),
+                        ),
+                    ),
+                    modelUsed = model,
+                )
+            }
+        val chatUnused = FakeModel(answerReply("""{"outcome":"partial","reason":"fallback"}"""))
+        val fast = OutcomeJudge(chatUnused, decision = decision("done", 0.90)).judge("打开微信", "已打开微信。")
+        assertEquals(RunOutcome.Done, fast.outcome)
+        assertEquals("", fast.reason)
+        assertEquals("google/gemini-decision-2", fast.model)
+        assertTrue(chatUnused.requests.isEmpty())
+
+        val chatFallback = FakeModel(answerReply("""{"outcome":"partial","reason":"少了最后一步"}"""))
+        val slow = OutcomeJudge(chatFallback, decision = decision("done", 0.60)).judge("发消息", "只打开了聊天。")
+        assertEquals(RunOutcome.Partial, slow.outcome)
+        assertEquals("少了最后一步", slow.reason)
+        assertEquals(1, chatFallback.requests.size)
+    }
 }

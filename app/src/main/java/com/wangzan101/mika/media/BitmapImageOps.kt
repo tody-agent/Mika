@@ -62,12 +62,63 @@ object BitmapImageOps : ImageOps {
         gray.foldIndexed(0L) { i, acc, g -> if (g >= mean) acc or (1L shl i) else acc }
     }
 
-    override fun toJpeg(img: ByteArray, maxSide: Int, quality: Int): ByteArray = use(img) { bmp ->
-        val f = maxSide.toDouble() / max(bmp.width, bmp.height)
-        val out = if (f < 1.0) {
-            Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * f).roundToInt()), max(1, (bmp.height * f).roundToInt()), true)
-        } else bmp
-        try { out.encode(Bitmap.CompressFormat.JPEG, quality) } finally { if (out !== bmp) out.recycle() }
+    internal fun computeInSampleSize(srcW: Int, srcH: Int, maxSide: Int): Int {
+        val longSide = max(srcW, srcH)
+        if (maxSide <= 0 || longSide <= maxSide) return 1
+        var sample = 1
+        while (longSide / (sample * 2) >= maxSide) {
+            sample *= 2
+        }
+        return sample
+    }
+
+    internal fun compressWithCap(
+        maxBytes: Int,
+        initialQuality: Int,
+        minQuality: Int,
+        encode: (Int) -> ByteArray,
+    ): ByteArray {
+        var q = initialQuality.coerceIn(1, 100)
+        val floor = minQuality.coerceIn(1, q)
+        var bytes = encode(q)
+        var attempts = 0
+        while (bytes.size > maxBytes && q > floor && attempts < MAX_QUALITY_STEPS) {
+            q = max(floor, q - QUALITY_STEP)
+            bytes = encode(q)
+            attempts++
+        }
+        return bytes
+    }
+
+    private const val QUALITY_STEP = 10
+    private const val MAX_QUALITY_STEPS = 3
+
+    override fun toJpeg(img: ByteArray, maxSide: Int, quality: Int): ByteArray =
+        toJpeg(img, maxSide, quality, Int.MAX_VALUE, quality)
+
+    override fun toJpeg(img: ByteArray, maxSide: Int, quality: Int, maxBytes: Int, minQuality: Int): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(img, 0, img.size, bounds)
+        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "not a decodable image" }
+        val sample = computeInSampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = BitmapFactory.decodeByteArray(img, 0, img.size, opts)
+            ?: throw IllegalArgumentException("not a decodable image")
+        try {
+            val f = maxSide.toDouble() / max(bmp.width, bmp.height)
+            val out = if (f < 1.0) {
+                Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * f).roundToInt()), max(1, (bmp.height * f).roundToInt()), true)
+            } else bmp
+            try {
+                return compressWithCap(maxBytes, quality, minQuality) { q ->
+                    out.encode(Bitmap.CompressFormat.JPEG, q)
+                }
+            } finally {
+                if (out !== bmp) out.recycle()
+            }
+        } finally {
+            bmp.recycle()
+        }
     }
 
     override fun drawFrame(img: ByteArray, box: IntArray, expandPx: Int, strokePx: Int): ByteArray = use(img) { bmp ->

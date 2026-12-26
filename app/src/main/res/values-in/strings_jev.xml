@@ -18,4 +18,14 @@
     <string name="jev_save_failed">Tidak dapat menyimpan. Pengaturan yang sebelumnya disimpan tidak berubah.</string>
     <string name="jev_google_endpoint_note">Kosongkan key untuk memakai key Gemini dari Model. US$0,10 per 1 jt token input; output gratis.</string>
     <string name="jev_aiplatform_unsupported">Endpoint Google Cloud AI Platform (aiplatform.googleapis.com) tidak didukung. Gunakan Gemini Developer API (generativelanguage.googleapis.com) dengan kunci Gemini API.</string>
+    <string name="jev_waterfall_label">Rantai cadangan cepat</string>
+    <string name="jev_waterfall_speed">Kecepatan &amp; stabilitas</string>
+    <string name="jev_waterfall_free">Gratis dulu</string>
+    <string name="jev_openrouter_endpoint_note">Kosongkan key untuk memakai key OpenRouter dari Model. Memakai OpenRouter Decisions API v1.</string>
+    <string name="jev_fallbacks">Model cadangan</string>
+    <string name="jev_ultrafast_steps">Percepat langkah UI (Ultrafast)</string>
+    <string name="jev_fast_front_desk">Kirim cepat di meja depan</string>
+    <string name="jev_allow_free_notices">Izinkan model :free memilah notifikasi</string>
+    <string name="jev_free_notices_note">Endpoint uji coba gratis (:free) mungkin mencatat permintaan untuk melatih model. Biarkan mati untuk notifikasi pribadi.</string>
+    <string name="jev_test_fallback_success">Koneksi berfungsi (dijawab oleh model cadangan).</string>
 </resources>

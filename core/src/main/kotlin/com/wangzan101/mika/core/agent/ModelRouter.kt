@@ -123,6 +123,30 @@ internal class StepTrack {
     private var app: String? = null
     private var appBefore: String? = null
     private var switched = false
+    private var forcedMain = 0
+    private var lastVerb: Verb? = null
+    private var lastUltrafastPlace: String? = null
+    private var ultrafastNoChangeStreak = 0
+
+    val inTrouble: Boolean get() = forcedMain > 0
+
+    fun noteTrouble() { forcedMain = ModelRouter.TROUBLE_STEPS }
+
+    fun consumeForcedMain() { if (forcedMain > 0) forcedMain-- }
+
+    fun ultrafastEligible(): Boolean =
+        ok && !guard && changed != false && !recovery && !inTrouble &&
+            lastVerb !in setOf(Verb.Wait, Verb.WaitFor)
+
+    fun noteUltrafastOutcome(place: String?, changed: Boolean?) {
+        if (place != null && changed != true && place == lastUltrafastPlace) {
+            ultrafastNoChangeStreak++
+            if (ultrafastNoChangeStreak >= 2) noteTrouble()
+        } else {
+            lastUltrafastPlace = place
+            ultrafastNoChangeStreak = if (place != null && changed != true) 1 else 0
+        }
+    }
 
     fun context(step: Int, hasImages: Boolean) =
         StepContext(step, ok, guard, changed, recovery, !switched && app != null && app == appBefore, hasImages)
@@ -136,6 +160,8 @@ internal class StepTrack {
         this.guard = guard
         this.changed = changed
         this.recovery = recovery || verb in ModelRouter.RECOVERY_VERBS
+        this.lastVerb = verb
+        if (!ok || guard || changed == false) noteTrouble()
         appBefore = this.app
         if (app != null) this.app = app
         switched = verb in ModelRouter.APP_SWITCH_VERBS
