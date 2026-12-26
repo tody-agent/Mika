@@ -14,7 +14,7 @@ On the phone: install the APK ([Releases](https://github.com/wangzan101/Mika/rel
 
 | Your situation | Pick | Read |
 | --- | --- | --- |
-| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT and others) | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
+| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT, Meta Muse and others) | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md), [Meta Muse guide](muse.en.md) |
 | Your computer agent can't add MCP servers but can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install | [Install the Skill](computer-install.en.md#skill-install) |
 | You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.en.md#cli-install), [connection and task commands](cli.en.md) |
 

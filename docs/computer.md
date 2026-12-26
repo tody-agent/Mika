@@ -14,7 +14,7 @@ AI Agent 请直接看 [Agent 快速路径](agent-quickstart.md)。
 
 | 你的情况 | 选 | 去看 |
 | --- | --- | --- |
-| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT 等） | **MCP**：Mika 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
+| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT、Meta Muse 等） | **MCP**：Mika 当 MCP 服务器 | [电脑连接（MCP）](mcp.md)、[Meta Muse 指南](muse.md) |
 | 电脑上的 Agent 加不了 MCP，但能执行命令、支持 Skill | **Skill**：自带 CLI 脚本，不用另装 CLI | [安装 Skill](computer-install.md#skill安装) |
 | 想在终端或脚本里派任务 | **CLI**：`mika` 命令 | [安装 CLI](computer-install.md#cli安装)，[连接与任务命令](cli.md) |
 

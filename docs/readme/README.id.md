@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@ Mika mengoperasikan aplikasi, menjelajah web, menjalankan kode, membuat gambar d
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.id.dark.svg" /><img src="../media/readme/download.id.light.svg" height="102" alt="Unduh APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.id.dark.svg" /><img src="../media/readme/star.id.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Sumber terbuka dan gratis · Tanpa server · Tanpa root</sub><br/>
-<sub><a href="#mulai-dalam-tiga-langkah">Mulai ↓</a> · <a href="../README.en.md">Dokumentasi</a> · <a href="../../CHANGELOG.md">Catatan perubahan</a></sub>
+<sub><a href="#mulai-dalam-tiga-langkah">Mulai ↓</a> · <a href="../README.en.md">Dokumentasi</a> · <a href="../muse.en.md">Panduan Meta Muse</a> · <a href="../../CHANGELOG.md">Catatan perubahan</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=unduhan&color=2ea043" alt="unduhan" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=versi" alt="versi" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: repositori Kotlin #1 harian dan mingguan" /></a>
 
@@ -114,7 +114,7 @@ Anda juga bisa mengucapkan:
 ## Mulai dalam tiga langkah
 
 1. **Pasang**: unduh APK dari [Releases](https://github.com/wangzan101/Mika/releases/latest).
-2. **Hubungkan model**: di Pengaturan › Model, masukkan kunci API, atau cukup masuk dengan akun ChatGPT, xAI, atau OpenRouter ([model dan cara masuk](../models.en.md)). Model ditagih sesuai harga penyedianya; Mika sendiri gratis.
+2. **Hubungkan model**: di Pengaturan › Model, masukkan kunci API, atau cukup masuk dengan akun ChatGPT, xAI, OpenRouter, atau Meta Muse ([model dan cara masuk](../models.en.md), [panduan Meta Muse](../muse.en.md)). Model ditagih sesuai harga penyedianya; Mika sendiri gratis.
 3. **Untuk mengoperasikan aplikasi di ponsel**: ikuti panduan "Siapkan kontrol ponsel" di Pengaturan dan pasangkan debugging nirkabel di ponsel sekali saja ([panduan penyiapan](../setup-guide.en.md)). Lewati langkah ini jika Anda hanya butuh obrolan, web, dan file.
 
 Lalu coba ucapkan: "Pasang alarm jam 9.40 dan 10.00 besok pagi".
@@ -153,7 +153,7 @@ Daftar lengkapnya ada di bagian [And more](../../README.md#and-more) README baha
 
 Daftar lengkap penyedia bawaan, serta jenis API yang bisa dihubungkan lewat opsi "Kustom" (Custom), ada di bagian [And more](../../README.md#and-more) README bahasa Inggris dan diperbarui otomatis dari kode sumber.
 
-Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Go / Plus / Pro / Business), xAI / Grok, atau OpenRouter. Langkah menambahkan model, dan hal yang perlu diketahui tentang setiap cara masuk, ada di [model dan cara masuk](../models.en.md). NVIDIA NIM juga menawarkan token prototipe gratis untuk model obrolan, visi, penalaran, dan keputusan dengan penemuan model langsung secara otomatis.
+Anda juga bisa tidak memakai kunci dan masuk dengan akun ChatGPT (Go / Plus / Pro / Business), xAI / Grok, OpenRouter, atau Meta Muse. Meta Muse berjalan 100% di perangkat dengan tangkap cookie WebView atau tempel Cookie/JSON, rotasi multi-akun, chat/gambar/video, serta Meta Muse Custom Connector dua arah ([panduan Meta Muse](../muse.en.md)). Langkah menambahkan model, dan hal yang perlu diketahui tentang setiap cara masuk, ada di [model dan cara masuk](../models.en.md). NVIDIA NIM juga menawarkan token prototipe gratis untuk model obrolan, visi, penalaran, dan keputusan dengan penemuan model langsung secara otomatis.
 
 </details>
 

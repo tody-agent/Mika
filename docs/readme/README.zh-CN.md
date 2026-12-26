@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.zh-CN.dark.svg" /><img src="../media/readme/download.zh-CN.light.svg" height="102" alt="下载 APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.zh-CN.dark.svg" /><img src="../media/readme/star.zh-CN.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>安卓 10+ · 开源免费 · 没有服务器 · 不用 Root</sub><br/>
-<sub><a href="#三步开始">三步开始 ↓</a> · <a href="../README.md">文档</a> · <a href="../../CHANGELOG.md">更新日志</a></sub>
+<sub><a href="#三步开始">三步开始 ↓</a> · <a href="../README.md">文档</a> · <a href="../muse.md">Meta Muse 指南</a> · <a href="../../CHANGELOG.md">更新日志</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载量" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%E7%89%88%E6%9C%AC" alt="版本" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20日榜%2F周榜第一-555" alt="Trendshift" /></a>
 
@@ -107,12 +107,12 @@
 | **悬浮胶囊** | 在别的 App 里点一下胶囊，选「问这一屏」，把眼前这一屏发给它：「这个怎么回」「把这几家都收藏」；也可以直接打字、说话 |
 | **长按电源键** | 设成默认数字助理后，长按就叫出来，自动带上当前这一屏 |
 | **电话** | 替你接听、替你拨打，挂断后整理摘要和跟进消息 |
-| **其他 AI 产品**（豆包、Manus、Today、WorkBuddy 等） | 打开「让 AI 用 Mika」接上，这些 AI 就能像你一样叫 Mika（[从电脑使用 Mika](../computer.md)） |
+| **其他 AI 产品**（豆包、Manus、Today、WorkBuddy、Meta Muse 等） | 打开「让 AI 用 Mika」接上，这些 AI 就能像你一样叫 Mika（[从电脑使用 Mika](../computer.md)、[Meta Muse 指南](../muse.md)） |
 
 ## 三步开始
 
 1. **安装**：从 [Releases](https://github.com/wangzan101/Mika/releases/latest) 下载 APK。
-2. **接上模型**：设置 › 模型，填一把 API Key，或者直接用 ChatGPT、xAI、OpenRouter 账号登录（[模型与登录](../models.md)）。模型按服务商的价格计费，Mika 本身不收钱。
+2. **接上模型**：设置 › 模型，填一把 API Key，或者直接用 ChatGPT、xAI、OpenRouter、Meta Muse 账号登录（[模型与登录](../models.md)、[Meta Muse 指南](../muse.md)）。模型按服务商的价格计费，Mika 本身不收钱。
 3. **要它操作 App**：跟着设置里的「设置手机操作」向导，在手机上配对一次无线调试（[设置指南](../setup-guide.md)）。只聊天、上网、处理文件可以跳过这步。
 
 然后试试说：「帮我订明早 9:40 和 10:00 的闹钟」。
@@ -161,7 +161,7 @@
 内置 DeepSeek、通义千问、阿里云百炼 Token Plan、Kimi、智谱、智谱 Coding Plan、硅基流动、火山方舟、火山方舟 Coding Plan、火山方舟 Agent Plan、MiniMax、阶跃星辰、腾讯混元、百度千帆、OpenRouter、OpenCode Go、Anthropic、Gemini、OpenAI、xAI、Mistral、Groq、NVIDIA NIM、Cloudflare Workers AI、Ollama、LM Studio 等服务商预设；其他服务商选「自定义」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
 <!-- generated:providers:end -->
 
-NVIDIA NIM 还为对话、视觉、推理和决策模型提供免费原型测试额度，并支持自动实时拉取模型列表。
+也可以不填 Key，用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 或 Meta Muse 账号登录。Meta Muse 100% 本机直连运行，支持内置 WebView 自动抓 Cookie 或粘贴 Cookie/JSON、多账号 1B 轮换池、对话/出图/视频以及双向 Meta Muse 自定义连接器（[Meta Muse 指南](../muse.md)）。NVIDIA NIM 还为对话、视觉、推理和决策模型提供免费原型测试额度，并支持自动实时拉取模型列表。
 
 </details>
 
