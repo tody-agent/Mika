@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.72-muse-v3] - 2026-12-26
+
+### Fixed
+- **Meta Muse WebView login black screen**: moved on-device `muse.ai` sign-in out of Compose `ModalBottomSheet` into a full-screen `ModelSubPage.MuseLogin` hosted in the main Activity window (`MuseWebViewLoginPage`), with explicit `MATCH_PARENT` layout params, white initial background, synchronous pre-load cookie clearing, clean mobile Chrome User-Agent (without `; wv`), in-place OAuth popup routing (`onCreateWindow`), external scheme blocking (`intent:`, `fb:`), live progress bar, and visible error reporting.
+
 ### Added
 - Dedicated GitHub usage guides for Meta Muse & Muse Connector in English ([`docs/muse.en.md`](docs/muse.en.md)), Simplified Chinese ([`docs/muse.md`](docs/muse.md)), and Vietnamese ([`docs/muse.vi.md`](docs/muse.vi.md)), linked from `README.md`, all 14 translated READMEs in `docs/readme/`, `docs/README.md`, `docs/README.en.md`, `docs/faq.md`, `docs/faq.en.md`, `docs/computer.md`, and `docs/computer.en.md`.
 
@@ -48,7 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Security-patched fork build based on upstream Mika `v0.1.72` (`versionCode 73`), published with signed arm64 and universal APKs on `tody-agent/Mika` Releases.
 
-[Unreleased]: https://github.com/tody-agent/Mika/compare/v0.1.72-muse-v2...HEAD
+[Unreleased]: https://github.com/tody-agent/Mika/compare/v0.1.72-muse-v3...HEAD
+[0.1.72-muse-v3]: https://github.com/tody-agent/Mika/releases/tag/v0.1.72-muse-v3
 [0.1.72-muse-v2]: https://github.com/tody-agent/Mika/releases/tag/v0.1.72-muse-v2
 [0.1.72-muse-ondevice]: https://github.com/tody-agent/Mika/releases/tag/v0.1.72-muse-ondevice
 [0.1.72-security-patched]: https://github.com/tody-agent/Mika/releases/tag/v0.1.72-security-patched
