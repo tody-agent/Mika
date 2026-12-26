@@ -50,11 +50,12 @@ import com.wangzan101.mika.ui.openInBrowser
 enum class SignInKind(val account: AccountProvider?, val label: String, val tag: String) {
     ChatGpt(null, "ChatGPT", "chatgpt"),
     Xai(AccountProvider.Xai, "xAI / Grok", "xai"),
-    OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter");
+    OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter"),
+    Muse(null, "Meta Muse", "muse");
 
-    /** 「改用 API Key」时选的预设;ChatGPT 没有这一项。 */
+    /** 「改用 API Key」时选的预设;ChatGPT 和 Muse 没有这一项。 */
     val keyPreset: String? get() = when (this) {
-        ChatGpt -> null
+        ChatGpt, Muse -> null
         Xai -> "xAI"
         OpenRouter -> "OpenRouter"
     }
@@ -70,6 +71,11 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
         providers.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }?.id?.takeIf { chatGptAccount?.signedIn == true },
         chatGptSignIn == ListState.Running,
         (chatGptSignIn as? ListState.Failed)?.message,
+    )
+    SignInKind.Muse -> Triple(
+        providers.firstOrNull { it.kind == ProviderConfig.Kind.Muse }?.id?.takeIf { musePool?.accounts?.isNotEmpty() == true },
+        museBusy,
+        museError,
     )
     else -> {
         val signedIn = if (kind == SignInKind.Xai) xaiAccount?.signedIn == true else openRouterAccount?.signedIn == true

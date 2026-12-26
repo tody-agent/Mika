@@ -94,6 +94,8 @@ object Licenses {
         Entry("Tailscale(tsnet)及其 Go 依赖", "BSD-3-Clause", tr(R.string.licenses_note_tailscale,
             "v1.106.4. Copyright (c) 2020 Tailscale Inc & contributors. https://github.com/tailscale/tailscale")),
         Entry("models.dev", "MIT", tr(R.string.licenses_note_models_dev, "Copyright (c) 2025 models.dev. https://models.dev")),
+        Entry("muse2api (Meta Muse Hatch Protocol & Emulated Tool-Calling)", "MIT",
+            "Copyright (c) 2026 MUSE2API Authors, www222fff. https://github.com/lichao199208/muse2api https://github.com/www222fff/muse2api"),
     )
 }
 

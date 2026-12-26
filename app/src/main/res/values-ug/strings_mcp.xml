@@ -113,4 +113,8 @@
     <string name="connect_step_url">تور ئادرېسى</string>
     <string name="connect_step_code">ئىجازەت كودى</string>
     <string name="connect_step_message">ئۇلىنىش چۈشەندۈرۈشى</string>
+    <string name="connect_way_muse">Meta Muse ئۆزى بەلگىلىگەن ئۇلىغۇچ (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Muse تېز تەڭشەش</string>
+    <string name="connect_muse_prompt_sub">muse.ai تەڭشەكلەر ← Connectors ← Custom كۆرسەتمىسىنى كۆچۈرۈش</string>
 </resources>

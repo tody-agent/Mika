@@ -113,4 +113,8 @@
     <string name="connect_step_url">URL</string>
     <string name="connect_step_code">コード</string>
     <string name="connect_step_message">接続の説明</string>
+    <string name="connect_way_muse">Meta Muse カスタムコネクタ（URL + Client ID / Bearer）</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Muse クイック設定</string>
+    <string name="connect_muse_prompt_sub">muse.ai 設定 → Connectors → Custom 用の手順をコピー</string>
 </resources>

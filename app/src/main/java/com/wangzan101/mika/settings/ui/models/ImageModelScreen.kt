@@ -60,11 +60,16 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
         eligible.any { it.id == selected.providerId } || state.services.any { it.id == selected.providerId }
     }
     val groups = eligible.map { p ->
-        val offered = Vendors.of(p)?.imageFor(p)?.models.orEmpty()
+        val offered = if (p.kind == ProviderConfig.Kind.Muse) listOf(com.wangzan101.mika.core.model.muse.MuseCatalog.MODEL_IMAGE)
+        else Vendors.of(p)?.imageFor(p)?.models.orEmpty()
         val selected = choice?.model?.takeIf { choice.providerId == p.id }
         val candidates = MediaModelOptions.resolve(MediaKind.Image, offered, p.models.orEmpty(), selected)
         val example = candidates.primary.firstOrNull()
-            ?: if (p.kind == ProviderConfig.Kind.Gemini) "gemini-2.5-flash-image" else "gpt-image-1"
+            ?: when (p.kind) {
+                ProviderConfig.Kind.Gemini -> "gemini-2.5-flash-image"
+                ProviderConfig.Kind.Muse -> com.wangzan101.mika.core.model.muse.MuseCatalog.MODEL_IMAGE
+                else -> "gpt-image-1"
+            }
         val emptyHint = when {
             p.savedUntested && p.models.isNullOrEmpty() -> ModelsCopy.UNTESTED_NOTE
             p.models?.isEmpty() == true -> ModelsCopy.NO_LIST_NOTE

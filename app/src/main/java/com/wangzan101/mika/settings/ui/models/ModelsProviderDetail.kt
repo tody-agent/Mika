@@ -106,6 +106,10 @@ class ProviderDetailActions(
     /** 就地改这家的接口地址。 */
     val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
     val saveHeaders: (List<ProviderHttpHeader>, (Boolean) -> Unit) -> Unit = { _, done -> done(false) },
+    val addMuseWebView: () -> Unit = {},
+    val addMusePaste: () -> Unit = {},
+    val removeMuseAccount: (String) -> Unit = {},
+    val reactivateMuseAccounts: () -> Unit = {},
 )
 
 @Composable
@@ -311,6 +315,9 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         if (p.kind == ProviderConfig.Kind.ChatGpt) {
             GroupLabel(ModelsCopy.CONNECTION)
             ChatGptConnection(ui, state, actions)
+        } else if (p.kind == ProviderConfig.Kind.Muse) {
+            GroupLabel(ModelsCopy.CONNECTION)
+            MuseConnection(ui, p, state, actions)
         } else if (p.kind == ProviderConfig.Kind.Xai || p.signIn == ProviderStore.OPENROUTER_SIGN_IN) {
             GroupLabel(ModelsCopy.CONNECTION)
             AccountConnection(ui, p, state, actions)

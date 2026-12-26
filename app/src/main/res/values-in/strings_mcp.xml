@@ -113,4 +113,8 @@
     <string name="connect_step_url">URL</string>
     <string name="connect_step_code">Kode</string>
     <string name="connect_step_message">Petunjuk koneksi</string>
+    <string name="connect_way_muse">Konektor Kustom Meta Muse (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Penyiapan cepat Muse</string>
+    <string name="connect_muse_prompt_sub">Salin petunjuk untuk muse.ai Setelan → Connectors → Custom</string>
 </resources>

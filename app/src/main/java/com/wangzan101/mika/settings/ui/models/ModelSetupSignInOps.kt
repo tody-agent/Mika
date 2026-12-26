@@ -31,6 +31,10 @@ import com.wangzan101.mika.settings.rememberChatGptClient
 import com.wangzan101.mika.settings.signOutAccount
 import com.wangzan101.mika.settings.signOutChatGpt
 import com.wangzan101.mika.settings.signOutOpenRouter
+import com.wangzan101.mika.settings.connectMuseAccounts
+import com.wangzan101.mika.settings.removeMuseAccount
+import com.wangzan101.mika.settings.reactivateMuseAccounts
+import com.wangzan101.mika.settings.signOutMuse
 import com.wangzan101.mika.settings.xaiProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -189,3 +193,53 @@ fun ModelSetupViewModel.signOutChatGpt(providerId: String) {
         _state.update { snapshot(it.copy(chatGptRevokeUnconfirmed = !revoked, listing = it.listing - providerId)) }
     }
 }
+
+/** 导入一个或多个 Meta Muse Cookie / JSON 会话并自动校验、按需租用 Standard VM。 */
+fun ModelSetupViewModel.importMuseCookies(raw: String, onSuccess: (String) -> Unit = {}) {
+    if (_state.value.museBusy) return
+    _state.update { it.copy(museBusy = true, museError = null) }
+    scope.launch {
+        try {
+            val providerId = withContext(io) {
+                val entries = store.museRuntimes.importRawCookies(raw)
+                val p = store.connectMuseAccounts(entries)
+                if (!store.roles.value.hasMain) {
+                    val options = ModelOptions.ofProvider(p, store.list())
+                    val spark = com.wangzan101.mika.core.model.muse.MuseCatalog.MODEL_SPARK
+                    val defaultModel = options.firstOrNull { it.id == spark }?.id ?: ModelOptions.defaultMain(options)
+                    if (defaultModel != null) use(ModelRole.Main, p, defaultModel, options)
+                }
+                p.id
+            }
+            _state.update { snapshot(it.copy(museBusy = false, museError = null, formOpen = false, signedInProvider = providerId)) }
+            onSuccess(providerId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(museBusy = false, museError = e.message ?: e.javaClass.simpleName) }
+        }
+    }
+}
+
+fun ModelSetupViewModel.removeMuseAccount(providerId: String, accountId: String) {
+    scope.launch {
+        withContext(io) { store.removeMuseAccount(providerId, accountId) }
+        sync()
+    }
+}
+
+fun ModelSetupViewModel.reactivateMuseAccounts(providerId: String) {
+    scope.launch {
+        withContext(io) { store.reactivateMuseAccounts(providerId) }
+        sync()
+    }
+}
+
+fun ModelSetupViewModel.signOutMuse(providerId: String) {
+    scope.launch {
+        withContext(io) { store.signOutMuse(providerId) }
+        _state.update { snapshot(it.copy(listing = it.listing - providerId)) }
+    }
+}
+
+fun ModelSetupViewModel.dismissMuseError() = _state.update { it.copy(museError = null) }

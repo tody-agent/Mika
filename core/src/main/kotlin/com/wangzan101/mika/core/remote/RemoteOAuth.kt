@@ -68,19 +68,48 @@ class RemoteOAuth(
 
     init {
         runCatching { load()?.let { json.decodeFromString<Stored>(it) } }.getOrNull()?.clients?.forEach { clientMap[it.id] = it }
+        ensureBuiltInClients()
         publish()
     }
 
     /** 换一个授权码(设置页「换一个」,也在每次授权成功后自动换)。 */
     fun newCode() { mutableCode.value = newDigits() }
 
-    @Synchronized fun remove(id: String) { if (clientMap.remove(id) != null) persist() }
+    @Synchronized fun remove(id: String) {
+        if (id == MUSE_CLIENT_ID) {
+            clientMap[MUSE_CLIENT_ID] = builtInMuseClient()
+            pending.entries.removeAll { it.value.client == MUSE_CLIENT_ID }
+            persist()
+            return
+        }
+        if (clientMap.remove(id) != null) persist()
+    }
 
     @Synchronized fun revokeAll() {
         clientMap.entries.removeAll { it.value.approvedAt != null }
         pending.clear()
+        ensureBuiltInClients()
         persist()
     }
+
+    private fun ensureBuiltInClients() {
+        val existing = clientMap[MUSE_CLIENT_ID]
+        clientMap[MUSE_CLIENT_ID] = if (existing == null) {
+            builtInMuseClient()
+        } else {
+            existing.copy(
+                name = existing.name.ifBlank { MUSE_CLIENT_NAME },
+                redirects = (existing.redirects + MUSE_REDIRECT_URIS).distinct(),
+            )
+        }
+    }
+
+    private fun builtInMuseClient() = Client(
+        id = MUSE_CLIENT_ID,
+        name = MUSE_CLIENT_NAME,
+        redirects = MUSE_REDIRECT_URIS,
+        createdAt = 0L,
+    )
 
     /** 401 时告诉客户端去哪找授权服务(MCP 授权规范的 resource_metadata)。没配对时给普通的 Bearer。 */
     fun challenge(): String = issuer()?.let { "Bearer resource_metadata=\"$it$RESOURCE_METADATA\"" } ?: "Bearer"
@@ -122,7 +151,7 @@ class RemoteOAuth(
                 "POST" -> authorizeSubmit(req, base)
                 else -> methodNotAllowed("GET, POST")
             }
-            TOKEN -> post(req) { token(form(req.body.toString(Charsets.UTF_8))) }
+            TOKEN -> post(req) { token(req, form(req.body.toString(Charsets.UTF_8))) }
             else -> notFound()
         }
     }
@@ -135,7 +164,11 @@ class RemoteOAuth(
         putJsonArray("response_types_supported") { add(JsonPrimitive("code")) }
         putJsonArray("grant_types_supported") { add(JsonPrimitive("authorization_code")); add(JsonPrimitive("refresh_token")) }
         putJsonArray("code_challenge_methods_supported") { add(JsonPrimitive("S256")) }
-        putJsonArray("token_endpoint_auth_methods_supported") { add(JsonPrimitive("none")) }
+        putJsonArray("token_endpoint_auth_methods_supported") {
+            add(JsonPrimitive("none"))
+            add(JsonPrimitive("client_secret_basic"))
+            add(JsonPrimitive("client_secret_post"))
+        }
         put("authorization_response_iss_parameter_supported", true)
     }
 
@@ -152,8 +185,8 @@ class RemoteOAuth(
         synchronized(this) {
             // 没授权过的登记最多留 [MAX_PENDING] 个、7 天;谁都能登记,不能让它把存储撑大
             val now = clock()
-            clientMap.entries.removeAll { it.value.approvedAt == null && now - it.value.createdAt > 7 * DAY }
-            val unapproved = clientMap.values.filter { it.approvedAt == null }.sortedBy { it.createdAt }
+            clientMap.entries.removeAll { it.value.id != MUSE_CLIENT_ID && it.value.approvedAt == null && now - it.value.createdAt > 7 * DAY }
+            val unapproved = clientMap.values.filter { it.id != MUSE_CLIENT_ID && it.approvedAt == null }.sortedBy { it.createdAt }
             unapproved.take((unapproved.size - MAX_PENDING + 1).coerceAtLeast(0)).forEach { clientMap.remove(it.id) }
             clientMap[client.id] = client
             persist()
@@ -248,9 +281,15 @@ class RemoteOAuth(
 
     // ---- 令牌 ----
 
-    private fun token(p: Map<String, String>): HttpResponse {
+    private fun token(req: HttpRequest, p: Map<String, String>): HttpResponse {
         val now = clock()
-        val clientId = p["client_id"] ?: return oauthError(400, "invalid_client", "client_id is required")
+        val (basicId, malformedBasic) = basicClientId(req)
+        if (malformedBasic) return oauthError(401, "invalid_client", "Malformed Basic authorization")
+        val formId = p["client_id"]?.takeIf { it.isNotEmpty() }
+        if (basicId != null && formId != null && basicId != formId) {
+            return oauthError(400, "invalid_client", "Mismatched client_id")
+        }
+        val clientId = formId ?: basicId ?: return oauthError(400, "invalid_client", "client_id is required")
         synchronized(this) {
             val client = clientMap[clientId] ?: return oauthError(400, "invalid_client", "Unknown client")
             return when (p["grant_type"]) {
@@ -356,12 +395,31 @@ class RemoteOAuth(
         )
     }
 
+    private fun basicClientId(req: HttpRequest): Pair<String?, Boolean> {
+        val auth = req.header("authorization")?.trim() ?: return null to false
+        if (!auth.startsWith("Basic ", ignoreCase = true)) return null to false
+        val encoded = auth.substring(6).trim()
+        val decoded = runCatching { Base64.getDecoder().decode(encoded).toString(Charsets.UTF_8) }.getOrNull()
+            ?: return null to true
+        val colon = decoded.indexOf(':')
+        if (colon < 0) return null to true
+        val rawId = runCatching { URLDecoder.decode(decoded.substring(0, colon), Charsets.UTF_8) }.getOrNull()
+            ?: return null to true
+        return rawId.takeIf { it.isNotEmpty() } to rawId.isEmpty()
+    }
+
     companion object {
         const val RESOURCE_METADATA = "/.well-known/oauth-protected-resource"
         const val SERVER_METADATA = "/.well-known/oauth-authorization-server"
         const val REGISTER = "/oauth/register"
         const val AUTHORIZE = "/oauth/authorize"
         const val TOKEN = "/oauth/token"
+        const val MUSE_CLIENT_ID = "mika-muse"
+        const val MUSE_CLIENT_NAME = "Meta Muse"
+        val MUSE_REDIRECT_URIS = listOf(
+            "https://muse.ai/api/hatch/oauth/callback",
+            "https://agent.meta.ai/api/hatch/oauth/callback",
+        )
         private const val DAY = 24 * 3600_000L
         const val ACCESS_TTL = 3600_000L
         const val REFRESH_TTL = 90 * DAY

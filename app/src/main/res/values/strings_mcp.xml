@@ -113,4 +113,8 @@
     <string name="connect_step_url">URL</string>
     <string name="connect_step_code">Code</string>
     <string name="connect_step_message">Setup instructions</string>
+    <string name="connect_way_muse">Meta Muse Custom Connector (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">One-tap Muse setup</string>
+    <string name="connect_muse_prompt_sub">Copy instructions for muse.ai Settings → Connectors → Custom</string>
 </resources>

@@ -33,12 +33,13 @@ enum class ImageProtocol(val wire: String) {
     Zhipu("zhipu-images"),
     SiliconFlow("siliconflow-images"),
     MiniMax("minimax-image"),
-    Xai("xai-images");
+    Xai("xai-images"),
+    MuseWeb("muse-web");
 
     /** 不是 OpenAI / Gemini 的那几种,由 [com.wangzan101.mika.core.model.VendorImageModel] 发。 */
     val dialect: com.wangzan101.mika.core.model.ImageDialect?
         get() = when (this) {
-            OpenAiImages, GeminiImage -> null
+            OpenAiImages, GeminiImage, MuseWeb -> null
             DashScope -> com.wangzan101.mika.core.model.ImageDialect.DashScope
             Seedream -> com.wangzan101.mika.core.model.ImageDialect.Seedream
             Zhipu -> com.wangzan101.mika.core.model.ImageDialect.Zhipu
@@ -102,6 +103,10 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
             ImageProtocol.OpenAiImages -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,
                 aspects = setOf(ImageAspect.Square, ImageAspect.Portrait, ImageAspect.Landscape),
+            )
+            ImageProtocol.MuseWeb -> ImageCapabilities(
+                supportsEdit = true, maxReferences = 10, maxCount = 1,
+                aspects = ImageAspect.entries.toSet(),
             )
             else -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,

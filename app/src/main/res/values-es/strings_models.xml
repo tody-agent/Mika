@@ -331,4 +331,20 @@
     <string name="image_none_connected">Ninguno de tus proveedores puede crear imágenes todavía.</string>
     <string name="video_none_connected">Ninguno de tus proveedores puede crear vídeos todavía.</string>
     <string name="media_add_provider_sub">Abre el directorio filtrado por «%1$s»</string>
+    <string name="signin_row_muse">Usa las cookies de tu cuenta Meta Muse (en el dispositivo, sin servidor)</string>
+    <string name="signin_muse_title">Conectar Meta Muse</string>
+    <string name="signin_muse_body">Inicia sesión en muse.ai aquí para capturar las cookies automáticamente en tu teléfono, o pega una o varias cookies exportadas para rotarlas.</string>
+    <string name="signin_muse_note">Funciona directamente en tu teléfono mediante Hatch Noise WebSocket con respaldo automático de WebView para cuentas CVM. Admite chat, herramientas, imágenes y video.</string>
+    <string name="signin_muse_start_webview">Iniciar sesión en muse.ai</string>
+    <string name="signin_muse_paste_button">Pegar cookies / JSON</string>
+    <string name="signin_muse_paste_hint">Pega el encabezado Cookie, objeto JSON o matriz EditThisCookie</string>
+    <string name="signin_muse_import_action">Verificar y añadir</string>
+    <string name="signin_muse_verifying">Verificando sesión de Muse…</string>
+    <string name="signin_muse_add_account">Añadir cuenta</string>
+    <string name="signin_muse_pool_label">Grupo de cuentas</string>
+    <string name="signin_muse_status_cooldown">En espera</string>
+    <string name="signin_muse_status_video_limit">Límite de video</string>
+    <string name="signin_muse_status_expired">Caducada</string>
+    <string name="signin_muse_reactivate">Reactivar todas</string>
+    <string name="signin_muse_open_site">Abrir muse.ai</string>
 </resources>

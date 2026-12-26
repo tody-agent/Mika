@@ -113,4 +113,8 @@
     <string name="connect_step_url">网址</string>
     <string name="connect_step_code">授权码</string>
     <string name="connect_step_message">连接说明</string>
+    <string name="connect_way_muse">Meta Muse 自定义连接器（网址 + Client ID / 令牌）</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Muse 一键配置说明</string>
+    <string name="connect_muse_prompt_sub">复制 muse.ai 设置 → Connectors → Custom 配置指引</string>
 </resources>

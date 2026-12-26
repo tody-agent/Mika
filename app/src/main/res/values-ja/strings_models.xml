@@ -321,4 +321,20 @@
     <string name="image_none_connected">接続済みのプロバイダーに画像を作れるものはまだありません。</string>
     <string name="video_none_connected">接続済みのプロバイダーに動画を作れるものはまだありません。</string>
     <string name="media_add_provider_sub">「%1$s」で絞り込んだ一覧を開きます</string>
+    <string name="signin_row_muse">Meta Muse アカウントの Cookie を使用（端末完結・サーバー不要）</string>
+    <string name="signin_muse_title">Meta Muse に接続</string>
+    <string name="signin_muse_body">このシート内で muse.ai にログインして Cookie を自動取得するか、エクスポートした Cookie を貼り付けて複数アカウントを切り替えます。</string>
+    <string name="signin_muse_note">Hatch Noise WebSocket で端末から直接接続し、CVM アカウントは自動で WebView にフォールバックします。チャット・ツール呼び出し・画像・動画に対応。</string>
+    <string name="signin_muse_start_webview">muse.ai にログイン</string>
+    <string name="signin_muse_paste_button">Cookie / JSON を貼り付け</string>
+    <string name="signin_muse_paste_hint">Cookie ヘッダー、JSON オブジェクト、または EditThisCookie 配列を貼り付け</string>
+    <string name="signin_muse_import_action">確認して追加</string>
+    <string name="signin_muse_verifying">Muse セッションを確認中…</string>
+    <string name="signin_muse_add_account">アカウントを追加</string>
+    <string name="signin_muse_pool_label">アカウントプール</string>
+    <string name="signin_muse_status_cooldown">待機中</string>
+    <string name="signin_muse_status_video_limit">動画上限</string>
+    <string name="signin_muse_status_expired">期限切れ</string>
+    <string name="signin_muse_reactivate">すべて再有効化</string>
+    <string name="signin_muse_open_site">muse.ai を開く</string>
 </resources>

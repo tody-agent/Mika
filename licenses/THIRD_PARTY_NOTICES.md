@@ -658,3 +658,43 @@ IN THE SOFTWARE.
 - Project: https://github.com/tesseract-ocr/tessdata_fast
 - Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
 - License: Apache-2.0
+
+## muse2api (Meta Muse Hatch Protocol & Emulated Tool-Calling)
+
+- Sources:
+  - https://github.com/lichao199208/muse2api (`MIT License`, Copyright (c) 2026 MUSE2API Authors)
+  - https://github.com/www222fff/muse2api (`MIT License`, Copyright (c) 2026 www222fff)
+- License: MIT
+- Usage: Pure-Kotlin adaptation of the Hatch Noise_XX_25519_AESGCM_SHA256 transport, protobuf framing,
+  session/lease-vm/token HTTP bootstrap, emulated tool-calling prompt/extraction/stream filtering, and
+  offscreen WebView fallback DOM driver:
+  - `core/src/main/kotlin/com/wangzan101/mika/core/model/muse/`
+  - `core/src/main/proto/hatch/noise/hatch.proto`
+  - `app/src/main/java/com/wangzan101/mika/settings/MuseWebViewFallback.kt`
+- License text:
+
+```text
+MIT License
+
+Copyright (c) 2026 MUSE2API Authors
+Copyright (c) 2026 www222fff
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+

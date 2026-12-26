@@ -113,4 +113,8 @@
     <string name="connect_step_url">網址</string>
     <string name="connect_step_code">授權碼</string>
     <string name="connect_step_message">連接說明</string>
+    <string name="connect_way_muse">Meta Muse 自訂連接器（網址 + Client ID / 權杖）</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Muse 一鍵設定說明</string>
+    <string name="connect_muse_prompt_sub">複製 muse.ai 設定 → Connectors → Custom 設定指引</string>
 </resources>

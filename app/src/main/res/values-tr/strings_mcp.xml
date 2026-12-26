@@ -113,4 +113,8 @@
     <string name="connect_step_url">URL</string>
     <string name="connect_step_code">Kod</string>
     <string name="connect_step_message">Bağlantı talimatları</string>
+    <string name="connect_way_muse">Meta Muse Özel Bağlayıcı (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Hızlı Muse kurulumu</string>
+    <string name="connect_muse_prompt_sub">muse.ai Ayarlar → Connectors → Custom talimatlarını kopyala</string>
 </resources>

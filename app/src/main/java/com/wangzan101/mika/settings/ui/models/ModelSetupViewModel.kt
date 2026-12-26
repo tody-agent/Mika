@@ -9,6 +9,7 @@ import com.wangzan101.mika.settings.chatGptProvider
 import com.wangzan101.mika.settings.chatGptSession
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.openRouterAccount
+import com.wangzan101.mika.settings.musePool
 import com.wangzan101.mika.settings.providerKeys
 import com.wangzan101.mika.settings.providerHeaders
 import com.wangzan101.mika.settings.rejectedProviderKeys
@@ -133,6 +134,9 @@ class ModelSetupViewModel(
                 store.accountSession(p.id).let { SubscriptionAccount(it?.label.orEmpty(), it?.signedIn == true) }
             },
             openRouterAccount = store.openRouterAccount()?.let { p -> SubscriptionAccount("", store.hasKey(p.id)) },
+            musePool = store.providers.value.firstOrNull { it.kind == com.wangzan101.mika.settings.ProviderConfig.Kind.Muse }?.let { p ->
+                store.musePool(p.id)
+            },
             speech = speech?.choice?.value ?: SpeechChoice.Auto,
             systemSpeech = systemSpeech(),
             sttCatalog = stt?.takeIf { it.migrated }?.catalog?.state?.value,

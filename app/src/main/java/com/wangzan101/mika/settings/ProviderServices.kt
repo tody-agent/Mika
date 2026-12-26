@@ -284,12 +284,16 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
  * 这家服务商能不能出图。认得出是哪一家([Vendors.of])时照服务商表:表里写了出图才算(只能聊天的一家不会被当成能出图);
  * 认不出的自定义地址(中转、自建)可能转发出图,接口说 OpenAI / Gemini 的照旧给用户选。
  */
-fun Provider.canGenerateImages(): Boolean = Vendors.of(this)?.let { it.imageFor(this) != null }
-    ?: (kind == ProviderConfig.Kind.OpenAiCompat || kind == ProviderConfig.Kind.Gemini || kind == ProviderConfig.Kind.OpenAiResponses)
+fun Provider.canGenerateImages(): Boolean =
+    if (kind == ProviderConfig.Kind.Muse) true
+    else Vendors.of(this)?.let { it.imageFor(this) != null }
+        ?: (kind == ProviderConfig.Kind.OpenAiCompat || kind == ProviderConfig.Kind.Gemini || kind == ProviderConfig.Kind.OpenAiResponses)
 
 /** 已有服务商出图走哪种接口:服务商表写明的那种;自定义地址 Gemini 走 Gemini 图像,其他走 OpenAI Images。 */
-fun Provider.imageProtocol(): ImageProtocol = Vendors.of(this)?.imageFor(this)?.protocol
-    ?: if (kind == ProviderConfig.Kind.Gemini) ImageProtocol.GeminiImage else ImageProtocol.OpenAiImages
+fun Provider.imageProtocol(): ImageProtocol =
+    if (kind == ProviderConfig.Kind.Muse) ImageProtocol.MuseWeb
+    else Vendors.of(this)?.imageFor(this)?.protocol
+        ?: if (kind == ProviderConfig.Kind.Gemini) ImageProtocol.GeminiImage else ImageProtocol.OpenAiImages
 
 /**
  * 图片生成用的模型。[choice] 指向用户在图片页添加的服务时，地址、Key 取那个服务([settings]);
@@ -300,6 +304,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     if (choice.model.isBlank()) return null
     val client = modelHttp.newBuilder().readTimeout(180, TimeUnit.SECONDS).build()
     settings?.service(choice.providerId)?.let { service ->
+        if (service.protocol == ImageProtocol.MuseWeb) return null
         val key = settings.serviceKey(service.id)
         val header = headers(null, ModelSession.fresh())
         return when (service.protocol) {
@@ -309,6 +314,10 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
         }
     }
     val p = provider(choice.providerId)?.takeIf { it.canGenerateImages() } ?: return null
+    if (p.kind == ProviderConfig.Kind.Muse) {
+        if (musePool(p.id).accounts.none { !it.disabled }) return null
+        return com.wangzan101.mika.core.model.muse.MuseImageModel(choice.model, capabilities, museRuntimes.runtimeFor(p.id))
+    }
     // 服务商存着多把 Key 时每次生成现取池里的一把,被拒(429/401/403)记账换下一把;整串连起来的 Key 绝不当成一把发出去
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
@@ -318,6 +327,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         ImageProtocol.GeminiImage -> GeminiImageModel(p.baseUrl, key.orEmpty(), choice.model, capabilities, client, header,
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
+        ImageProtocol.MuseWeb -> null
         else -> com.wangzan101.mika.core.model.VendorImageModel(p.imageProtocol().dialect!!, p.baseUrl, key, choice.model, capabilities, client, header,
             keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
     }
@@ -334,6 +344,10 @@ fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = nu
         as? VideoSelection.Ready ?: return null
     val target = ready.target
     val p = target.provider
+    if (p?.kind == ProviderConfig.Kind.Muse) {
+        if (musePool(p.id).accounts.none { !it.disabled }) return null
+        return com.wangzan101.mika.core.model.muse.MuseVideoModel(ready.model, ready.capabilities, museRuntimes.runtimeFor(p.id))
+    }
     val pool = p?.let { keyRotation(it.id) }
     val raw = if (p == null) settings?.serviceKey(target.id) else pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     val key = raw?.trim()?.takeIf { it.isNotEmpty() && ApiKeyText.isHeaderLegal(it) } ?: return null
@@ -353,7 +367,7 @@ suspend fun ProviderStore.probe(
     model: String, endpoint: ModelEndpoint?, caps: Capabilities,
     providerId: String = "",
 ): ProbeResult {
-    val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
+    val probeKey = if (kind == ProviderConfig.Kind.Muse) apiKey else apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
     val session = ModelSession.fresh()
     val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(
@@ -389,6 +403,10 @@ suspend fun ProviderStore.listModels(
 
 /** 重新列一个已连接服务商的模型:用存着的 Key;订阅登录用访问令牌(快过期先换新的)。 */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
+    if (p.kind == ProviderConfig.Kind.Muse) {
+        return if (musePool(p.id).accounts.isEmpty()) ModelListResult.Failed(ListFailure.Auth)
+        else ModelListResult.Ok(com.wangzan101.mika.core.model.muse.MuseCatalog.listedModels())
+    }
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKeys(p.id).firstOrNull()
         return listModels(p.kind, p.baseUrl, key, p.sessionHeader, p.id)

@@ -346,4 +346,20 @@
     <string name="image_none_connected">لا يوجد بين المزوّدين المتصلين من يمكنه إنشاء الصور بعد.</string>
     <string name="video_none_connected">لا يوجد بين المزوّدين المتصلين من يمكنه إنشاء الفيديو بعد.</string>
     <string name="media_add_provider_sub">يفتح الدليل مصفّى على «%1$s»</string>
+    <string name="signin_row_muse">يستخدم ملفات تعريف ارتباط Meta Muse (على الجهاز دون خادم)</string>
+    <string name="signin_muse_title">ربط Meta Muse</string>
+    <string name="signin_muse_body">سجّل الدخول إلى muse.ai داخل هذه النافذة لالتقاط ملفات الجلسة تلقائيًا على هاتفك، أو الصق عدة ملفات تعريف ارتباط للتبديل بينها.</string>
+    <string name="signin_muse_note">يعمل مباشرة على هاتفك عبر Hatch Noise WebSocket مع بديل WebView تلقائي لحسابات CVM. يدعم المحادثة واستدعاء الأدوات والصور والفيديو.</string>
+    <string name="signin_muse_start_webview">تسجيل الدخول في muse.ai</string>
+    <string name="signin_muse_paste_button">لصق Cookie / JSON</string>
+    <string name="signin_muse_paste_hint">الصق ترويسة Cookie أو كائن JSON أو مصفوفة EditThisCookie</string>
+    <string name="signin_muse_import_action">تحقق وإضافة</string>
+    <string name="signin_muse_verifying">جارٍ التحقق من جلسة Muse…</string>
+    <string name="signin_muse_add_account">إضافة حساب</string>
+    <string name="signin_muse_pool_label">مجموعة الحسابات</string>
+    <string name="signin_muse_status_cooldown">فترة انتظار</string>
+    <string name="signin_muse_status_video_limit">حد الفيديو</string>
+    <string name="signin_muse_status_expired">منتهي الصلاحية</string>
+    <string name="signin_muse_reactivate">إعادة تفعيل الكل</string>
+    <string name="signin_muse_open_site">فتح muse.ai</string>
 </resources>

@@ -113,4 +113,8 @@
     <string name="connect_step_url">العنوان</string>
     <string name="connect_step_code">الرمز</string>
     <string name="connect_step_message">تعليمات الاتصال</string>
+    <string name="connect_way_muse">موصل Meta Muse المخصّص (الرابط + Client ID / رمز)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">إعداد Muse السريع</string>
+    <string name="connect_muse_prompt_sub">نسخ تعليمات muse.ai الإعدادات ← Connectors ← Custom</string>
 </resources>

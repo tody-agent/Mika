@@ -20,6 +20,8 @@ import com.wangzan101.mika.settings.removeProviderKey
 import com.wangzan101.mika.settings.setProviderNickname
 import com.wangzan101.mika.settings.signOutAccount
 import com.wangzan101.mika.settings.signOutChatGpt
+import com.wangzan101.mika.settings.musePool
+import com.wangzan101.mika.settings.signOutMuse
 import com.wangzan101.mika.settings.updateProviderBaseUrl
 import com.wangzan101.mika.settings.updateProviderKey
 import com.wangzan101.mika.settings.setProviderHeaders
@@ -97,6 +99,7 @@ fun ModelSetupViewModel.ensureListed() {
 internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) store.hasKey(p.id) else when (p.kind) {
     ProviderConfig.Kind.ChatGpt -> store.chatGptSession(p.id)?.signedIn == true
     ProviderConfig.Kind.Xai -> store.accountSession(p.id)?.signedIn == true
+    ProviderConfig.Kind.Muse -> store.musePool(p.id).accounts.isNotEmpty()
     else -> true
 }
 
@@ -173,6 +176,7 @@ fun ModelSetupViewModel.removeProvider(providerId: String) {
             when (store.provider(providerId)?.kind) {
                 ProviderConfig.Kind.ChatGpt -> store.signOutChatGpt(providerId)
                 ProviderConfig.Kind.Xai -> store.signOutAccount(providerId)
+                ProviderConfig.Kind.Muse -> store.signOutMuse(providerId)
                 else -> Unit
             }
             // OpenRouter 授权来的 Key 随服务商一起删;OpenRouter 那边的 Key 要用户自己到 Keys 页面删

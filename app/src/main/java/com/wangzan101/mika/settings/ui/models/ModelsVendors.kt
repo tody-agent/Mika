@@ -74,8 +74,10 @@ internal fun abilityLine(list: List<Ability>): String =
     stringResource(R.string.vendor_can, list.map { abilityName(it) }.joinToString(" · "))
 
 /** 已添加的聊天服务商这把 Key 能用来做的事:表里和聊天同一把 Key 的那几样;认不出是哪一家的只算聊天(能出图的另算)。 */
-internal fun Provider.keyAbilities(): List<Ability> = Vendors.of(this)?.let { v -> v.abilities.filter(v::sharesKey) }
-    ?: listOfNotNull(Ability.Chat, Ability.Image.takeIf { canGenerateImages() })
+internal fun Provider.keyAbilities(): List<Ability> =
+    if (kind == com.wangzan101.mika.settings.ProviderConfig.Kind.Muse) listOf(Ability.Chat, Ability.Image, Ability.Video)
+    else Vendors.of(this)?.let { v -> v.abilities.filter(v::sharesKey) }
+        ?: listOfNotNull(Ability.Chat, Ability.Image.takeIf { canGenerateImages() })
 
 /**
  * 从别的页(图片、视频页的「更多能做这件事的服务商」)要求打开模型页的服务商目录,并按这一样筛好。

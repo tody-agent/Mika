@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui.models
 
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -97,4 +98,106 @@ internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?,
         DetailNote(ModelsCopy.XAI_403_LINK, ModelsCopy.XAI_403_NOTE, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).testTag("account-403-note"))
     }
     failure?.let { FooterNote(it, color = c.bad) }
+}
+
+/**
+ * Meta Muse 1B 号池详情卡片:显示池内各账号状态(可用/冷却/视频限额/已过期),
+ * 并提供 WebView 自动抓 Cookie 新增账号、粘贴 Cookie/JSON 批量导入、重置冷却、设为默认主模型与退出。
+ */
+@Composable
+internal fun MuseConnection(
+    ui: ModelSetupUi,
+    p: Provider,
+    state: ListState?,
+    actions: ProviderDetailActions,
+) {
+    val c = MikaTheme.colors
+    val now = System.currentTimeMillis()
+    val accounts = ui.musePool?.accounts.orEmpty()
+    val signedIn = accounts.isNotEmpty()
+    val hasIssues = accounts.any { it.needsReauth || now < it.textCooldownUntilMs || now < it.videoCooldownUntilMs }
+
+    GroupCard(note = if (signedIn) com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_note) else null) {
+        ListRow(null, ModelsCopy.STATUS, first = true) {
+            when {
+                !signedIn -> RowValue(ModelsCopy.CHATGPT_SIGNED_OUT, ValueTone.Warn)
+                state == ListState.Running -> RowValue(ModelsCopy.LISTING)
+                state is ListState.Failed -> RowValue(ModelsCopy.LIST_FAILED, ValueTone.Bad)
+                else -> RowValue(ModelsCopy.CHATGPT_SIGNED_IN, ValueTone.Ok)
+            }
+        }
+        ListRow(null, com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_pool_label)) {
+            RowValue(accounts.size.toString())
+        }
+        accounts.forEachIndexed { idx, acc ->
+            val (statusText, tone) = when {
+                acc.needsReauth -> com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_status_expired) to ValueTone.Bad
+                now < acc.textCooldownUntilMs -> com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_status_cooldown) to ValueTone.Warn
+                now < acc.videoCooldownUntilMs -> com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_status_video_limit) to ValueTone.Warn
+                else -> com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.model_key_active) to ValueTone.Ok
+            }
+            ListRow(
+                null,
+                acc.label.ifBlank { "Muse ${idx + 1}" },
+                acc.vmType?.takeIf { it.isNotBlank() },
+                modifier = Modifier.testTag("muse-account-$idx"),
+            ) {
+                RowValue(statusText, tone)
+                androidx.compose.material3.Text(
+                    com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.model_key_remove),
+                    color = c.bad,
+                    style = com.wangzan101.mika.ui.theme.MikaType.Caption,
+                    modifier = Modifier
+                        .clickable { actions.removeMuseAccount(acc.id) }
+                        .padding(start = 12.dp, top = 2.dp, bottom = 2.dp)
+                        .testTag("muse-remove-$idx"),
+                )
+            }
+        }
+    }
+    GroupCard {
+        val isMain = ui.configFor(ModelRole.Main)?.providerId == p.id
+        if (signedIn && !isMain && ui.options(p).isNotEmpty()) {
+            val pick = ui.manualPick[p.id]
+            ListRow(
+                null, ModelsCopy.SET_MAIN, if (pick == ListState.Running) ModelSetupCopy.TESTING else ModelsCopy.SET_MAIN_NOTE,
+                first = true, onClick = { if (pick != ListState.Running) actions.useAsMain() },
+            ) { RowChevron() }
+        }
+        ListRow(
+            null,
+            com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_add_account),
+            first = !(signedIn && !isMain && ui.options(p).isNotEmpty()),
+            titleColor = c.ink,
+            onClick = actions.addMuseWebView,
+            modifier = Modifier.testTag("muse-add-webview"),
+        ) { RowChevron() }
+        ListRow(
+            null,
+            com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_paste_button),
+            titleColor = c.ink,
+            onClick = actions.addMusePaste,
+            modifier = Modifier.testTag("muse-add-paste"),
+        ) { RowChevron() }
+        if (hasIssues) {
+            ListRow(
+                null,
+                com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_reactivate),
+                titleColor = c.ink,
+                onClick = actions.reactivateMuseAccounts,
+                modifier = Modifier.testTag("muse-reactivate"),
+            )
+        }
+        ListRow(
+            null,
+            com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.signin_muse_open_site),
+            titleColor = c.ink,
+            onClick = actions.manageUsage,
+        ) { RowChevron() }
+        if (signedIn) {
+            ListRow(null, ModelsCopy.CHATGPT_SIGN_OUT, titleColor = c.bad, onClick = actions.signOut)
+        }
+    }
+    (ui.manualPick[p.id] as? ListState.Failed)?.let { FooterNote(it.message, Modifier.testTag("set-main-failed"), color = c.bad) }
+    ui.museError?.let { FooterNote(it, color = c.bad) }
 }

@@ -351,5 +351,13 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT, promptCacheKey = setup.promptCacheKey)
+        ProviderConfig.Kind.Muse ->
+            com.wangzan101.mika.core.model.muse.MuseChatModel(
+                name = cfg.model,
+                capabilities = caps,
+                runtime = museRuntimes.runtimeFor(cfg.providerId, cfg.baseUrl.takeIf { it.isNotBlank() }),
+                sessionKey = setup.promptCacheKey,
+                timeoutMs = (setup.readTimeoutSeconds?.takeIf { it in MODEL_READ_TIMEOUT_SECONDS } ?: 180) * 1_000L,
+            )
     }
 }

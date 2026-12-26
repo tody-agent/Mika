@@ -39,6 +39,7 @@ import com.wangzan101.mika.settings.accountSession
 import com.wangzan101.mika.settings.chatGptSession
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.listModels
+import com.wangzan101.mika.settings.musePool
 import com.wangzan101.mika.settings.rememberModels
 import com.wangzan101.mika.ui.components.BarIconButton
 import com.wangzan101.mika.ui.components.FooterNote
@@ -112,6 +113,7 @@ internal class MediaCatalogLoader(
     fun canList(p: Provider): Boolean = if (p.signIn != null) store.hasKey(p.id) else when (p.kind) {
         ProviderConfig.Kind.ChatGpt -> store.chatGptSession(p.id)?.signedIn == true
         ProviderConfig.Kind.Xai -> store.accountSession(p.id)?.signedIn == true
+        ProviderConfig.Kind.Muse -> store.musePool(p.id).accounts.isNotEmpty()
         else -> true
     }
 

@@ -322,4 +322,20 @@
     <string name="image_none_connected">已接的服务商里还没有能出图的。</string>
     <string name="video_none_connected">已接的服务商里还没有能做视频的。</string>
     <string name="media_add_provider_sub">打开目录，已筛好「%1$s」</string>
+    <string name="signin_row_muse">使用 Meta Muse 账号 Cookie（本机直连，无需服务器）</string>
+    <string name="signin_muse_title">连接 Meta Muse</string>
+    <string name="signin_muse_body">在此页登录 muse.ai 自动获取本机会话 Cookie，或粘贴一份或多份导出的 Cookie 进行多账号轮换。</string>
+    <string name="signin_muse_note">直接在手机上通过 Hatch Noise WebSocket 连接，CVM 账号自动切换 WebView 兜底。支持对话、工具调用、生图和视频。</string>
+    <string name="signin_muse_start_webview">登录 muse.ai</string>
+    <string name="signin_muse_paste_button">粘贴 Cookie / JSON</string>
+    <string name="signin_muse_paste_hint">粘贴 Cookie 请求头、JSON 对象或 EditThisCookie 数组</string>
+    <string name="signin_muse_import_action">验证并添加</string>
+    <string name="signin_muse_verifying">正在验证 Muse 会话…</string>
+    <string name="signin_muse_add_account">添加账号</string>
+    <string name="signin_muse_pool_label">账号池</string>
+    <string name="signin_muse_status_cooldown">冷却中</string>
+    <string name="signin_muse_status_video_limit">视频额度已满</string>
+    <string name="signin_muse_status_expired">已过期</string>
+    <string name="signin_muse_reactivate">全部重新启用</string>
+    <string name="signin_muse_open_site">打开 muse.ai</string>
 </resources>

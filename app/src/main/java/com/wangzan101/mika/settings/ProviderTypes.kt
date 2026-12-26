@@ -33,7 +33,7 @@ data class ProviderConfig(
      * [Xai] 同样是账号登录(设备码),凭据是登录不是 API Key,调用 xAI 自己的 Responses 接口。
      */
     enum class Kind {
-        OpenAiCompat, Anthropic, Gemini, OpenAiResponses, ChatGpt, Xai;
+        OpenAiCompat, Anthropic, Gemini, OpenAiResponses, ChatGpt, Xai, Muse;
 
         /**
          * 这个接口类型发请求走哪种协议。用它筛掉接口写明了不支持的模型,见 [com.wangzan101.mika.settings.ui.models.ModelSetupViewModel]
@@ -42,7 +42,7 @@ data class ProviderConfig(
          */
         val protocol: ModelProtocol
             get() = when (this) {
-                OpenAiCompat -> ModelProtocol.ChatCompletions
+                OpenAiCompat, Muse -> ModelProtocol.ChatCompletions
                 Anthropic -> ModelProtocol.Messages
                 Gemini -> ModelProtocol.GenerateContent
                 OpenAiResponses, ChatGpt, Xai -> ModelProtocol.Responses
@@ -147,7 +147,7 @@ data class Provider(
      * [verifiedModels] 里。账号登录的那几家模型名是固定的,不算。服务商页对这样在用的模型给「重新测试」。
      */
     fun untested(model: String): Boolean =
-        kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && models?.isEmpty() == true && model !in verifiedModels
+        kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && kind != ProviderConfig.Kind.Muse && models?.isEmpty() == true && model !in verifiedModels
 }
 
 /** 就地修改服务商接口地址的结果。 */

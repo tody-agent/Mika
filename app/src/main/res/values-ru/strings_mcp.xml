@@ -113,4 +113,8 @@
     <string name="connect_step_url">Адрес</string>
     <string name="connect_step_code">Код</string>
     <string name="connect_step_message">Инструкция для подключения</string>
+    <string name="connect_way_muse">Пользовательский коннектор Meta Muse (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Быстрая настройка Muse</string>
+    <string name="connect_muse_prompt_sub">Скопировать инструкцию для muse.ai Настройки → Connectors → Custom</string>
 </resources>

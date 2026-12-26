@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 // 服务商存储:API Key 的增删、轮换与额度连接
 /** 服务商的所有配置密钥 (KeyPool)。 */
 fun ProviderStore.providerKeys(providerId: String): List<String> {
+    if (provider(providerId)?.kind == ProviderConfig.Kind.Muse) return emptyList()
     val raw = providerKey(providerId) ?: return emptyList()
     return KeyPoolManager.shared.parseKeys(raw)
 }
@@ -94,7 +95,9 @@ internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     writeAtomically(keyFile, keysJson())
     val revisions = _providerKeyRevisions.value
     _providerKeyRevisions.value = revisions + (providerId to ((revisions[providerId] ?: 0L) + 1))
-    KeyPoolManager.shared.register(providerId, apiKey)
+    if (provider(providerId)?.kind != ProviderConfig.Kind.Muse) {
+        KeyPoolManager.shared.register(providerId, apiKey)
+    }
 }
 
 /** 换掉一个服务商的 Key(它下面的模型都用这一个)。 */

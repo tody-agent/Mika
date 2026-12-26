@@ -319,4 +319,20 @@
     <string name="image_none_connected">Belum ada penyedia terhubung yang bisa membuat gambar.</string>
     <string name="video_none_connected">Belum ada penyedia terhubung yang bisa membuat video.</string>
     <string name="media_add_provider_sub">Membuka direktori dengan filter “%1$s”</string>
+    <string name="signin_row_muse">Memakai cookie akun Meta Muse (di perangkat, tanpa server)</string>
+    <string name="signin_muse_title">Hubungkan Meta Muse</string>
+    <string name="signin_muse_body">Masuk ke muse.ai di panel ini untuk mengambil cookie sesi secara otomatis di ponsel, atau tempel satu atau beberapa cookie untuk rotasi akun.</string>
+    <string name="signin_muse_note">Berjalan langsung di ponsel melalui Hatch Noise WebSocket dengan cadangan WebView otomatis untuk akun CVM. Mendukung obrolan, pemanggilan alat, gambar, dan video.</string>
+    <string name="signin_muse_start_webview">Masuk di muse.ai</string>
+    <string name="signin_muse_paste_button">Tempel cookie / JSON</string>
+    <string name="signin_muse_paste_hint">Tempel header Cookie, objek JSON, atau array EditThisCookie</string>
+    <string name="signin_muse_import_action">Verifikasi &amp; tambah</string>
+    <string name="signin_muse_verifying">Memverifikasi sesi Muse…</string>
+    <string name="signin_muse_add_account">Tambah akun</string>
+    <string name="signin_muse_pool_label">Grup akun</string>
+    <string name="signin_muse_status_cooldown">Jeda</string>
+    <string name="signin_muse_status_video_limit">Batas video</string>
+    <string name="signin_muse_status_expired">Kedaluwarsa</string>
+    <string name="signin_muse_reactivate">Aktifkan ulang semua</string>
+    <string name="signin_muse_open_site">Buka muse.ai</string>
 </resources>

@@ -543,7 +543,17 @@ private fun clientLabel(raw: String): String = when (raw.lowercase()) {
     "claude-code" -> "Claude Code"
     "codex", "codex-mcp-client" -> "Codex"
     "cursor", "cursor-vscode" -> "Cursor"
+    "muse", "meta-muse", "muse-ai", "muse.ai", "agent.meta.ai", "mika-muse" -> "Meta Muse"
     else -> raw
+}
+
+private fun museConnectorPrompt(mcpUrl: String, token: String): String = buildString {
+    appendLine("Connect a custom MCP connector to Mika on my Android phone.")
+    appendLine("Connector name: Mika")
+    appendLine("MCP URL: $mcpUrl")
+    appendLine("Auth option 1 (OAuth 2.1 + PKCE S256): client_id = ${com.wangzan101.mika.core.remote.RemoteOAuth.MUSE_CLIENT_ID} (enter the 6-digit code shown on Mika's screen when prompted).")
+    appendLine("Auth option 2 (Bearer token in Secure store): Authorization: Bearer $token")
+    append("Tools: mika_send (run a task on the phone), mika_read (read task status/result), mika_file (transfer files).")
 }
 
 /**
@@ -593,6 +603,27 @@ internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
             Text(stringResource(if (ui.setupMessageHasAddress) R.string.connect_text_has_token else R.string.connect_text_token_only),
                 style = MikaType.Hint, color = c.ink3)
         }) { Pill(stringResource(R.string.mcp_copy), { a.copy(ui.prompt); a.issue(TokenClients.FROM_MESSAGE) }, "computer-copy-ai-action") }
+    }
+    WayOr()
+    Way(MikaIcons.Spark, stringResource(R.string.connect_way_muse), "connect-way-muse") {
+        val token = ui.token
+        if (mcp != null && token != null) {
+            val museClientId = com.wangzan101.mika.core.remote.RemoteOAuth.MUSE_CLIENT_ID
+            StepRow(null, stringResource(R.string.connect_step_server_url), first = true, value = { Mono(mcp, "connect-muse-url") }) {
+                Pill(stringResource(R.string.mcp_copy), { a.copy(mcp) }, "connect-muse-url-action")
+            }
+            StepRow(null, stringResource(R.string.connect_muse_client_id), value = { Mono(museClientId, "connect-muse-client-id") }) {
+                Pill(stringResource(R.string.mcp_copy), { a.copy(museClientId) }, "connect-muse-client-action")
+            }
+            StepRow(null, stringResource(R.string.connect_muse_prompt), value = {
+                Text(stringResource(R.string.connect_muse_prompt_sub), style = MikaType.Hint, color = c.ink3)
+            }) {
+                Pill(stringResource(R.string.mcp_copy), {
+                    a.copy(museConnectorPrompt(mcp, token))
+                    a.issue(TokenClients.FROM_MESSAGE)
+                }, "connect-muse-prompt-action")
+            }
+        } else NeedRemote(a)
     }
 }
 

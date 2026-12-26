@@ -72,6 +72,7 @@ class ProviderStore(
     internal val proactiveCalls: () -> Long = { 0L },
     /** 角色和组以外仍拥有配置的外部引用；组合根只提供 id 集，不让设置层依赖聊天或界面。 */
     internal val externalConfigReferences: () -> Set<String> = { emptySet() },
+    internal val museFallback: com.wangzan101.mika.core.model.muse.MuseFallbackTransport? = null,
     /**
      * 建可调用的模型:配置、Key、服务商列表里给这个模型单独指定的接口(没有为 null,按配置的接口类型和地址)、请求头等。
      * 为 null 时用内置的适配器(测试里换成假的)。
@@ -83,6 +84,8 @@ class ProviderStore(
     internal val chatGptTokens = mutableMapOf<String, ChatGptTokens>()
     /** 每个订阅账号一份,和 ChatGPT 一样同一时刻只有一个在换令牌。 */
     internal val accountTokens = mutableMapOf<String, AccountTokens>()
+    /** Meta Muse 1B 号池运行时(连接复用、Cookie 续签持久化、CVM 回退)。 */
+    internal val museRuntimes = MuseProviderRuntime(this, museFallback)
     internal val configFile = File(dir, CONFIG_FILE)
     internal val keyFile = File(dir, KEY_FILE)
     internal val headerFile = File(dir, HEADER_FILE)
@@ -223,6 +226,8 @@ class ProviderStore(
         /** 用 OpenRouter 账号授权的服务商:名字和预设一样,[Provider.signIn] 标成这个。 */
         const val OPENROUTER_NAME = "OpenRouter"
         const val OPENROUTER_SIGN_IN = "openrouter"
+        /** Meta Muse 1B 号池服务商的名字(品牌名,不随界面语言变)。 */
+        const val MUSE_NAME = "Meta Muse"
         /** 出错说明里怎么称呼这家的登录。 */
         internal const val XAI_ACCOUNT = "xAI"
 
@@ -246,6 +251,7 @@ class ProviderStore(
                     catalog.openAiCompat(baseUrl, apiKey, headers)
                 ProviderConfig.Kind.Anthropic -> catalog.anthropic(baseUrl, apiKey.orEmpty(), headers)
                 ProviderConfig.Kind.Gemini -> catalog.gemini(baseUrl, apiKey.orEmpty(), headers)
+                ProviderConfig.Kind.Muse -> ModelListResult.Ok(com.wangzan101.mika.core.model.muse.MuseCatalog.listedModels())
             }
 
         /**
@@ -253,7 +259,7 @@ class ProviderStore(
          * 订阅登录(xAI)固定走这一家的接口,不跟模型列表里写的别的协议走,免得把订阅转去另一个接口。
          */
         internal fun adapterFor(cfg: ProviderConfig, endpoint: ModelEndpoint?): Pair<ProviderConfig.Kind, String> =
-            if (endpoint == null || cfg.kind == ProviderConfig.Kind.Xai) cfg.kind to cfg.baseUrl
+            if (endpoint == null || cfg.kind == ProviderConfig.Kind.Xai || cfg.kind == ProviderConfig.Kind.Muse) cfg.kind to cfg.baseUrl
             else ProviderConfig.Kind.of(endpoint.protocol) to endpoint.adapterBaseUrl
 
         /** 产品里的那份(App 建):配置在 files/settings 下,Key 用 Android 密钥库加密,用量记到 [usage]。 */
@@ -264,7 +270,8 @@ class ProviderStore(
         ): ProviderStore =
             ProviderStore(File(context.applicationContext.filesDir, "settings"), KeystoreKeyCipher(), usage,
                 userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,
-                proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences)
+                proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences,
+                museFallback = MuseWebViewFallback(context.applicationContext))
 
         /** App 内共用的那份(经 [Owner] 给出)。 */
         fun get(context: Context): ProviderStore = (context.applicationContext as? Owner)?.providers

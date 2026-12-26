@@ -319,4 +319,20 @@
     <string name="image_none_connected">연결된 제공업체 중 이미지를 만들 수 있는 곳이 아직 없어요.</string>
     <string name="video_none_connected">연결된 제공업체 중 동영상을 만들 수 있는 곳이 아직 없어요.</string>
     <string name="media_add_provider_sub">「%1$s」로 걸러진 목록을 열어요</string>
+    <string name="signin_row_muse">Meta Muse 계정 쿠키 사용(기기 내 직접 실행, 서버 불필요)</string>
+    <string name="signin_muse_title">Meta Muse 연결</string>
+    <string name="signin_muse_body">이 창에서 muse.ai에 로그인해 세션 쿠키를 자동으로 가져오거나, 내보낸 쿠키를 붙여 넣어 여러 계정을 순환 사용하세요.</string>
+    <string name="signin_muse_note">Hatch Noise WebSocket으로 휴대전화에서 직접 연결하며 CVM 계정은 자동으로 WebView로 전환됩니다. 채팅, 도구 호출, 이미지, 동영상을 지원합니다.</string>
+    <string name="signin_muse_start_webview">muse.ai 로그인</string>
+    <string name="signin_muse_paste_button">쿠키 / JSON 붙여넣기</string>
+    <string name="signin_muse_paste_hint">Cookie 헤더, JSON 객체 또는 EditThisCookie 배열 붙여넣기</string>
+    <string name="signin_muse_import_action">확인 및 추가</string>
+    <string name="signin_muse_verifying">Muse 세션 확인 중…</string>
+    <string name="signin_muse_add_account">계정 추가</string>
+    <string name="signin_muse_pool_label">계정 풀</string>
+    <string name="signin_muse_status_cooldown">대기 중</string>
+    <string name="signin_muse_status_video_limit">동영상 한도</string>
+    <string name="signin_muse_status_expired">만료됨</string>
+    <string name="signin_muse_reactivate">모두 다시 활성화</string>
+    <string name="signin_muse_open_site">muse.ai 열기</string>
 </resources>

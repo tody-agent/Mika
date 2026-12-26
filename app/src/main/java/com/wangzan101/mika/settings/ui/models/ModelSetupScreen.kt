@@ -186,11 +186,13 @@ fun ModelSetupScreen(
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
+    var museSheetMode by rememberSaveable { mutableStateOf<MuseSignInMode?>(null) }
 
     // 用账号登录成功:收起面板,打开这一家的详情(看账号和模型、设主模型)
     LaunchedEffect(ui.signedInProvider) {
         val id = ui.signedInProvider ?: return@LaunchedEffect
         signInSheet = null
+        museSheetMode = null
         if (picking == null && pickingFallbackSlot == null) {
             openProvider = id
             allModels = false
@@ -318,6 +320,7 @@ fun ModelSetupScreen(
                 LaunchedEffect(p.id) { vm.ensureListed() }
                 val accountKind = when {
                     p.kind == ProviderConfig.Kind.Xai -> SignInKind.Xai
+                    p.kind == ProviderConfig.Kind.Muse -> SignInKind.Muse
                     p.signIn == ProviderStore.OPENROUTER_SIGN_IN -> SignInKind.OpenRouter
                     else -> null
                 }
@@ -334,13 +337,26 @@ fun ModelSetupScreen(
                     showAll = { allModels = true },
                     retestModel = { model -> vm.retestModel(p.id, model) },
                     voiceUsage = vm::providerVoiceUsage,
-                    // ChatGPT 照旧直接去浏览器登录;xAI、OpenRouter 先打开说明面板
-                    signIn = { if (accountKind != null) signInSheet = accountKind else vm.signInWithChatGpt() },
-                    signOut = { if (accountKind != null) vm.signOutAccount(p.id) else vm.signOutChatGpt(p.id) },
+                    // ChatGPT 照旧直接去浏览器登录;xAI、OpenRouter 先打开说明面板;Muse 打开 WebView/粘贴面板
+                    signIn = {
+                        when (accountKind) {
+                            SignInKind.Muse -> museSheetMode = MuseSignInMode.WebView
+                            null -> vm.signInWithChatGpt()
+                            else -> signInSheet = accountKind
+                        }
+                    },
+                    signOut = {
+                        when (accountKind) {
+                            SignInKind.Muse -> vm.signOutMuse(p.id)
+                            null -> vm.signOutChatGpt(p.id)
+                            else -> vm.signOutAccount(p.id)
+                        }
+                    },
                     manageUsage = {
                         openInBrowser(context, when (accountKind) {
                             SignInKind.Xai -> ModelsCopy.ACCOUNT_MANAGE_URL
                             SignInKind.OpenRouter -> OpenRouterAuth.KEYS_PAGE
+                            SignInKind.Muse -> com.wangzan101.mika.core.model.muse.MuseCatalog.BASE_URL
                             else -> ChatGptAuth.USAGE_URL
                         })
                     },
@@ -348,6 +364,10 @@ fun ModelSetupScreen(
                     rename = { vm.renameProvider(p.id, it) },
                     updateBaseUrl = { vm.updateBaseUrl(p.id, it) },
                     saveHeaders = { headers, done -> vm.saveProviderHeaders(p.id, headers, done) },
+                    addMuseWebView = { museSheetMode = MuseSignInMode.WebView },
+                    addMusePaste = { museSheetMode = MuseSignInMode.Paste },
+                    removeMuseAccount = { accId -> vm.removeMuseAccount(p.id, accId) },
+                    reactivateMuseAccounts = { vm.reactivateMuseAccounts(p.id) },
                 )
                 if (page is ModelSubPage.AllModels) {
                     BackHandler { allModels = false }
@@ -477,7 +497,19 @@ fun ModelSetupScreen(
         openProvider = { accountsSheet = false; openProvider = it; allModels = false },
         dismiss = { accountsSheet = false },
     )
-    signInSheet?.let { kind ->
+    if (signInSheet == SignInKind.Muse || museSheetMode != null) {
+        MuseSignInSheet(
+            initialMode = museSheetMode ?: MuseSignInMode.Intro,
+            busy = ui.museBusy,
+            error = ui.museError,
+            onImportRaw = { vm.importMuseCookies(it) },
+            onDismiss = {
+                signInSheet = null
+                museSheetMode = null
+                vm.dismissMuseError()
+            },
+        )
+    } else signInSheet?.let { kind ->
         SignInSheet(
             ui, kind,
             SignInSheetActions(
@@ -713,15 +745,18 @@ object ModelSetupCopy {
     val SAVE_UNTESTED_CONFIRM: String get() = tr(R.string.model_save_untested_confirm)
 
     /** 手填模型名时举的例子,按接口类型(各家模型名的样子不同)。 */
-    fun modelExample(kind: ProviderConfig.Kind): String = tr(
-        when (kind) {
-            ProviderConfig.Kind.Gemini -> R.string.model_example_gemini
-            ProviderConfig.Kind.Anthropic -> R.string.model_example_anthropic
-            ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt -> R.string.model_example_openai
-            ProviderConfig.Kind.Xai -> R.string.model_example_grok
-            ProviderConfig.Kind.OpenAiCompat -> R.string.model_example_compat
-        },
-    )
+    fun modelExample(kind: ProviderConfig.Kind): String {
+        if (kind == ProviderConfig.Kind.Muse) return com.wangzan101.mika.core.model.muse.MuseCatalog.MODEL_SPARK
+        return tr(
+            when (kind) {
+                ProviderConfig.Kind.Gemini -> R.string.model_example_gemini
+                ProviderConfig.Kind.Anthropic -> R.string.model_example_anthropic
+                ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt -> R.string.model_example_openai
+                ProviderConfig.Kind.Xai -> R.string.model_example_grok
+                ProviderConfig.Kind.OpenAiCompat, ProviderConfig.Kind.Muse -> R.string.model_example_compat
+            },
+        )
+    }
 
     /** 自定义地址是某家官方地址时的建议;接口类型和那家对不上时补一句。 */
     fun presetSuggestion(f: AddForm): String {

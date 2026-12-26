@@ -113,4 +113,8 @@
     <string name="connect_step_url">Tor adrësi</string>
     <string name="connect_step_code">Ijazet kodi</string>
     <string name="connect_step_message">Ulinish chüshendürüshi</string>
+    <string name="connect_way_muse">Meta Muse xas ulighuchi (URL + Client ID / Bearer)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">Muse téz sazlash</string>
+    <string name="connect_muse_prompt_sub">muse.ai Tengshekler → Connectors → Custom körsetmisini köchürüsh</string>
 </resources>

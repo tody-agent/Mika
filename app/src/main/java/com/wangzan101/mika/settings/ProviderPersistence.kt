@@ -58,7 +58,9 @@ internal fun ProviderStore.load() {
     if (keyFile.isFile) runCatching {
         keys = json.parseToJsonElement(keyFile.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
         keys.forEach { (pid, _) ->
-            providerKey(pid)?.let { rawKey -> KeyPoolManager.shared.register(pid, rawKey) }
+            if (provider(pid)?.kind != ProviderConfig.Kind.Muse) {
+                providerKey(pid)?.let { rawKey -> KeyPoolManager.shared.register(pid, rawKey) }
+            }
         }
     }
     migrate()

@@ -237,6 +237,10 @@ data class ModelSetupUi(
     val openRouterAccount: SubscriptionAccount? = null,
     /** xAI、OpenRouter 的登录进度。 */
     val accountSignIn: AccountSignInUi = AccountSignInUi(),
+    /** Meta Muse 1B 号池状态。 */
+    val musePool: com.wangzan101.mika.core.model.muse.MuseAccountPoolData? = null,
+    val museBusy: Boolean = false,
+    val museError: String? = null,
     /** 刚用账号登录成功的服务商 id:界面打开它的详情页(看账号和模型、设主模型),打开后清掉。 */
     val signedInProvider: String? = null,
     /**
@@ -329,6 +333,7 @@ data class ModelSetupUi(
     fun signedOut(p: Provider): Boolean = when {
         p.kind == ProviderConfig.Kind.ChatGpt -> chatGptAccount?.signedIn != true
         p.kind == ProviderConfig.Kind.Xai -> xaiAccount?.signedIn != true
+        p.kind == ProviderConfig.Kind.Muse -> musePool?.accounts?.isEmpty() != false
         p.signIn != null -> p.id !in keyed
         else -> false
     }

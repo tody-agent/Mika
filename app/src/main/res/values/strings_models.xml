@@ -325,4 +325,20 @@
     <string name="image_none_connected">None of your providers can make pictures yet.</string>
     <string name="video_none_connected">None of your providers can make videos yet.</string>
     <string name="media_add_provider_sub">Opens the directory filtered to “%1$s”</string>
+    <string name="signin_row_muse">Uses your Meta Muse account cookies (on-device, no server)</string>
+    <string name="signin_muse_title">Connect Meta Muse</string>
+    <string name="signin_muse_body">Sign in to muse.ai inside this sheet to capture session cookies automatically on your phone, or paste one or more exported cookies for rotation.</string>
+    <string name="signin_muse_note">Runs directly on your phone over Hatch Noise WebSocket with automatic WebView fallback for CVM accounts. Supports chat, tool calling, images, and video.</string>
+    <string name="signin_muse_start_webview">Sign in on muse.ai</string>
+    <string name="signin_muse_paste_button">Paste cookies / JSON</string>
+    <string name="signin_muse_paste_hint">Paste Cookie header, JSON object, or EditThisCookie array</string>
+    <string name="signin_muse_import_action">Verify &amp; add</string>
+    <string name="signin_muse_verifying">Verifying Muse session…</string>
+    <string name="signin_muse_add_account">Add account</string>
+    <string name="signin_muse_pool_label">Account pool</string>
+    <string name="signin_muse_status_cooldown">Cooldown</string>
+    <string name="signin_muse_status_video_limit">Video limit</string>
+    <string name="signin_muse_status_expired">Expired</string>
+    <string name="signin_muse_reactivate">Reactivate all</string>
+    <string name="signin_muse_open_site">Open muse.ai</string>
 </resources>

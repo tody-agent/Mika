@@ -320,4 +320,20 @@
     <string name="image_none_connected">Chưa có nhà cung cấp nào đã kết nối tạo được ảnh.</string>
     <string name="video_none_connected">Chưa có nhà cung cấp nào đã kết nối tạo được video.</string>
     <string name="media_add_provider_sub">Mở danh mục đã lọc theo “%1$s”</string>
+    <string name="signin_row_muse">Dùng cookie tài khoản Meta Muse (chạy thẳng trên máy)</string>
+    <string name="signin_muse_title">Kết nối Meta Muse</string>
+    <string name="signin_muse_body">Đăng nhập muse.ai ngay trong cửa sổ này để tự lấy cookie trên điện thoại, hoặc dán một hay nhiều cookie đã xuất để xoay vòng tài khoản.</string>
+    <string name="signin_muse_note">Chạy trực tiếp trên điện thoại qua Hatch Noise WebSocket và tự chuyển sang WebView với tài khoản CVM. Hỗ trợ chat, gọi công cụ, tạo ảnh và video.</string>
+    <string name="signin_muse_start_webview">Đăng nhập trên muse.ai</string>
+    <string name="signin_muse_paste_button">Dán cookie / JSON</string>
+    <string name="signin_muse_paste_hint">Dán header Cookie, JSON object hoặc mảng EditThisCookie</string>
+    <string name="signin_muse_import_action">Xác minh &amp; thêm</string>
+    <string name="signin_muse_verifying">Đang xác minh phiên Muse…</string>
+    <string name="signin_muse_add_account">Thêm tài khoản</string>
+    <string name="signin_muse_pool_label">Nhóm tài khoản</string>
+    <string name="signin_muse_status_cooldown">Tạm nghỉ</string>
+    <string name="signin_muse_status_video_limit">Chạm giới hạn video</string>
+    <string name="signin_muse_status_expired">Hết hạn</string>
+    <string name="signin_muse_reactivate">Kích hoạt lại tất cả</string>
+    <string name="signin_muse_open_site">Mở muse.ai</string>
 </resources>

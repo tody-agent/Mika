@@ -336,4 +336,20 @@
     <string name="image_none_connected">Ни один из подключённых провайдеров пока не умеет создавать изображения.</string>
     <string name="video_none_connected">Ни один из подключённых провайдеров пока не умеет создавать видео.</string>
     <string name="media_add_provider_sub">Открывает каталог с фильтром «%1$s»</string>
+    <string name="signin_row_muse">Использует cookie аккаунта Meta Muse (на устройстве, без сервера)</string>
+    <string name="signin_muse_title">Подключить Meta Muse</string>
+    <string name="signin_muse_body">Войдите в muse.ai в этом окне, чтобы автоматически получить cookie на телефоне, или вставьте один либо несколько cookie для ротации.</string>
+    <string name="signin_muse_note">Работает прямо на телефоне через Hatch Noise WebSocket с автоматическим переходом на WebView для аккаунтов CVM. Поддерживает чат, инструменты, изображения и видео.</string>
+    <string name="signin_muse_start_webview">Войти в muse.ai</string>
+    <string name="signin_muse_paste_button">Вставить cookie / JSON</string>
+    <string name="signin_muse_paste_hint">Вставьте заголовок Cookie, объект JSON или массив EditThisCookie</string>
+    <string name="signin_muse_import_action">Проверить и добавить</string>
+    <string name="signin_muse_verifying">Проверка сессии Muse…</string>
+    <string name="signin_muse_add_account">Добавить аккаунт</string>
+    <string name="signin_muse_pool_label">Пул аккаунтов</string>
+    <string name="signin_muse_status_cooldown">Пауза</string>
+    <string name="signin_muse_status_video_limit">Лимит видео</string>
+    <string name="signin_muse_status_expired">Истекла</string>
+    <string name="signin_muse_reactivate">Включить все снова</string>
+    <string name="signin_muse_open_site">Открыть muse.ai</string>
 </resources>

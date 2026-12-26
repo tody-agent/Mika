@@ -113,4 +113,8 @@
     <string name="connect_step_url">نشانی</string>
     <string name="connect_step_code">کد</string>
     <string name="connect_step_message">راهنمای اتصال</string>
+    <string name="connect_way_muse">اتصال‌دهنده سفارشی Meta Muse (نشانی + Client ID / توکن)</string>
+    <string name="connect_muse_client_id">OAuth Client ID</string>
+    <string name="connect_muse_prompt">راه‌اندازی سریع Muse</string>
+    <string name="connect_muse_prompt_sub">کپی راهنمای muse.ai تنظیمات ← Connectors ← Custom</string>
 </resources>
