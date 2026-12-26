@@ -107,7 +107,7 @@ class WebTab(
     var ownerTaskId: String = ownerTaskId
         internal set
 
-    val view: WebView = WebView(context)
+    val view: TabWebView = TabWebView(context).also { it.finger = FingerMouse(this, context) }
 
     /** 这个标签上等回话的页面弹框。 */
     val dialogs = PageDialogs()
