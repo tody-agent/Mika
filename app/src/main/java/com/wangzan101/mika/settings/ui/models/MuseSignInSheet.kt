@@ -60,8 +60,19 @@ import com.wangzan101.mika.ui.components.TopBar
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.net.URI
+import kotlin.coroutines.resume
 
 enum class MuseSignInMode { Intro, Paste }
 
@@ -171,24 +182,64 @@ internal fun MuseWebViewLoginPage(
     var captured by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var currentHost by remember { mutableStateOf("muse.ai") }
+    var currentUrl by remember { mutableStateOf(MuseCatalog.BASE_URL) }
     var pageError by remember { mutableStateOf<String?>(null) }
+    var workspaceHint by remember { mutableStateOf<String?>(null) }
+    var workspaceHintBad by remember { mutableStateOf(false) }
+    var autoNavigatedToThread by remember { mutableStateOf(false) }
+    var leaseAttempted by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    // Allow retrying automatically if server-side verification returned an error
+    // Allow retrying after a server-side verification failure without trapping the user.
     LaunchedEffect(error) {
-        if (error != null) captured = false
+        if (error != null) {
+            captured = false
+            workspaceHint = error
+            workspaceHintBad = true
+        }
     }
 
-    LaunchedEffect(busy, captured) {
+    LaunchedEffect(busy, captured, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
         if (busy || captured) return@LaunchedEffect
         while (!captured) {
+            delay(2_500L)
             val cookieHeader = readMuseCookies()
-            if (hasHatchSession(cookieHeader)) {
-                captured = true
-                onImportRaw(cookieHeader)
-                break
+            if (!hasHatchSession(cookieHeader)) continue
+            val host = hostOf(currentUrl).orEmpty().lowercase()
+            if (host != "muse.ai" && !host.endsWith(".muse.ai")) continue
+
+            val probe = probeMuseSessionInWebView(wv) ?: continue
+            val status = probe.status.trim().lowercase()
+            if (status == "assigned") {
+                runCatching { CookieManager.getInstance().flush() }
+                val readyCookies = readMuseCookies()
+                if (hasHatchSession(readyCookies)) {
+                    captured = true
+                    workspaceHint = null
+                    workspaceHintBad = false
+                    onImportRaw(readyCookies)
+                    break
+                }
             }
-            delay(1_200L)
+
+            if (probe.http != 200) continue
+            val path = probe.path.trim()
+            if (!autoNavigatedToThread && (path == "/" || path.isEmpty())) {
+                autoNavigatedToThread = true
+                workspaceHint = tr(R.string.signin_muse_waiting_workspace)
+                workspaceHintBad = false
+                wv.loadUrl("${MuseCatalog.BASE_URL}/thread/new")
+            } else if (!leaseAttempted && path.startsWith("/thread")) {
+                leaseAttempted = true
+                workspaceHint = tr(R.string.signin_muse_waiting_workspace)
+                workspaceHintBad = false
+                evalWebViewRaw(wv, LEASE_VM_JS)
+            } else {
+                val hint = classifyWebViewHint(probe)
+                workspaceHint = tr(hint.first)
+                workspaceHintBad = hint.second
+            }
         }
     }
 
@@ -215,6 +266,11 @@ internal fun MuseWebViewLoginPage(
                 right = {
                     BarIconButton(MikaIcons.Refresh, tr(R.string.refresh), onClick = {
                         pageError = null
+                        workspaceHint = null
+                        workspaceHintBad = false
+                        leaseAttempted = false
+                        autoNavigatedToThread = false
+                        captured = false
                         val wv = webViewRef ?: return@BarIconButton
                         if (wv.url.isNullOrBlank()) wv.loadUrl(MuseCatalog.BASE_URL) else wv.reload()
                     })
@@ -229,18 +285,25 @@ internal fun MuseWebViewLoginPage(
                 )
             }
             val banner = error ?: pageError
+            val isBad = banner != null || workspaceHintBad
+            val isWarn = !isBad && workspaceHint != null
             Text(
                 text = when {
                     busy -> tr(R.string.signin_muse_verifying)
                     banner != null -> banner
+                    workspaceHint != null -> workspaceHint.orEmpty()
                     else -> tr(R.string.signin_muse_webview_steps)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag(if (banner != null) "muse-signin-error" else "muse-webview-hint"),
-                style = if (busy || banner != null) MikaType.Caption else MikaType.Hint,
-                color = if (banner != null) c.bad else c.ink2,
+                    .testTag(if (isBad) "muse-signin-error" else "muse-webview-hint"),
+                style = if (busy || banner != null || workspaceHint != null) MikaType.Caption else MikaType.Hint,
+                color = when {
+                    isBad -> c.bad
+                    isWarn -> c.warn
+                    else -> c.ink2
+                },
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 MuseLoginWebView(
@@ -248,15 +311,10 @@ internal fun MuseWebViewLoginPage(
                     onCreated = { webViewRef = it },
                     onProgress = { progress = it },
                     onUrlChanged = { url ->
+                        if (!url.isNullOrBlank()) currentUrl = url
                         hostOf(url)?.let { currentHost = it }
                     },
                     onError = { msg -> pageError = msg },
-                    onCookiesReady = { header ->
-                        if (!captured && !busy) {
-                            captured = true
-                            onImportRaw(header)
-                        }
-                    },
                 )
             }
             MikaButton(
@@ -279,7 +337,6 @@ private fun MuseLoginWebView(
     onProgress: (Int) -> Unit,
     onUrlChanged: (String?) -> Unit,
     onError: (String?) -> Unit,
-    onCookiesReady: (String) -> Unit,
 ) {
     AndroidView(
         modifier = modifier,
@@ -362,12 +419,10 @@ private fun MuseLoginWebView(
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         onUrlChanged(url)
-                        checkCookies(onCookiesReady)
                     }
 
                     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                         onUrlChanged(url)
-                        checkCookies(onCookiesReady)
                     }
 
                     override fun onReceivedError(
@@ -423,6 +478,138 @@ private fun MuseLoginWebView(
     )
 }
 
+private data class WebViewProbeResult(
+    val http: Int,
+    val status: String,
+    val path: String,
+    val reason: String,
+    val bodyHead: String,
+    val leaseCode: Int,
+)
+
+private val probeJson = Json { ignoreUnknownKeys = true }
+
+private suspend fun probeMuseSessionInWebView(webView: WebView): WebViewProbeResult? {
+    evalWebViewRaw(webView, PROBE_SESSION_JS)
+    repeat(6) {
+        delay(350L)
+        val raw = evalWebViewRaw(webView, "window.__mikaMuseProbe || ''")
+        if (raw.isNotEmpty()) {
+            val obj = runCatching { probeJson.parseToJsonElement(raw).jsonObject }.getOrNull() ?: return null
+            return WebViewProbeResult(
+                http = obj.int("http"),
+                status = obj.str("status"),
+                path = obj.str("path"),
+                reason = obj.str("reason"),
+                bodyHead = obj.str("bodyHead"),
+                leaseCode = obj.int("leaseCode"),
+            )
+        }
+    }
+    return null
+}
+
+private suspend fun evalWebViewRaw(webView: WebView, script: String): String = withContext(Dispatchers.Main) {
+    suspendCancellableCoroutine { cont ->
+        runCatching {
+            webView.evaluateJavascript(script) { value ->
+                if (!cont.isActive) return@evaluateJavascript
+                val decoded = if (value == null || value == "null") {
+                    ""
+                } else {
+                    runCatching { probeJson.parseToJsonElement(value).jsonPrimitive.contentOrNull.orEmpty() }
+                        .getOrDefault(value)
+                }
+                cont.resume(decoded)
+            }
+        }.onFailure {
+            if (cont.isActive) cont.resume("")
+        }
+    }
+}
+
+private fun classifyWebViewHint(probe: WebViewProbeResult): Pair<Int, Boolean> {
+    val lowBlob = "${probe.bodyHead} ${probe.reason}".lowercase()
+    val isGeo = listOf(
+        "not available in your country",
+        "not available in your region",
+        "unavailable in your region",
+        "unavailable in your country",
+        "isn't available in your",
+        "region not supported",
+        "country not supported",
+        "geo_gated",
+        "geogated",
+    ).any { it in lowBlob }
+    if (isGeo) return R.string.signin_muse_geo_blocked to true
+
+    val isOnboarding = probe.leaseCode == 403 || probe.path.startsWith("/access") || listOf(
+        "waitlist",
+        "invite code",
+        "verify your age",
+        "terms",
+        "get started",
+    ).any { it in lowBlob }
+    if (isOnboarding) return R.string.signin_muse_onboarding_needed to false
+
+    return R.string.signin_muse_waiting_workspace to false
+}
+
+private fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
+private fun JsonObject.int(key: String): Int = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
+
+private val PROBE_SESSION_JS = """
+    (() => {
+      window.__mikaMuseProbe = '';
+      fetch('/api/session?vm_state=live', {
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      })
+        .then(async r => {
+          let data = {};
+          try { data = await r.json(); } catch (_) {}
+          window.__mikaMuseProbe = JSON.stringify({
+            http: r.status,
+            status: String(data.status || ''),
+            vmId: String(data.vm_id || ''),
+            vmType: String(data.vm_type || ''),
+            reason: String(data.reason || data.unavailable_reason || data.error || data.message || ''),
+            hasComposer: !!document.querySelector('textarea'),
+            path: location.pathname || '',
+            bodyHead: (document.body ? document.body.innerText : '').slice(0, 600),
+            leaseCode: Number(window.__mikaMuseLeaseCode || 0),
+          });
+        })
+        .catch(() => {
+          window.__mikaMuseProbe = JSON.stringify({
+            http: 0,
+            status: '',
+            reason: '',
+            hasComposer: !!document.querySelector('textarea'),
+            path: location.pathname || '',
+            bodyHead: (document.body ? document.body.innerText : '').slice(0, 600),
+            leaseCode: Number(window.__mikaMuseLeaseCode || 0),
+          });
+        });
+      return 'started';
+    })()
+""".trimIndent()
+
+private val LEASE_VM_JS = """
+    (() => {
+      window.__mikaMuseLeaseCode = 0;
+      fetch('/api/hatch/lease-vm', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ vmType: 'standard' }),
+      })
+        .then(r => { window.__mikaMuseLeaseCode = r.status; })
+        .catch(() => { window.__mikaMuseLeaseCode = -1; });
+      return 'started';
+    })()
+""".trimIndent()
+
 private fun cleanMobileChromeUserAgent(context: Context): String {
     val base = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrDefault("")
     if (base.isBlank()) {
@@ -437,12 +624,6 @@ private fun cleanMobileChromeUserAgent(context: Context): String {
 private fun hostOf(url: String?): String? =
     runCatching { url?.let(::URI)?.host?.takeIf { it.isNotBlank() } }.getOrNull()
 
-private fun checkCookies(onCookiesReady: (String) -> Unit) {
-    runCatching { CookieManager.getInstance().flush() }
-    val header = readMuseCookies()
-    if (hasHatchSession(header)) onCookiesReady(header)
-}
-
 private fun readMuseCookies(): String = runCatching {
     val cm = CookieManager.getInstance()
     val primary = cm.getCookie(MuseCatalog.BASE_URL).orEmpty()
@@ -453,6 +634,22 @@ private fun readMuseCookies(): String = runCatching {
 
 private fun hasHatchSession(cookieHeader: String): Boolean =
     MuseCookieParser.parseAccounts(cookieHeader).isNotEmpty()
+
+internal fun syncMuseCookiesToWebView(cookies: Map<String, String>) {
+    runCatching {
+        val cm = CookieManager.getInstance()
+        cm.setAcceptCookie(true)
+        for ((k, v) in cookies) {
+            if (k.isBlank()) continue
+            if (v.isBlank()) {
+                cm.setCookie(MuseCatalog.BASE_URL, "$k=; Max-Age=0; Domain=.muse.ai; Path=/; Secure")
+            } else {
+                cm.setCookie(MuseCatalog.BASE_URL, "$k=$v; Domain=.muse.ai; Path=/; Secure")
+            }
+        }
+        cm.flush()
+    }
+}
 
 internal fun clearMuseWebViewCookies() {
     runCatching {

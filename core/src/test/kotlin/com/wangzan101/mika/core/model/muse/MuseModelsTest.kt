@@ -285,4 +285,136 @@ class MuseModelsTest {
             rt.closeAll()
         }
     }
+
+    @Test
+    fun bootstrapRejectsUnavailableSessionClassifiesGeoAndOnboardingPreservesRotatedCookiesAndSkipsEmptyWake() = runBlocking {
+        val wakeCalls = AtomicInteger(0)
+        val leaseCodes = java.util.concurrent.ConcurrentLinkedQueue(listOf(503, 503, 403))
+        val accessBodies = java.util.concurrent.ConcurrentLinkedQueue(
+            listOf(
+                """<html><script>{"isGeoGated":true,"hasHatchAccess":false}</script></html>""",
+                """<html><script>{"hasHatchAccess":false,"waitlistStatus":"waitlisted"}</script></html>""",
+            ),
+        )
+        val localServer = MockWebServer()
+        localServer.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path.startsWith("/api/session") -> MockResponse().setResponseCode(200)
+                        .addHeader("Set-Cookie", "hatch_sess=rotated-unavail; Max-Age=3600; Path=/")
+                        .addHeader("Set-Cookie", "hatch_gw=; Max-Age=0; Path=/")
+                        .setBody("""{"status":"unavailable","account_email":"vn@muse.ai"}""")
+                    path == "/api/hatch/lease-vm" -> MockResponse().setResponseCode(leaseCodes.poll() ?: 403)
+                        .setBody("""{"error":"forbidden"}""")
+                    path == "/api/hatch/vm/wake" -> {
+                        wakeCalls.incrementAndGet()
+                        MockResponse().setResponseCode(200).setBody("""{"ok":true}""")
+                    }
+                    path == "/access" -> MockResponse().setResponseCode(200)
+                        .setBody(accessBodies.poll().orEmpty())
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
+        localServer.start()
+        try {
+            val base = localServer.url("/").toString().trimEnd('/')
+            val sessionHttp = MuseSessionHttp(testHttp, base, wakePollAttempts = 3, wakePollDelayMs = 1_000L)
+
+            // 1. Geo-gated unavailable session with acquireToken=false must still throw and emit rotated cookies.
+            var rotatedCookies: Map<String, String>? = null
+            var rotatedLabel: String? = null
+            val geoEx = try {
+                sessionHttp.bootstrap(
+                    cookies = mapOf("hatch_sess" to "old-sess", "hatch_gw" to "stale-gw"),
+                    wakeVm = true,
+                    acquireToken = false,
+                    allowConfidentialLease = true,
+                    onCookiesRotated = { cookies, _, label ->
+                        rotatedCookies = cookies
+                        rotatedLabel = label
+                    },
+                )
+                null
+            } catch (e: MuseWorkspaceUnavailableException) {
+                e
+            }
+            assertEquals(MuseUnavailableKind.GeoGated, geoEx?.kind)
+            assertEquals("unavailable", geoEx?.sessionStatus)
+            assertEquals(0, wakeCalls.get())
+            assertEquals("rotated-unavail", rotatedCookies?.get("hatch_sess"))
+            assertEquals(false, rotatedCookies?.containsKey("hatch_gw"))
+            assertEquals("vn@muse.ai", rotatedLabel)
+
+            // 2. HTTP 403 on standard lease-vm classifies OnboardingPending without attempting confidential lease.
+            val onboardingEx = try {
+                sessionHttp.bootstrap(
+                    cookies = mapOf("hatch_sess" to "old-sess"),
+                    wakeVm = true,
+                    acquireToken = false,
+                    allowConfidentialLease = true,
+                )
+                null
+            } catch (e: MuseWorkspaceUnavailableException) {
+                e
+            }
+            assertEquals(MuseUnavailableKind.OnboardingPending, onboardingEx?.kind)
+            assertEquals(403, onboardingEx?.leaseHttpCode)
+            assertEquals(0, wakeCalls.get())
+        } finally {
+            localServer.shutdown()
+        }
+    }
+
+    @Test
+    fun bootstrapFallsBackToConfidentialLeaseWhenStandardReturns503() = runBlocking {
+        val sessionCount = AtomicInteger(0)
+        val leaseBodies = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val localServer = MockWebServer()
+        localServer.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path.startsWith("/api/session") -> {
+                        if (sessionCount.incrementAndGet() == 1) {
+                            MockResponse().setResponseCode(200).setBody("""{"status":"unavailable"}""")
+                        } else {
+                            MockResponse().setResponseCode(200)
+                                .setBody("""{"status":"assigned","vm_type":"cvm","vm_id":"cvm-1","account_email":"cvm@muse.ai"}""")
+                        }
+                    }
+                    path == "/api/hatch/lease-vm" -> {
+                        val body = request.body.readUtf8()
+                        leaseBodies += body
+                        if ("\"standard\"" in body) {
+                            MockResponse().setResponseCode(503).setBody("""{"error":"capacity"}""")
+                        } else {
+                            MockResponse().setResponseCode(200).setBody("""{"status":"assigned","vmType":"confidential"}""")
+                        }
+                    }
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
+        localServer.start()
+        try {
+            val base = localServer.url("/").toString().trimEnd('/')
+            val sessionHttp = MuseSessionHttp(testHttp, base, wakePollDelayMs = 10L)
+            val result = sessionHttp.bootstrap(
+                cookies = mapOf("hatch_sess" to "sess-1"),
+                wakeVm = true,
+                acquireToken = true,
+                allowConfidentialLease = true,
+            )
+            assertTrue("Expected ConfidentialVm fallback result", result is MuseBootstrapResult.ConfidentialVm)
+            val cvm = result as MuseBootstrapResult.ConfidentialVm
+            assertEquals("cvm@muse.ai", cvm.accountLabel)
+            assertEquals(2, leaseBodies.size)
+            assertTrue(leaseBodies[0].contains("standard"))
+            assertTrue(leaseBodies[1].contains("confidential"))
+        } finally {
+            localServer.shutdown()
+        }
+    }
 }

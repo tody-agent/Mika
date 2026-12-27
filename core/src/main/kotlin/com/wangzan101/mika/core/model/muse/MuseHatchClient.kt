@@ -913,7 +913,16 @@ class MuseConnectionPool(
 
         val choice: Pair<MuseHatchSession?, MuseFallbackTransport?> = mutexFor(account.id).withLock {
             sessions[account.id]?.takeIf { it.isOpen }?.let { return@withLock it to null }
-            val result = sessionHttp.bootstrap(account.cookies, account.cookieExpires, wakeVm = true, acquireToken = true)
+            val result = sessionHttp.bootstrap(
+                account.cookies,
+                account.cookieExpires,
+                wakeVm = true,
+                acquireToken = true,
+                allowConfidentialLease = fallbackTransport != null,
+                onCookiesRotated = { cookies, expires, label ->
+                    onCookiesUpdated(account.id, cookies, expires, label, account.vmType)
+                },
+            )
             when (result) {
                 is MuseBootstrapResult.ConfidentialVm -> {
                     onCookiesUpdated(account.id, result.cookies, result.cookieExpires, result.accountLabel, result.vmType)

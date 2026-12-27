@@ -341,4 +341,7 @@
     <string name="signin_muse_open_site">打开 muse.ai</string>
     <string name="signin_muse_webview_steps">1. 在下方登录 muse.ai。\n2. 登录完成后，Mika 会自动读取 hatch_sess 和 hatch_native_auth_device Cookie。\n3. 如需添加更多账号轮换，可再打开此面板登录或改用粘贴 Cookie / JSON。</string>
     <string name="signin_muse_paste_steps">1. 在浏览器登录 muse.ai，打开 DevTools 或 EditThisCookie 导出 Cookie。\n2. 复制 Cookie 请求头（含 hatch_sess、hatch_native_auth_device）、JSON 对象或 EditThisCookie 数组。\n3. 在下方粘贴一组或多组账号，点击「验证并添加」。</string>
+    <string name="signin_muse_waiting_workspace">已登录 — 正在等待 muse.ai 在 /thread/new 分配工作区。若一直提示 unavailable，请开启美国、新加坡、日本、加拿大或澳大利亚 VPN 后点击刷新。</string>
+    <string name="signin_muse_onboarding_needed">已登录，但尚未完成工作区激活（status=unavailable）。请在下方 muse.ai 页面完成条款、邀请码或激活步骤（若地区受限请开启美国、新加坡或日本 VPN），直到出现聊天输入框。</string>
+    <string name="signin_muse_geo_blocked">Meta Muse 暂不支持当前地区/IP（status=unavailable）。请将 VPN 切换至美国、新加坡、日本、加拿大或澳大利亚，然后点击右上角刷新（↻）。</string>
 </resources>

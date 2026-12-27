@@ -186,4 +186,30 @@ class MuseProviderTest {
         assertNull(s.videoModel(VideoChoice(p.id, MuseCatalog.MODEL_VIDEO, MuseVideos.id)))
         assertNotNull(s.museProvider())
     }
+
+    @Test
+    fun connectMatchesExistingAccountByEmailLabel() {
+        val s = store()
+        val p = s.connectMuseAccounts(
+            listOf(
+                MuseAccountEntry(
+                    id = "fp-1",
+                    label = "user@muse.ai",
+                    cookies = mapOf("hatch_sess" to "old-cookie"),
+                ),
+            ),
+        )
+        s.connectMuseAccounts(
+            listOf(
+                MuseAccountEntry(
+                    id = "fp-2",
+                    label = "USER@muse.ai",
+                    cookies = mapOf("hatch_sess" to "new-cookie"),
+                ),
+            ),
+        )
+        val accounts = s.musePool(p.id).accounts
+        assertEquals(1, accounts.size)
+        assertEquals("new-cookie", accounts.single().cookies["hatch_sess"])
+    }
 }

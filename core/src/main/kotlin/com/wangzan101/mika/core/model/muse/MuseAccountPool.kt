@@ -178,6 +178,7 @@ class MuseAccountScheduler(
         var lastAuthError: MuseAuthException? = null
         var lastQuotaError: MuseQuotaException? = null
         var lastModelError: ModelError? = null
+        var lastUnavailableError: MuseWorkspaceUnavailableException? = null
 
         for (candidate in healthy) {
             try {
@@ -199,6 +200,9 @@ class MuseAccountScheduler(
                 lastAuthError = e
                 onEvict(candidate.id)
                 updateAccount(candidate.id) { it.copy(needsReauth = true, lastUsedAtMs = clock()) }
+            } catch (e: MuseWorkspaceUnavailableException) {
+                lastUnavailableError = e
+                updateAccount(candidate.id) { it.copy(lastUsedAtMs = clock()) }
             } catch (e: MuseQuotaException) {
                 lastQuotaError = e
                 val ts = clock()
@@ -229,6 +233,7 @@ class MuseAccountScheduler(
 
         if (lastQuotaError != null) throw ModelError.QuotaExceeded()
         if (lastModelError != null) throw lastModelError
+        if (lastUnavailableError != null) throw lastUnavailableError
         if (lastAuthError != null) throw ModelError.SignInExpired(ACCOUNT_NAME)
         throw ModelError.QuotaExceeded()
     }

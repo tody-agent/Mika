@@ -340,4 +340,7 @@
     <string name="signin_muse_open_site">muse.ai を開く</string>
     <string name="signin_muse_webview_steps">1. 下の画面で muse.ai にサインインします。\n2. ログイン完了後、Mika が hatch_sess と hatch_native_auth_device を自動取得します。\n3. 複数アカウントでローテーションする場合は、もう一度開くか Cookie / JSON の貼り付けを使ってください。</string>
     <string name="signin_muse_paste_steps">1. ブラウザーで muse.ai にサインインし、DevTools または EditThisCookie を開きます。\n2. Cookie ヘッダー（hatch_sess と hatch_native_auth_device）、JSON オブジェクト、または EditThisCookie 配列をコピーします。\n3. 下に 1 件以上貼り付けて「確認して追加」をタップします。</string>
+    <string name="signin_muse_waiting_workspace">ログイン済み — /thread/new で muse.ai のワークスペース割り当てを待っています。unavailable のままの場合は、米国・シンガポール・日本・カナダ・オーストラリアの VPN に接続して更新を押してください。</string>
+    <string name="signin_muse_onboarding_needed">ログイン済みですが、ワークスペースの有効化が完了していません (status=unavailable)。下の muse.ai 画面で利用規約・招待・有効化の手続きを完了し、チャット入力欄が表示されるまで進めてください（地域制限がある場合は米国・シンガポール・日本の VPN を使用）。</string>
+    <string name="signin_muse_geo_blocked">現在の地域/IP では Meta Muse を利用できません (status=unavailable)。米国・シンガポール・日本・カナダ・オーストラリアの VPN に接続し、右上の更新 (↻) をタップしてください。</string>
 </resources>

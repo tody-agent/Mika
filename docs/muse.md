@@ -82,6 +82,9 @@ Mika 已原生集成 **Meta Muse**（`muse.ai`），100% 在手机本机直连�
 
 ## 5. 常见问题排查
 
+- **提示 `Muse workspace is not assigned (status=unavailable)`**：说明已登录 `muse.ai`，但 Meta 尚未给该账号分配工作区 VM。常见原因有两项：
+  1. **地区限制**：Meta Muse 工作区目前仅在部分国家/地区（美国、新加坡、日本、加拿大、澳大利亚）开放分配，请先连接上述地区的 VPN 后再登录或刷新 `muse.ai`。
+  2. **首次激活未完成（`/access` → `/thread/new`）**：请在登录 WebView 内完成条款同意、邀请码或年龄验证等步骤，直到出现聊天输入框。新版 Mika 会保持 WebView 打开、自动跳转 `/thread/new`，仅在 `/api/session` 返回 `status=assigned` 后才完成采集（开启 VPN 后可点右上角 **刷新（↻）** 重试）。
 - **CVM 账号或首轮响应偏慢**：检测到 Confidential VM 账号时会自动切换至隐藏 WebView 通道（`MuseWebViewFallback`），首次验证建议保持 Mika 在前台。
 - **提示会话过期（`401`）**：在服务商详情点 **添加账号** 重新登录，或粘贴新导出的 `muse.ai` Cookie。
 - **OAuth 回调被拒**：确认手机端远程连接为 **已就绪**，且 `client_id` 填为 `mika-muse`（Mika 已预放行 `https://muse.ai/api/hatch/oauth/callback` 与 `https://agent.meta.ai/api/hatch/oauth/callback`）。

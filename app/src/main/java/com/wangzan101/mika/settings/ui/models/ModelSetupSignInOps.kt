@@ -201,7 +201,7 @@ fun ModelSetupViewModel.importMuseCookies(raw: String, onSuccess: (String) -> Un
     scope.launch {
         try {
             val providerId = withContext(io) {
-                val entries = store.museRuntimes.importRawCookies(raw)
+                val entries = store.museRuntimes.importRawCookies(raw, onCookiesRotated = ::syncMuseCookiesToWebView)
                 val p = store.connectMuseAccounts(entries)
                 if (!store.roles.value.hasMain) {
                     val options = ModelOptions.ofProvider(p, store.list())
@@ -215,6 +215,16 @@ fun ModelSetupViewModel.importMuseCookies(raw: String, onSuccess: (String) -> Un
             onSuccess(providerId)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: com.wangzan101.mika.core.model.muse.MuseWorkspaceUnavailableException) {
+            val resId = when (e.kind) {
+                com.wangzan101.mika.core.model.muse.MuseUnavailableKind.GeoGated -> R.string.signin_muse_geo_blocked
+                com.wangzan101.mika.core.model.muse.MuseUnavailableKind.OnboardingPending -> R.string.signin_muse_onboarding_needed
+                com.wangzan101.mika.core.model.muse.MuseUnavailableKind.CapacityUnavailable -> R.string.signin_muse_waiting_workspace
+            }
+            val base = tr(resId)
+            val statusTag = "status=${e.sessionStatus}"
+            val msg = if (statusTag in base) base else "$base ($statusTag)"
+            _state.update { it.copy(museBusy = false, museError = msg) }
         } catch (e: Exception) {
             _state.update { it.copy(museBusy = false, museError = e.message ?: e.javaClass.simpleName) }
         }

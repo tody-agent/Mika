@@ -339,4 +339,7 @@
     <string name="signin_muse_open_site">Mở muse.ai</string>
     <string name="signin_muse_webview_steps">1. Đăng nhập muse.ai ngay bên dưới.\n2. Sau khi đăng nhập xong, Mika sẽ tự lấy cookie hatch_sess và hatch_native_auth_device.\n3. Để thêm nhiều tài khoản xoay vòng, mở lại bảng này hoặc chọn Dán cookie / JSON.</string>
     <string name="signin_muse_paste_steps">1. Đăng nhập muse.ai trên trình duyệt rồi mở DevTools hoặc EditThisCookie.\n2. Sao chép header Cookie (gồm hatch_sess, hatch_native_auth_device), đối tượng JSON hoặc mảng EditThisCookie.\n3. Dán một hoặc nhiều tài khoản vào bên dưới rồi bấm Xác minh &amp; thêm.</string>
+    <string name="signin_muse_waiting_workspace">Đã đăng nhập — đang chờ muse.ai cấp phát workspace trên /thread/new. Nếu vẫn báo unavailable, hãy bật VPN sang Mỹ, Singapore, Nhật Bản, Canada hoặc Úc rồi bấm Làm mới.</string>
+    <string name="signin_muse_onboarding_needed">Đã đăng nhập nhưng chưa hoàn tất kích hoạt workspace (status=unavailable). Hãy hoàn thành bước điều khoản / mã mời / kích hoạt ngay trên trang muse.ai bên dưới (bật VPN Mỹ, Singapore hoặc Nhật Bản nếu bị chặn vùng) cho đến khi hiện khung chat.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse chưa hỗ trợ vùng/IP hiện tại (status=unavailable). Hãy bật VPN sang Mỹ, Singapore, Nhật Bản, Canada hoặc Úc, sau đó bấm Làm mới (↻) ở góc trên bên phải.</string>
 </resources>

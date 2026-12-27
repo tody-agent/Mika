@@ -82,6 +82,9 @@ Sau khi kết nối, Meta Muse có thể gọi 3 công cụ MCP chuẩn của Mi
 
 ## 5. Khắc phục sự cố thường gặp
 
+- **Lỗi `Muse workspace is not assigned (status=unavailable)`**: nghĩa là bạn đã đăng nhập được vào `muse.ai` nhưng Meta chưa cấp phát VM workspace cho tài khoản này. Hai nguyên nhân phổ biến nhất:
+  1. **Giới hạn vùng địa lý (geo-gate)**: hiện Meta Muse chỉ mở cấp phát workspace ở các quốc gia được hỗ trợ (Mỹ, Singapore, Nhật Bản, Canada, Úc). Nếu truy cập từ Việt Nam, hãy bật VPN sang **Singapore / Nhật Bản / Mỹ** trước khi đăng nhập hoặc mở lại `muse.ai`.
+  2. **Chưa hoàn tất kích hoạt lần đầu (`/access` → `/thread/new`)**: hãy hoàn thành bước đồng ý điều khoản, mã mời hoặc xác minh tuổi trên trang `muse.ai` bên trong WebView cho đến khi khung chat xuất hiện. Phiên bản mới giữ WebView mở, tự động thử mở `/thread/new` và chỉ đóng khi `/api/session` trả về `status=assigned` (bấm nút **Làm mới (↻)** ở góc trên bên phải sau khi bật VPN).
 - **Tài khoản CVM hoặc lượt đầu hơi chậm**: tài khoản Confidential VM tự động chuyển sang kênh WebView ẩn (`MuseWebViewFallback`); nên giữ Mika ở nền trước khi xác minh lần đầu.
 - **Lỗi hết phiên (`401`)**: bấm **Thêm tài khoản** để đăng nhập lại hoặc dán cookie mới xuất từ `muse.ai`.
 - **OAuth callback bị từ chối**: kiểm tra Kết nối từ xa đã ở trạng thái **Sẵn sàng** và `client_id` đúng là `mika-muse` (Mika đã đăng ký sẵn 2 callback `https://muse.ai/api/hatch/oauth/callback` và `https://agent.meta.ai/api/hatch/oauth/callback`).

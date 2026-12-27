@@ -342,4 +342,7 @@
     <string name="signin_muse_open_site">باز کردن muse.ai</string>
     <string name="signin_muse_webview_steps">1. در پایین وارد حساب muse.ai شوید.\n2. پس از ورود، Mika به‌طور خودکار کوکی‌های hatch_sess و hatch_native_auth_device را دریافت می‌کند.\n3. برای افزودن حساب‌های بیشتر و چرخش بین آن‌ها، این پنل را دوباره باز کنید یا از چسباندن کوکی / JSON استفاده کنید.</string>
     <string name="signin_muse_paste_steps">1. در مرورگر وارد muse.ai شوید و DevTools یا EditThisCookie را باز کنید.\n2. هدر Cookie (شامل hatch_sess و hatch_native_auth_device)، شیء JSON یا آرایه EditThisCookie را کپی کنید.\n3. یک یا چند حساب را پایین بچسبانید و بررسی و افزودن را بزنید.</string>
+    <string name="signin_muse_waiting_workspace">وارد شدید — در انتظار اختصاص فضای کاری توسط muse.ai در /thread/new. اگر همچنان unavailable ماند، VPN آمریکا، سنگاپور، ژاپن، کانادا یا استرالیا را روشن کرده و بازخوانی را بزنید.</string>
+    <string name="signin_muse_onboarding_needed">وارد شدید اما فعال‌سازی فضای کاری تمام نشده است (status=unavailable). مراحل قوانین، دعوت‌نامه یا فعال‌سازی را در صفحه muse.ai پایین تکمیل کنید (در صورت محدودیت منطقه از VPN آمریکا، سنگاپور یا ژاپن استفاده کنید) تا کادر چت باز شود.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse در منطقه/IP فعلی شما در دسترس نیست (status=unavailable). به VPN آمریکا، سنگاپور، ژاپن، کانادا یا استرالیا متصل شوید و سپس بازخوانی (↻) بالا سمت راست را بزنید.</string>
 </resources>

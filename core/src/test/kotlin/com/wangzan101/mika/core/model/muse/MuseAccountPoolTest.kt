@@ -103,4 +103,55 @@ class MuseAccountPoolTest {
         assertTrue(threwQuota)
         assertEquals(now + MuseAccountScheduler.TEXT_COOLDOWN_MS, pool.accounts.first { it.id == "a2" }.textCooldownUntilMs)
     }
+
+    @Test
+    fun workspaceUnavailableFailsOverWithoutCooldownAndRethrowsWhenAllUnassigned() = runTest {
+        val now = 2_000_000L
+        var pool = MuseAccountPoolData(
+            listOf(
+                MuseAccountEntry(id = "u1", label = "U1", cookies = mapOf("hatch_sess" to "s1"), lastUsedAtMs = 1),
+                MuseAccountEntry(id = "u2", label = "U2", cookies = mapOf("hatch_sess" to "s2"), lastUsedAtMs = 2),
+            ),
+        )
+        val scheduler = MuseAccountScheduler(
+            loadPool = { pool },
+            savePool = { pool = it },
+            clock = { now },
+        )
+
+        // Fail over from unassigned u1 to assigned u2 without putting u1 into cooldown.
+        val picked = scheduler.executeWithFailover(MuseChannel.Chat, null) { acc ->
+            if (acc.id == "u1") {
+                throw MuseWorkspaceUnavailableException(
+                    MuseUnavailableKind.GeoGated,
+                    sessionStatus = "unavailable",
+                    message = "Muse workspace is not assigned (status=unavailable)",
+                )
+            }
+            acc.id
+        }
+        assertEquals("u2", picked)
+        val u1 = pool.accounts.first { it.id == "u1" }
+        assertEquals(0L, u1.textCooldownUntilMs)
+        assertFalse(u1.needsReauth)
+        assertTrue(u1.isHealthy(MuseChannel.Chat, now))
+
+        // When every account is unassigned, rethrow MuseWorkspaceUnavailableException rather than QuotaExceeded.
+        var caught: MuseWorkspaceUnavailableException? = null
+        try {
+            scheduler.executeWithFailover(MuseChannel.Chat, null) {
+                throw MuseWorkspaceUnavailableException(
+                    MuseUnavailableKind.OnboardingPending,
+                    sessionStatus = "unavailable",
+                    leaseHttpCode = 403,
+                    message = "Muse workspace is not assigned (status=unavailable)",
+                )
+            }
+        } catch (e: MuseWorkspaceUnavailableException) {
+            caught = e
+        }
+        assertEquals(MuseUnavailableKind.OnboardingPending, caught?.kind)
+        assertEquals("unavailable", caught?.sessionStatus)
+        assertTrue(pool.accounts.all { it.textCooldownUntilMs == 0L && !it.needsReauth })
+    }
 }

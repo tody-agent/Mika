@@ -4,7 +4,15 @@ All notable changes to this fork (`tody-agent/Mika`) are documented in this file
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.73-muse-r2] - 2026-12-27
+
+### Fixed
+- **Premature Meta Muse WebView capture & `status=unavailable` diagnostics**:
+  - Updated `MuseWebViewLoginPage` to keep the login WebView open and interactive until `/api/session?vm_state=live` returns `status=assigned` instead of closing immediately when `hatch_sess` appears; automatically navigates `/` to `/thread/new`, performs one in-WebView `lease-vm` attempt, displays localized geo-gate / onboarding hints across all 15 locales, and syncs rotated cookies back to `CookieManager`.
+  - Updated `MuseSessionHttp.bootstrap` to enforce `status == "assigned"` even when `acquireToken = false`, try `confidential` VM leasing when `standard` fails with non-auth errors and WebView fallback is available, skip the 12s wake poll loop when `vm_id` is empty, handle `Max-Age=0` cookie deletions, preserve rotated `Set-Cookie` values across non-401 errors via `onCookiesRotated`, and classify `MuseWorkspaceUnavailableException` (`GeoGated`, `OnboardingPending`, `CapacityUnavailable`) using `/access` and error fields.
+  - Updated `MuseAccountScheduler.executeWithFailover` to fail over past unassigned accounts without cooldown and rethrow `MuseWorkspaceUnavailableException` if every account is unassigned; updated `connectMuseAccounts` to deduplicate by non-generic account email label and evict stale sessions.
+
+## [0.1.73-muse-openphone] - 2026-12-27
 
 ### Added
 - **Direct Accessibility phone control (100% on-device, Android 11+)**: added `DirectAccessibilityScreen` operating directly on `Display.DEFAULT_DISPLAY` via `ScreenAccessibility` without requiring Wireless Debugging, ADB, Shizuku, or a computer. Includes concealed screenshots with 750ms cache, OCR, gestures, `WheelDriver`, `SplashScan`, native IME / `ACTION_SET_TEXT` / clipboard input, `GLOBAL_ACTION_BACK` + `BackAffordance`, IME enter/delete/navigation keys, and automatic fallback in `connectPhone` when the wireless helper is unavailable while Accessibility is active.

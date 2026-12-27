@@ -355,4 +355,7 @@
     <string name="signin_muse_open_site">Открыть muse.ai</string>
     <string name="signin_muse_webview_steps">1. Войдите в muse.ai ниже.\n2. После входа Mika автоматически получит cookie hatch_sess и hatch_native_auth_device.\n3. Чтобы добавить ещё аккаунты для ротации, снова откройте эту панель или выберите Вставить cookie / JSON.</string>
     <string name="signin_muse_paste_steps">1. Войдите в muse.ai в браузере и откройте DevTools или EditThisCookie.\n2. Скопируйте заголовок Cookie (hatch_sess и hatch_native_auth_device), объект JSON или массив EditThisCookie.\n3. Вставьте один или несколько аккаунтов ниже и нажмите «Проверить и добавить».</string>
+    <string name="signin_muse_waiting_workspace">Вход выполнен — ожидание выделения рабочего пространства muse.ai на /thread/new. Если статус остаётся unavailable, включите VPN (США, Сингапур, Япония, Канада или Австралия) и нажмите «Обновить».</string>
+    <string name="signin_muse_onboarding_needed">Вход выполнен, но активация рабочего пространства не завершена (status=unavailable). Завершите принятие условий, ввод кода или активацию на muse.ai ниже (при ограничении региона используйте VPN США, Сингапура или Японии), пока не откроется чат.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse недоступен в вашем регионе/IP (status=unavailable). Подключите VPN к США, Сингапуру, Японии, Канаде или Австралии и нажмите «Обновить» (↻) в правом верхнем углу.</string>
 </resources>

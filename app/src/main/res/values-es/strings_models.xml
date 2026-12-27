@@ -350,4 +350,7 @@
     <string name="signin_muse_open_site">Abrir muse.ai</string>
     <string name="signin_muse_webview_steps">1. Inicia sesión en muse.ai abajo.\n2. Mika captura automáticamente hatch_sess y hatch_native_auth_device al completar el acceso.\n3. Vuelve a abrir este panel o usa Pegar cookies / JSON para añadir más cuentas y rotarlas.</string>
     <string name="signin_muse_paste_steps">1. Inicia sesión en muse.ai en un navegador y abre DevTools o EditThisCookie.\n2. Copia el encabezado Cookie (hatch_sess y hatch_native_auth_device), un objeto JSON o un array de EditThisCookie.\n3. Pega una o varias cuentas abajo y toca Verificar y añadir.</string>
+    <string name="signin_muse_waiting_workspace">Sesión iniciada: esperando que muse.ai asigne un espacio de trabajo en /thread/new. Si sigue unavailable, activa una VPN de EE. UU., Singapur, Japón, Canadá o Australia y pulsa Actualizar.</string>
+    <string name="signin_muse_onboarding_needed">Sesión iniciada, pero falta activar el espacio de trabajo (status=unavailable). Completa los términos, la invitación o la activación en muse.ai abajo (usa VPN de EE. UU., Singapur o Japón si tu región no está admitida) hasta que se abra el chat.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse no está disponible en tu región/IP actual (status=unavailable). Conecta una VPN a EE. UU., Singapur, Japón, Canadá o Australia y pulsa Actualizar (↻) arriba a la derecha.</string>
 </resources>

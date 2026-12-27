@@ -338,4 +338,7 @@
     <string name="signin_muse_open_site">muse.ai 열기</string>
     <string name="signin_muse_webview_steps">1. 아래에서 muse.ai에 로그인하세요.\n2. 로그인이 끝나면 Mika가 hatch_sess 및 hatch_native_auth_device 쿠키를 자동으로 가져옵니다.\n3. 여러 계정을 순환하려면 다시 열거나 쿠키 / JSON 붙여넣기를 사용하세요.</string>
     <string name="signin_muse_paste_steps">1. 브라우저에서 muse.ai에 로그인한 뒤 DevTools 또는 EditThisCookie를 여세요.\n2. Cookie 헤더(hatch_sess, hatch_native_auth_device), JSON 객체 또는 EditThisCookie 배열을 복사하세요.\n3. 아래에 한 개 이상 붙여넣고 확인 및 추가를 누르세요.</string>
+    <string name="signin_muse_waiting_workspace">로그인됨 — /thread/new에서 muse.ai 워크스페이스 할당을 기다리는 중입니다. 계속 unavailable이면 미국·싱가포르·일본·캐나다·호주 VPN을 켜고 새로고침을 누르세요.</string>
+    <string name="signin_muse_onboarding_needed">로그인되었지만 워크스페이스 활성화가 완료되지 않았습니다 (status=unavailable). 아래 muse.ai 화면에서 약관·초대·활성화 단계를 완료해 채팅 입력창이 열릴 때까지 진행하세요(지역 제한 시 미국·싱가포르·일본 VPN 사용).</string>
+    <string name="signin_muse_geo_blocked">현재 지역/IP에서는 Meta Muse를 사용할 수 없습니다 (status=unavailable). 미국·싱가포르·일본·캐나다·호주 VPN에 연결한 뒤 오른쪽 상단 새로고침(↻)을 누르세요.</string>
 </resources>

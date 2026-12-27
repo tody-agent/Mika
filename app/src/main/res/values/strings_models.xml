@@ -344,4 +344,7 @@
     <string name="signin_muse_open_site">Open muse.ai</string>
     <string name="signin_muse_webview_steps">1. Sign in to muse.ai below.\n2. Mika automatically captures hatch_sess and hatch_native_auth_device once login finishes.\n3. Reopen this sheet later or use Paste cookies / JSON to add more accounts for rotation.</string>
     <string name="signin_muse_paste_steps">1. Sign in at muse.ai in a browser and open DevTools or EditThisCookie.\n2. Copy the Cookie header (hatch_sess and hatch_native_auth_device), JSON object, or EditThisCookie array.\n3. Paste one or multiple accounts below and tap Verify &amp; add.</string>
+    <string name="signin_muse_waiting_workspace">Logged in — waiting for muse.ai to assign a workspace on /thread/new. If it stays unavailable, turn on a US, Singapore, Japan, Canada, or Australia VPN and tap Refresh.</string>
+    <string name="signin_muse_onboarding_needed">Logged in, but workspace activation is not finished (status=unavailable). Complete the Terms, invite, or activation prompt on muse.ai below (use a US, Singapore, or Japan VPN if in an unsupported region) until the chat box opens.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse is not available in your current region/IP (status=unavailable). Connect a VPN to the US, Singapore, Japan, Canada, or Australia, then tap Refresh (↻) at top right.</string>
 </resources>

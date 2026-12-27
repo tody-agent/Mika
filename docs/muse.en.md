@@ -82,6 +82,9 @@ Once connected, Meta Muse gets Mika's standard MCP tools (`mika_send`, `mika_rea
 
 ## 5. Troubleshooting
 
+- **`Muse workspace is not assigned (status=unavailable)`**: sign-in succeeded on `muse.ai`, but Meta has not assigned a workspace VM to the account yet. Two common causes:
+  1. **Region geo-gate**: Meta Muse workspace provisioning is limited to supported countries (US, Singapore, Japan, Canada, Australia). Connect a VPN to one of those regions before signing in or refreshing `muse.ai`.
+  2. **Unfinished first-time activation (`/access` → `/thread/new`)**: complete any Terms, invite code, or age-verification prompt inside the WebView until the chat composer opens. Mika now keeps the WebView open, navigates to `/thread/new`, and only completes capture once `/api/session` returns `status=assigned` (tap **Refresh (↻)** after enabling VPN).
 - **CVM account message or slow first turn**: Confidential VM accounts automatically fall back to Mika's hidden WebView transport (`MuseWebViewFallback`). Keep Mika in the foreground for the first verification if needed.
 - **Session expired (`401`)**: Sign in again via **Add account** or paste fresh cookies from `muse.ai`.
 - **OAuth callback rejected**: Confirm Remote connection is **Ready** and that `client_id` is `mika-muse` (Mika pre-registers `https://muse.ai/api/hatch/oauth/callback` and `https://agent.meta.ai/api/hatch/oauth/callback`).

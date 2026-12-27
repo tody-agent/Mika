@@ -43,9 +43,14 @@ fun ProviderStore.connectMuseAccounts(incoming: List<MuseAccountEntry>): Provide
     val merged = musePool(p.id).accounts.toMutableList()
     for (entry in incoming) {
         val fp = MuseCookieParser.fingerprint(entry.cookies)
-        val idx = merged.indexOfFirst { it.id == entry.id || MuseCookieParser.fingerprint(it.cookies) == fp }
+        val idx = merged.indexOfFirst {
+            it.id == entry.id ||
+                MuseCookieParser.fingerprint(it.cookies) == fp ||
+                (entry.label.isNotBlank() && !entry.label.startsWith("Muse ") && it.label.equals(entry.label, ignoreCase = true))
+        }
         if (idx >= 0) {
             val prev = merged[idx]
+            museRuntimes.evict(p.id, prev.id)
             merged[idx] = prev.copy(
                 label = entry.label.ifBlank { prev.label },
                 cookies = entry.cookies,
@@ -139,13 +144,24 @@ class MuseProviderRuntime(
         }
     }
 
-    suspend fun importRawCookies(raw: String): List<MuseAccountEntry> {
+    suspend fun importRawCookies(
+        raw: String,
+        onCookiesRotated: ((Map<String, String>) -> Unit)? = null,
+    ): List<MuseAccountEntry> {
         val parsed = MuseCookieParser.parseAccounts(raw)
         require(parsed.isNotEmpty()) { "No valid hatch_sess cookie found" }
         val sessionHttp = MuseSessionHttp(ProviderStore.shortHttp, MuseCatalog.BASE_URL)
         val verified = ArrayList<MuseAccountEntry>(parsed.size)
         for ((index, cookies) in parsed.withIndex()) {
-            val boot = sessionHttp.bootstrap(cookies, wakeVm = true, acquireToken = false)
+            val boot = sessionHttp.bootstrap(
+                cookies,
+                wakeVm = true,
+                acquireToken = false,
+                allowConfidentialLease = fallback != null,
+                onCookiesRotated = onCookiesRotated?.let { cb ->
+                    { rotated, _, _ -> cb(rotated) }
+                },
+            )
             val fp = MuseCookieParser.fingerprint(cookies)
             verified += when (boot) {
                 is MuseBootstrapResult.StandardVm -> MuseAccountEntry(

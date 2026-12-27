@@ -365,4 +365,7 @@
     <string name="signin_muse_open_site">فتح muse.ai</string>
     <string name="signin_muse_webview_steps">1. سجّل الدخول إلى muse.ai أدناه.\n2. يلتقط Mika تلقائيًا ملفات تعريف الارتباط hatch_sess وhatch_native_auth_device بعد اكتمال الدخول.\n3. أعد فتح هذه اللوحة أو استخدم لصق ملفات تعريف الارتباط / JSON لإضافة حسابات أخرى للتناوب.</string>
     <string name="signin_muse_paste_steps">1. سجّل الدخول إلى muse.ai في المتصفح وافتح DevTools أو EditThisCookie.\n2. انسخ ترويسة Cookie ‏(hatch_sess وhatch_native_auth_device) أو كائن JSON أو مصفوفة EditThisCookie.\n3. الصق حسابًا واحدًا أو عدة حسابات أدناه ثم اضغط تحقق وإضافة.</string>
+    <string name="signin_muse_waiting_workspace">تم تسجيل الدخول — بانتظار أن يخصص muse.ai مساحة عمل على /thread/new. إذا استمر unavailable ففعّل VPN إلى الولايات المتحدة أو سنغافورة أو اليابان أو كندا أو أستراليا ثم اضغط تحديث.</string>
+    <string name="signin_muse_onboarding_needed">تم تسجيل الدخول لكن تفعيل مساحة العمل لم يكتمل (status=unavailable). أكمل الشروط أو الدعوة أو التفعيل في صفحة muse.ai أدناه (استخدم VPN للولايات المتحدة أو سنغافورة أو اليابان عند حظر المنطقة) حتى يظهر مربع الدردشة.</string>
+    <string name="signin_muse_geo_blocked">Meta Muse غير متاح في منطقتك/عنوان IP الحالي (status=unavailable). اتصل بـ VPN إلى الولايات المتحدة أو سنغافورة أو اليابان أو كندا أو أستراليا، ثم اضغط تحديث (↻) أعلى اليمين.</string>
 </resources>
