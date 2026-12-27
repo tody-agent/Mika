@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Desktop web slider & drag handover (`upstream v0.1.73` / `#1606`)**: merged `FingerMouse` and `TabWebView` so finger drags on desktop-mode web widgets that only listen to mouse events (such as CAPTCHA sliders, sortable lists, and canvas controls) dispatch trusted CDP mouse events while scrollable pages continue scrolling normally.
+
+### Changed
+- **Synced upstream `wangzan101/Mika` `v0.1.73` (`versionCode 74`)**: bumped `versionName` to `0.1.73` (`versionCode = 74`) and removed Magic Hour from the built-in MCP connector catalog (`catalog.json`).
+
 ## [0.1.72-muse-v3] - 2026-12-26
 
 ### Fixed
