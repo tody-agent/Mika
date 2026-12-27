@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div dir="rtl">
 
@@ -15,7 +15,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.fa.dark.svg" /><img src="../media/readme/download.fa.light.svg" height="102" alt="دانلود APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.fa.dark.svg" /><img src="../media/readme/star.fa.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · متن‌باز و رایگان · بدون سرور · بدون روت</sub><br/>
-<sub><a href="#شروع-در-سه-گام">شروع ↓</a> · <a href="../README.en.md">مستندات</a> · <a href="../../CHANGELOG.md">تاریخچه تغییرات</a></sub>
+<sub><a href="#شروع-در-سه-گام">شروع ↓</a> · <a href="../README.en.md">مستندات</a> · <a href="../muse.en.md">راهنمای Meta Muse</a> · <a href="../../CHANGELOG.md">تاریخچه تغییرات</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="ستاره‌ها" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="دانلودها" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="نسخه" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: رتبهٔ نخست مخزن‌های Kotlin در روز و هفته" /></a>
 
@@ -117,7 +117,7 @@
 ## شروع در سه گام
 
 1. **نصب**: فایل APK را از [صفحهٔ انتشارها (Releases)](https://github.com/wangzan101/Mika/releases/latest) دانلود کنید.
-2. **اتصال یک مدل**: در تنظیمات › مدل، یک کلید API وارد کنید، یا خیلی ساده با حساب ChatGPT، xAI یا OpenRouter وارد شوید ([مدل‌ها و ورود](../models.en.md)). هزینهٔ مدل‌ها با قیمت‌های خود ارائه‌دهنده حساب می‌شود؛ خود Mika رایگان است.
+2. **اتصال یک مدل**: در تنظیمات › مدل، یک کلید API وارد کنید، یا خیلی ساده با حساب ChatGPT، xAI، OpenRouter یا Meta Muse وارد شوید ([مدل‌ها و ورود](../models.en.md)، [راهنمای Meta Muse](../muse.en.md)). هزینهٔ مدل‌ها با قیمت‌های خود ارائه‌دهنده حساب می‌شود؛ خود Mika رایگان است.
 3. **برای کار با برنامه‌های گوشی**: راهنمای گام‌به‌گام «راه‌اندازی کنترل گوشی» را در تنظیمات دنبال کنید و یک بار «اشکال‌زدایی بی‌سیم» را روی گوشی جفت کنید ([راهنمای راه‌اندازی](../setup-guide.en.md)). اگر فقط گفتگو، وب و فایل‌ها را می‌خواهید، از این مرحله بگذرید.
 
 بعد امتحان کنید و بگویید: «برای فردا صبح ساعت 9:40 و 10:00 زنگ هشدار بگذار».
@@ -156,7 +156,7 @@ Mika به‌طور پیش‌فرض در **حالت خودکار** است و هم
 
 فهرست کامل ارائه‌دهندگان از پیش تنظیم‌شده و انواع APIهایی که گزینهٔ «سفارشی» به آن‌ها وصل می‌شود، در بخش [And more](../../README.md#and-more) از README انگلیسی آمده است و خودکار از روی کد به‌روز می‌شود.
 
-همچنین می‌توانید بدون کلید، با حساب ChatGPT (Go / Plus / Pro / Business)، xAI / Grok یا OpenRouter وارد شوید. مراحل افزودن مدل و نکته‌های هر روش ورود در [مدل‌ها و ورود](../models.en.md) آمده است. NVIDIA NIM همچنین توکن‌های رایگان نمونه‌سازی برای مدل‌های گفتگو، بینایی، استدلال و تصمیم‌گیری را با کشف خودکار و زنده مدل‌ها ارائه می‌دهد.
+همچنین می‌توانید بدون کلید، با حساب ChatGPT (Go / Plus / Pro / Business)، xAI / Grok، OpenRouter یا Meta Muse وارد شوید. Meta Muse به‌صورت ۱۰۰٪ روی دستگاه با دریافت خودکار کوکی در WebView یا چسباندن Cookie/JSON، چرخش چندحسابی، چت/تصویر/ویدیو و کانکتور سفارشی دوطرفه اجرا می‌شود ([راهنمای Meta Muse](../muse.en.md)). مراحل افزودن مدل و نکته‌های هر روش ورود در [مدل‌ها و ورود](../models.en.md) آمده است. NVIDIA NIM همچنین توکن‌های رایگان نمونه‌سازی برای مدل‌های گفتگو، بینایی، استدلال و تصمیم‌گیری را با کشف خودکار و زنده مدل‌ها ارائه می‌دهد.
 
 </details>
 

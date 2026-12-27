@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div dir="rtl">
 
@@ -15,7 +15,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ar.dark.svg" /><img src="../media/readme/download.ar.light.svg" height="102" alt="تنزيل APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ar.dark.svg" /><img src="../media/readme/star.ar.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · مفتوح المصدر ومجاني · بلا خادم · بلا root</sub><br/>
-<sub><a href="#ابدأ-في-ثلاث-خطوات">ابدأ ↓</a> · <a href="../README.en.md">التوثيق</a> · <a href="../../CHANGELOG.md">سجل التغييرات</a></sub>
+<sub><a href="#ابدأ-في-ثلاث-خطوات">ابدأ ↓</a> · <a href="../README.en.md">التوثيق</a> · <a href="../muse.en.md">دليل Meta Muse</a> · <a href="../../CHANGELOG.md">سجل التغييرات</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="النجوم" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="مرات التنزيل" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="الإصدار" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: المركز الأول بين مستودعات Kotlin يوميًا وأسبوعيًا" /></a>
 
@@ -117,7 +117,7 @@
 ## ابدأ في ثلاث خطوات
 
 1. **التثبيت**: نزّل ملف APK من [صفحة الإصدارات (Releases)](https://github.com/wangzan101/Mika/releases/latest).
-2. **ربط نموذج**: في الإعدادات › النموذج، أدخل مفتاح API، أو سجّل الدخول ببساطة بحساب ChatGPT أو xAI أو OpenRouter ([النماذج وتسجيل الدخول](../models.en.md)). تُحتسب تكلفة النماذج بأسعار مزوّدها؛ أما Mika نفسه فمجاني.
+2. **ربط نموذج**: في الإعدادات › النموذج، أدخل مفتاح API، أو سجّل الدخول ببساطة بحساب ChatGPT أو xAI أو OpenRouter أو Meta Muse ([النماذج وتسجيل الدخول](../models.en.md)، [دليل Meta Muse](../muse.en.md)). تُحتسب تكلفة النماذج بأسعار مزوّدها؛ أما Mika نفسه فمجاني.
 3. **للتحكم في تطبيقات الهاتف**: اتبع معالج «إعداد التحكم بالهاتف» في الإعدادات، واقرن «تصحيح الأخطاء اللاسلكي» على الهاتف مرة واحدة ([دليل الإعداد](../setup-guide.en.md)). تخطَّ هذه الخطوة إن كنت تريد المحادثة والويب والملفات فقط.
 
 ثم جرّب أن تقول: «اضبط منبهين غدًا صباحًا على 9:40 و 10:00».
@@ -156,7 +156,7 @@
 
 القائمة الكاملة للمزوّدين المُعدّين مسبقًا، وأنواع واجهات API التي يتصل بها خيار «مخصص»، موجودة في قسم [And more](../../README.md#and-more) من ملف README الإنجليزي، وتتحدّث تلقائيًا من الشيفرة المصدرية.
 
-ويمكنك أيضًا الاستغناء عن المفتاح وتسجيل الدخول بحساب ChatGPT ‏(Go / Plus / Pro / Business) أو xAI / Grok أو OpenRouter. خطوات إضافة نموذج، وما ينبغي معرفته عن كل طريقة لتسجيل الدخول، موجودة في [النماذج وتسجيل الدخول](../models.en.md). يوفر NVIDIA NIM أيضًا رموزًا مجانية للنماذج الأولية لنماذج الدردشة والرؤية والاستدلال واتخاذ القرار مع اكتشاف تلقائي مباشر للنماذج.
+ويمكنك أيضًا الاستغناء عن المفتاح وتسجيل الدخول بحساب ChatGPT ‏(Go / Plus / Pro / Business) أو xAI / Grok أو OpenRouter أو Meta Muse (يعمل بالكامل على الجهاز مع التقاط ملفات تعريف الارتباط عبر WebView أو لصق Cookie/JSON، وتناوب متعدد الحسابات، وموصل Meta Muse المخصص؛ راجع [دليل Meta Muse](../muse.en.md)). خطوات إضافة نموذج، وما ينبغي معرفته عن كل طريقة لتسجيل الدخول، موجودة في [النماذج وتسجيل الدخول](../models.en.md). يوفر NVIDIA NIM أيضًا رموزًا مجانية للنماذج الأولية لنماذج الدردشة والرؤية والاستدلال واتخاذ القرار مع اكتشاف تلقائي مباشر للنماذج.
 
 </details>
 

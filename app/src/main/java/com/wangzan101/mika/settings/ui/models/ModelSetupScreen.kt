@@ -151,6 +151,7 @@ fun ModelSetupScreen(
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
     var museSheetMode by rememberSaveable { mutableStateOf<MuseSignInMode?>(null) }
+    var museWebLoginOpen by rememberSaveable { mutableStateOf(false) }
     // 别的页(图片、视频)要求打开目录并筛好:直接到服务商页的目录
     val requested by VendorDirectoryRequest.pending.collectAsState()
     LaunchedEffect(requested) {
@@ -200,6 +201,7 @@ fun ModelSetupScreen(
         val id = ui.signedInProvider ?: return@LaunchedEffect
         signInSheet = null
         museSheetMode = null
+        museWebLoginOpen = false
         if (picking == null && pickingFallbackSlot == null) {
             openProvider = id
             allModels = false
@@ -283,7 +285,11 @@ fun ModelSetupScreen(
         else -> under
     }
     // 「只给哪几个预设」跟着页面走:表单关上时会清掉,滑出去的那一页照着自己的画完
-    val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1, formOnly) else origin
+    val subPage = when {
+        museWebLoginOpen -> ModelSubPage.MuseLogin(origin.depth + 1)
+        ui.formOpen -> ModelSubPage.AddProvider(origin.depth + 1, formOnly)
+        else -> origin
+    }
     // 换页动画期间旧页还在渲染:服务商刚删掉时详情页也能从缓存里拿到数据画完退出
     var heldProviders by remember { mutableStateOf(ui.providers) }
     if (ui.providers.isNotEmpty()) heldProviders = ui.providers
@@ -294,6 +300,21 @@ fun ModelSetupScreen(
     val pageStates = rememberPageStates()
     NavSlide(subPage, depth = { it.depth }, states = pageStates) { page ->
     when (page) {
+        is ModelSubPage.MuseLogin -> {
+            MuseWebViewLoginPage(
+                busy = ui.museBusy,
+                error = ui.museError,
+                onImportRaw = { vm.importMuseCookies(it) },
+                onSwitchToPaste = {
+                    museWebLoginOpen = false
+                    museSheetMode = MuseSignInMode.Paste
+                },
+                onBack = {
+                    museWebLoginOpen = false
+                    vm.dismissMuseError()
+                },
+            )
+        }
         is ModelSubPage.AddProvider -> {
             val shown = if (ui.formOpen) ui else heldUi
             // 存好看完结果再关:从选择页/上手流程进来的,服务商页也一起收起,回到原来那页
@@ -345,10 +366,10 @@ fun ModelSetupScreen(
                     showAll = { allModels = true },
                     retestModel = { model -> vm.retestModel(p.id, model) },
                     voiceUsage = vm::providerVoiceUsage,
-                    // ChatGPT 照旧直接去浏览器登录;xAI、OpenRouter 先打开说明面板;Muse 打开 WebView/粘贴面板
+                    // ChatGPT 照旧直接去浏览器登录;xAI、OpenRouter 先打开说明面板;Muse 打开全屏 WebView 登录页
                     signIn = {
                         when (accountKind) {
-                            SignInKind.Muse -> museSheetMode = MuseSignInMode.WebView
+                            SignInKind.Muse -> museWebLoginOpen = true
                             null -> vm.signInWithChatGpt()
                             else -> signInSheet = accountKind
                         }
@@ -372,7 +393,7 @@ fun ModelSetupScreen(
                     rename = { vm.renameProvider(p.id, it) },
                     updateBaseUrl = { vm.updateBaseUrl(p.id, it) },
                     saveHeaders = { headers, done -> vm.saveProviderHeaders(p.id, headers, done) },
-                    addMuseWebView = { museSheetMode = MuseSignInMode.WebView },
+                    addMuseWebView = { museWebLoginOpen = true },
                     addMusePaste = { museSheetMode = MuseSignInMode.Paste },
                     removeMuseAccount = { accId -> vm.removeMuseAccount(p.id, accId) },
                     reactivateMuseAccounts = { vm.reactivateMuseAccounts(p.id) },
@@ -505,11 +526,17 @@ fun ModelSetupScreen(
         openProvider = { accountsSheet = false; openProvider = it; allModels = false },
         dismiss = { accountsSheet = false },
     )
-    if (signInSheet == SignInKind.Muse || museSheetMode != null) {
+    if ((signInSheet == SignInKind.Muse || museSheetMode != null) && !museWebLoginOpen) {
         MuseSignInSheet(
             initialMode = museSheetMode ?: MuseSignInMode.Intro,
             busy = ui.museBusy,
             error = ui.museError,
+            onOpenWebView = {
+                signInSheet = null
+                museSheetMode = null
+                vm.dismissMuseError()
+                museWebLoginOpen = true
+            },
             onImportRaw = { vm.importMuseCookies(it) },
             onDismiss = {
                 signInSheet = null
@@ -558,6 +585,7 @@ private sealed class ModelSubPage(val depth: Int) {
     /** id 为空串表示新建组。 */
     data class GroupEdit(val id: String) : ModelSubPage(3)
     data class AddProvider(val level: Int, val only: List<String>? = null) : ModelSubPage(level)
+    data class MuseLogin(val level: Int) : ModelSubPage(level)
     data class Detail(val id: String, val level: Int) : ModelSubPage(level)
     data class AllModels(val id: String, val level: Int) : ModelSubPage(level)
     /** 「备用模型」:各用途的故障转移链。 */

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@ Ele usa apps, navega na web, executa código, cria imagens e vídeos, atende e f
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.pt.dark.svg" /><img src="../media/readme/download.pt.light.svg" height="102" alt="Baixar APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.pt.dark.svg" /><img src="../media/readme/star.pt.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Código aberto e gratuito · Sem servidor · Sem root</sub><br/>
-<sub><a href="#comece-em-três-passos">Começar ↓</a> · <a href="../README.en.md">Documentação</a> · <a href="../../CHANGELOG.md">Registro de alterações</a></sub>
+<sub><a href="#comece-em-três-passos">Começar ↓</a> · <a href="../README.en.md">Documentação</a> · <a href="../muse.en.md">Guia Meta Muse</a> · <a href="../../CHANGELOG.md">Registro de alterações</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="downloads" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="versão" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: nº 1 em Kotlin do dia e da semana" /></a>
 
@@ -114,7 +114,7 @@ Você também pode dizer:
 ## Comece em três passos
 
 1. **Instale**: baixe o APK em [Releases](https://github.com/wangzan101/Mika/releases/latest).
-2. **Conecte um modelo**: em Configurações › Modelo, informe uma chave de API, ou simplesmente entre com uma conta do ChatGPT, xAI ou OpenRouter ([modelos e login](../models.en.md)). Os modelos são cobrados pelos preços do provedor; o Mika em si é gratuito.
+2. **Conecte um modelo**: em Configurações › Modelo, informe uma chave de API, ou simplesmente entre com uma conta do ChatGPT, xAI, OpenRouter ou Meta Muse ([modelos e login](../models.en.md), [guia Meta Muse](../muse.en.md)). Os modelos são cobrados pelos preços do provedor; o Mika em si é gratuito.
 3. **Para usar os apps do celular**: siga o assistente "Configurar o controle do celular" em Configurações e pareie a depuração sem fio no celular uma única vez ([guia de configuração](../setup-guide.en.md)). Pule esta etapa se você só quer chat, web e arquivos.
 
 Depois, experimente dizer: "Coloque alarmes para 9:40 e 10:00 amanhã de manhã".
@@ -153,7 +153,7 @@ A lista completa está na seção [And more](../../README.md#and-more) do README
 
 A lista completa de provedores predefinidos, e os tipos de API a que a opção "Personalizado" se conecta, está na seção [And more](../../README.md#and-more) do README em inglês e se atualiza automaticamente a partir do código.
 
-Você também pode dispensar a chave e entrar com uma conta do ChatGPT (Go / Plus / Pro / Business), xAI / Grok ou OpenRouter. Os passos para adicionar um modelo, e o que saber sobre cada tipo de login, estão em [modelos e login](../models.en.md). O NVIDIA NIM também oferece tokens gratuitos de prototipagem para modelos de chat, visão, raciocínio e decisão com descoberta automática de modelos ao vivo.
+Você também pode dispensar a chave e entrar com uma conta do ChatGPT (Go / Plus / Pro / Business), xAI / Grok, OpenRouter ou Meta Muse. O Meta Muse roda 100% no dispositivo com captura de cookies via WebView ou colagem de Cookie/JSON, rotação multiconta, chat/imagem/vídeo e Custom Connector bidirecional ([guia Meta Muse](../muse.en.md)). Os passos para adicionar um modelo, e o que saber sobre cada tipo de login, estão em [modelos e login](../models.en.md). O NVIDIA NIM também oferece tokens gratuitos de prototipagem para modelos de chat, visão, raciocínio e decisão com descoberta automática de modelos ao vivo.
 
 </details>
 

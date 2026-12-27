@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@ Uygulamaları kullanır, web'de gezinir, kod çalıştırır, görsel ve video �
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.tr.dark.svg" /><img src="../media/readme/download.tr.light.svg" height="102" alt="APK'yı indir" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.tr.dark.svg" /><img src="../media/readme/star.tr.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Açık kaynak ve ücretsiz · Sunucu yok · Root yok</sub><br/>
-<sub><a href="#üç-adımda-başla">Hemen başla ↓</a> · <a href="../README.en.md">Belgeler</a> · <a href="../../CHANGELOG.md">Değişiklik günlüğü</a></sub>
+<sub><a href="#üç-adımda-başla">Hemen başla ↓</a> · <a href="../README.en.md">Belgeler</a> · <a href="../muse.en.md">Meta Muse Kılavuzu</a> · <a href="../../CHANGELOG.md">Değişiklik günlüğü</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="indirmeler" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="sürüm" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: günün ve haftanın 1 numaralı Kotlin reposu" /></a>
 
@@ -112,7 +112,7 @@ Söylemen yeterli. Aşağıdakilerin hepsi bir test telefonundan gerçek ekran k
 ## Üç adımda başla
 
 1. **Kur**: APK'yı [Releases](https://github.com/wangzan101/Mika/releases/latest) sayfasından indir.
-2. **Bir model bağla**: Settings › Model (Ayarlar › Model) bölümünde bir API anahtarı gir ya da bir ChatGPT, xAI veya OpenRouter hesabıyla giriş yap ([modeller ve giriş](../models.en.md)). Modeller sağlayıcının fiyatlarıyla ücretlendirilir; Mika'nın kendisi ücretsizdir.
+2. **Bir model bağla**: Settings › Model (Ayarlar › Model) bölümünde bir API anahtarı gir ya da bir ChatGPT, xAI, OpenRouter veya Meta Muse hesabıyla giriş yap ([modeller ve giriş](../models.en.md), [Meta Muse kılavuzu](../muse.en.md)). Modeller sağlayıcının fiyatlarıyla ücretlendirilir; Mika'nın kendisi ücretsizdir.
 3. **Telefon uygulamalarını kullandırmak için**: Ayarlar'daki "Set up phone control" (Telefon kontrolünü kur) sihirbazını izle ve telefonda kablosuz hata ayıklamayı (wireless debugging) bir kez eşleştir ([kurulum rehberi](../setup-guide.en.md)). Yalnızca sohbet, web ve dosyalar istiyorsan bu adımı atla.
 
 Sonra şunu söylemeyi dene: "Yarın sabah 9:40 ve 10:00 için alarm kur".
@@ -151,7 +151,7 @@ Tam liste, İngilizce README'deki [And more](../../README.md#and-more) bölümü
 
 Yerleşik sağlayıcı ön ayarlarının ve "Custom" (Özel) ile bağlanabilen API türlerinin tam listesi İngilizce README'deki [And more](../../README.md#and-more) bölümünde ve kodla birlikte otomatik olarak güncelleniyor.
 
-Anahtar kullanmadan bir ChatGPT (Go / Plus / Pro / Business), xAI / Grok veya OpenRouter hesabıyla da giriş yapabilirsin. Model ekleme adımları ve her girişle ilgili bilinmesi gerekenler [modeller ve giriş](../models.en.md) sayfasında. NVIDIA NIM ayrıca sohbet, görsel, akıl yürütme ve karar modelleri için ücretsiz prototipleme tokenları sunar ve güncel model listesini otomatik olarak keşfeder.
+Anahtar kullanmadan bir ChatGPT (Go / Plus / Pro / Business), xAI / Grok, OpenRouter veya Meta Muse hesabıyla da giriş yapabilirsin. Meta Muse, yerleşik WebView çerez yakalama veya Cookie/JSON yapıştırma, çoklu hesap döngüsü, sohbet/görsel/video ve çift yönlü Meta Muse Custom Connector ile %100 cihaz üzerinde çalışır ([Meta Muse kılavuzu](../muse.en.md)). Model ekleme adımları ve her girişle ilgili bilinmesi gerekenler [modeller ve giriş](../models.en.md) sayfasında. NVIDIA NIM ayrıca sohbet, görsel, akıl yürütme ve karar modelleri için ücretsiz prototipleme tokenları sunar ve güncel model listesini otomatik olarak keşfeder.
 
 </details>
 

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -12,7 +12,7 @@ Nó điều khiển ứng dụng, duyệt web, chạy code, tạo ảnh và vide
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.vi.dark.svg" /><img src="../media/readme/download.vi.light.svg" height="102" alt="Tải APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.vi.dark.svg" /><img src="../media/readme/star.vi.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Mã nguồn mở và miễn phí · Không máy chủ · Không cần root</sub><br/>
-<sub><a href="#bắt-đầu-trong-ba-bước">Bắt đầu ↓</a> · <a href="../README.en.md">Tài liệu</a> · <a href="../../CHANGELOG.md">Nhật ký thay đổi</a></sub>
+<sub><a href="#bắt-đầu-trong-ba-bước">Bắt đầu ↓</a> · <a href="../README.en.md">Tài liệu</a> · <a href="../muse.vi.md">Hướng dẫn Meta Muse</a> · <a href="../../CHANGELOG.md">Nhật ký thay đổi</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="lượt tải" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="phiên bản" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: #1 kho Kotlin của ngày và của tuần" /></a>
 
@@ -114,7 +114,7 @@ Bạn cũng có thể nói:
 ## Bắt đầu trong ba bước
 
 1. **Cài đặt**: tải APK từ [Releases](https://github.com/wangzan101/Mika/releases/latest).
-2. **Kết nối mô hình**: trong Settings › Model (Cài đặt › Mô hình), nhập khóa API, hoặc chỉ cần đăng nhập bằng tài khoản ChatGPT, xAI hoặc OpenRouter ([mô hình và đăng nhập](../models.en.md)). Mô hình được tính phí theo giá của nhà cung cấp; bản thân Mika miễn phí.
+2. **Kết nối mô hình**: trong Settings › Model (Cài đặt › Mô hình), nhập khóa API, hoặc chỉ cần đăng nhập bằng tài khoản ChatGPT, xAI, OpenRouter hoặc Meta Muse ([mô hình và đăng nhập](../models.en.md), [hướng dẫn Meta Muse](../muse.vi.md)). Mô hình được tính phí theo giá của nhà cung cấp; bản thân Mika miễn phí.
 3. **Để điều khiển ứng dụng trên điện thoại**: làm theo trình hướng dẫn "Set up phone control" (Thiết lập điều khiển điện thoại) trong Cài đặt và ghép nối gỡ lỗi không dây trên điện thoại một lần ([hướng dẫn thiết lập](../setup-guide.en.md)). Bỏ qua bước này nếu bạn chỉ muốn trò chuyện, web và tệp.
 
 Sau đó thử nói: "Đặt báo thức lúc 9:40 và 10:00 sáng mai".
@@ -153,7 +153,7 @@ Danh sách đầy đủ nằm trong mục [And more](../../README.md#and-more) c
 
 Danh sách đầy đủ các nhà cung cấp có sẵn và các loại API mà tùy chọn "Custom" (Tùy chỉnh) kết nối được nằm trong mục [And more](../../README.md#and-more) của README tiếng Anh, tự cập nhật từ mã nguồn.
 
-Bạn cũng có thể bỏ qua khóa và đăng nhập bằng tài khoản ChatGPT (Go / Plus / Pro / Business), xAI / Grok hoặc OpenRouter. Các bước thêm một mô hình, và những điều cần biết về từng cách đăng nhập, nằm trong [mô hình và đăng nhập](../models.en.md). NVIDIA NIM cũng cung cấp token thử nghiệm miễn phí cho các mô hình trò chuyện, thị giác, suy luận và quyết định với khả năng tự động khám phá danh sách mô hình trực tiếp.
+Bạn cũng có thể bỏ qua khóa và đăng nhập bằng tài khoản ChatGPT (Go / Plus / Pro / Business), xAI / Grok, OpenRouter hoặc Meta Muse. Meta Muse chạy 100% trực tiếp trên điện thoại với WebView tự bắt cookie hoặc dán Cookie/JSON, xoay vòng nhiều tài khoản 1B, hỗ trợ chat/ảnh/video và Meta Muse Custom Connector hai chiều ([hướng dẫn Meta Muse](../muse.vi.md)). Các bước thêm một mô hình, và những điều cần biết về từng cách đăng nhập, nằm trong [mô hình và đăng nhập](../models.en.md). NVIDIA NIM cũng cung cấp token thử nghiệm miễn phí cho các mô hình trò chuyện, thị giác, suy luận và quyết định với khả năng tự động khám phá danh sách mô hình trực tiếp.
 
 </details>
 

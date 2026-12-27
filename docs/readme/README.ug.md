@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div dir="rtl">
 
@@ -15,7 +15,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ug.dark.svg" /><img src="../media/readme/download.ug.light.svg" height="102" alt="APK چۈشۈرۈش" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ug.dark.svg" /><img src="../media/readme/star.ug.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · ئوچۇق كودلۇق ۋە ھەقسىز · مۇلازىمېتىر يوق · Root كېرەك ئەمەس</sub><br/>
-<sub><a href="#ئۈچ-قەدەمدە-باشلاش">ئۈچ قەدەمدە باشلاش ↓</a> · <a href="../README.md">ھۆججەتلەر</a> · <a href="../../CHANGELOG.md">ئۆزگىرىش خاتىرىسى</a></sub>
+<sub><a href="#ئۈچ-قەدەمدە-باشلاش">ئۈچ قەدەمدە باشلاش ↓</a> · <a href="../README.md">ھۆججەتلەر</a> · <a href="../muse.md">Meta Muse قوللانمىسى</a> · <a href="../../CHANGELOG.md">ئۆزگىرىش خاتىرىسى</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="چۈشۈرۈلۈش سانى" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="نەشر" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift" /></a>
 
@@ -113,7 +113,7 @@
 ## ئۈچ قەدەمدە باشلاش
 
 1. **ئورنىتىش**: [Releases](https://github.com/wangzan101/Mika/releases/latest) تىن APK نى چۈشۈرۈڭ.
-2. **مودېل ئۇلاش**: تەڭشەك › مودېل دېگەن يەرگە بىر API Key تولدۇرۇڭ، ياكى ChatGPT، xAI، OpenRouter ھېساباتى بىلەن بىۋاسىتە كىرىڭ ([مودېل ۋە كىرىش](../models.md)). مودېل ھەققى مۇلازىمەت تەمىنلىگۈچىنىڭ باھاسى بويىچە ھېسابلىنىدۇ، مۇكا ئۆزى پۇل ئالمايدۇ.
+2. **مودېل ئۇلاش**: تەڭشەك › مودېل دېگەن يەرگە بىر API Key تولدۇرۇڭ، ياكى ChatGPT، xAI، OpenRouter ياكى Meta Muse ھېساباتى بىلەن بىۋاسىتە كىرىڭ ([مودېل ۋە كىرىش](../models.md)، [Meta Muse قوللانمىسى](../muse.md)). مودېل ھەققى مۇلازىمەت تەمىنلىگۈچىنىڭ باھاسى بويىچە ھېسابلىنىدۇ، مۇكا ئۆزى پۇل ئالمايدۇ.
 3. **ئەپلەرنى مەشغۇلات قىلدۇرۇش**: تەڭشەكتىكى «تېلېفون مەشغۇلاتىنى تەڭشەش» يېتەكچىسى بويىچە، تېلېفوندا سىمسىز سازلاشنى بىر قېتىم جۈپلەڭ ([تەڭشەش قوللانمىسى](../setup-guide.md)). پەقەت سۆھبەتلىشىش، تور كۆرۈش ۋە ھۆججەت بىر تەرەپ قىلىش ئۈچۈنلا ئىشلەتسىڭىز، بۇ قەدەمنى ئاتلاپ ئۆتسىڭىز بولىدۇ.
 
 ئاندىن مۇنداق دەپ بېقىڭ: «ئەتە ئەتىگەن 9:40 ۋە 10:00 گە قوڭغۇراقلىق سائەت توغرىلاپ بەر».
@@ -150,7 +150,7 @@
 <details>
 <summary>قوللايدىغان مودېل مۇلازىمەت تەمىنلىگۈچىلىرى</summary>
 
-ئالدىن تەڭشەلگەن مۇلازىمەت تەمىنلىگۈچىلەرنىڭ تولۇق تىزىملىكى ۋە «ئۆزى بەلگىلەش» ئارقىلىق ئۇلىغىلى بولىدىغان API تۈرلىرى خەنزۇچە README نىڭ [还有这些](README.zh-CN.md#还有这些) بۆلىكىدە بار، ئەسلى كودقا ئاساسەن ئاپتوماتىك يېڭىلىنىدۇ. NVIDIA NIM يەنە پاراڭ، كۆرۈش، تەپەككۇر ۋە قارار چىقىرىش مودېللىرى ئۈچۈن ھەقسىز سىناق Token لىرى بىلەن تەمىنلەيدۇ، شۇنداقلا مودېل تىزىملىكىنى ئاپتوماتىك ھالدا يېڭىلايدۇ.
+ئالدىن تەڭشەلگەن مۇلازىمەت تەمىنلىگۈچىلەرنىڭ تولۇق تىزىملىكى ۋە «ئۆزى بەلگىلەش» ئارقىلىق ئۇلىغىلى بولىدىغان API تۈرلىرى خەنزۇچە README نىڭ [还有这些](README.zh-CN.md#还有这些) بۆلىكىدە بار، ئەسلى كودقا ئاساسەن ئاپتوماتىك يېڭىلىنىدۇ. Meta Muse ھېساباتى بىلەن تېلېفوننىڭ ئۆزىدە بىۋاسىتە ئۇلىنىپ (WebView Cookie ئېلىش ياكى Cookie/JSON چاپلاش، كۆپ ھېساب نۆۋەتلىشىش، پاراڭ/سۈرەت/ۋىدېئو ۋە Meta Muse Custom Connector) ئىشلىتىشكىمۇ بولىدۇ ([Meta Muse قوللانمىسى](../muse.md)). NVIDIA NIM يەنە پاراڭ، كۆرۈش، تەپەككۇر ۋە قارار چىقىرىش مودېللىرى ئۈچۈن ھەقسىز سىناق Token لىرى بىلەن تەمىنلەيدۇ، شۇنداقلا مودېل تىزىملىكىنى ئاپتوماتىك ھالدا يېڭىلايدۇ.
 
 </details>
 

@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.zh-Hant.dark.svg" /><img src="../media/readme/download.zh-Hant.light.svg" height="102" alt="下載 APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.zh-Hant.dark.svg" /><img src="../media/readme/star.zh-Hant.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · 開源免費 · 沒有伺服器 · 不用 Root</sub><br/>
-<sub><a href="#三步開始">三步開始 ↓</a> · <a href="../README.md">文件</a> · <a href="../../CHANGELOG.md">更新日誌</a></sub>
+<sub><a href="#三步開始">三步開始 ↓</a> · <a href="../README.md">文件</a> · <a href="../muse.md">Meta Muse 指南</a> · <a href="../../CHANGELOG.md">更新日誌</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%E4%B8%8B%E8%BC%89&color=2ea043" alt="下載量" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%E7%89%88%E6%9C%AC" alt="版本" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20日榜%2F週榜第一-555" alt="Trendshift" /></a>
 
@@ -115,7 +115,7 @@
 ## 三步開始
 
 1. **下載安裝**：從 [Releases](https://github.com/wangzan101/Mika/releases/latest) 下載 APK。
-2. **連上模型**：設定 › 模型，填入一組 API Key，或直接用 ChatGPT、xAI、OpenRouter 帳號登入（[模型與登入](../models.md)）。模型依服務商的價格計費，Mika 本身不收錢。
+2. **連上模型**：設定 › 模型，填入一組 API Key，或直接用 ChatGPT、xAI、OpenRouter、Meta Muse 帳號登入（[模型與登入](../models.md)、[Meta Muse 指南](../muse.md)）。模型依服務商的價格計費，Mika 本身不收錢。
 3. **要它操作 App**：照著設定裡「設定手機操作」的引導，在手機上配對一次無線偵錯（[設定指南](../setup-guide.md)）。只聊天、上網、處理檔案的話可以跳過這一步。
 
 然後說一句試試：「幫我設明天早上 9:40 和 10:00 的鬧鐘」。
@@ -154,7 +154,7 @@
 
 內建的服務商預設和「自定義」能接的介面類型，完整清單見英文版 README 的 [And more](../../README.md#and-more) 一節，會隨程式碼自動更新。
 
-也可以不填 Key：用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 帳號登入。新增模型的步驟和各家登入的注意事項見[模型與登入](../models.md)。 NVIDIA NIM 還為對話、視覺、推理與決策模型提供免費原型測試額度，並支援自動即時拉取模型清單。
+也可以不填 Key：用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 或 Meta Muse 帳號登入。Meta Muse 100% 本機直連執行，支援內建 WebView 自動抓 Cookie 或貼上 Cookie/JSON、多帳號 1B 輪換池、對話/出圖/影片與雙向 Meta Muse 自訂連接器（[Meta Muse 指南](../muse.md)）。新增模型的步驟和各家登入的注意事項見[模型與登入](../models.md)。 NVIDIA NIM 還為對話、視覺、推理與決策模型提供免費原型測試額度，並支援自動即時拉取模型清單。
 
 </details>
 

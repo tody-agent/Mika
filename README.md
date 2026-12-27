@@ -11,7 +11,7 @@ It operates apps, browses the web, runs code, makes images and videos, answers a
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/download.en.dark.svg" /><img src="docs/media/readme/download.en.light.svg" height="102" alt="Download APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/star.en.dark.svg" /><img src="docs/media/readme/star.en.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · Open source and free · No server · No root</sub><br/>
-<sub><a href="#get-started-in-three-steps">Get started ↓</a> · <a href="docs/README.en.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a></sub>
+<sub><a href="#get-started-in-three-steps">Get started ↓</a> · <a href="docs/README.en.md">Docs</a> · <a href="docs/muse.en.md">Meta Muse Guide</a> · <a href="CHANGELOG.md">Changelog</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="downloads" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="version" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift" /></a>
 
@@ -107,12 +107,12 @@ You can also say:
 | **Floating capsule** | In any app, tap the capsule and pick **Ask about this screen** to send it what you're looking at: "how should I reply?", "save these places"; you can also type or speak |
 | **Long-press power** | Once Mika is the default digital assistant, long-press to call it with the current screen attached |
 | **Phone calls** | Answers and places calls for you, then writes up a summary and follow-up messages |
-| **Other AI products** (Doubao, Manus, Today, WorkBuddy…) | Open **Use from other AIs** and connect it; that AI then talks to Mika just like you ([use Mika from a computer](docs/computer.en.md)) |
+| **Other AI products** (Doubao, Manus, Today, WorkBuddy, Meta Muse…) | Open **Use from other AIs** and connect it; that AI then talks to Mika just like you ([use Mika from a computer](docs/computer.en.md), [Meta Muse guide](docs/muse.en.md)) |
 
 ## Get started in three steps
 
 1. **Install**: download the APK from [Releases](https://github.com/wangzan101/Mika/releases/latest).
-2. **Connect a model**: in Settings › Model, enter an API key, or just sign in with a ChatGPT, xAI or OpenRouter account ([models and sign-in](docs/models.en.md)). Models are billed at the provider's prices; Mika itself is free.
+2. **Connect a model**: in Settings › Model, enter an API key, or just sign in with a ChatGPT, xAI, OpenRouter or Meta Muse account ([models and sign-in](docs/models.en.md), [Meta Muse guide](docs/muse.en.md)). Models are billed at the provider's prices; Mika itself is free.
 3. **To operate phone apps**: follow the "Set up phone control" wizard in Settings and pair wireless debugging on the phone once ([setup guide](docs/setup-guide.en.md)). Skip this if you only want chat, web and files.
 
 Then try saying: "Set alarms for 9:40 and 10:00 tomorrow morning".
@@ -163,7 +163,7 @@ The names are shown as they appear in the knowledge files.
 Presets for DeepSeek, 通义千问, 阿里云百炼 Token Plan, Kimi, 智谱, 智谱 Coding Plan, 硅基流动, 火山方舟, 火山方舟 Coding Plan, 火山方舟 Agent Plan, MiniMax, 阶跃星辰, 腾讯混元, 百度千帆, OpenRouter, OpenCode Go, Anthropic, Gemini, OpenAI, xAI, Mistral, Groq, NVIDIA NIM, Cloudflare Workers AI, Ollama, LM Studio and more; for any other provider pick Custom (自定义), which takes any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint.
 <!-- generated:providers:end -->
 
-You can also skip the key and sign in with a ChatGPT (Go / Plus / Pro / Business), xAI / Grok or OpenRouter account. Steps for adding a model, and what to know about each sign-in, are in [models and sign-in](docs/models.en.md). NVIDIA NIM also offers free prototyping tokens for chat, vision, reasoning and decision models with automatic live model discovery.
+You can also skip the key and sign in with a ChatGPT (Go / Plus / Pro / Business), xAI / Grok, OpenRouter or Meta Muse account. Meta Muse runs 100% on-device with built-in WebView cookie capture or Cookie/JSON paste, multi-account pool rotation, chat/image/video models, and a bidirectional Meta Muse Custom Connector ([Meta Muse guide](docs/muse.en.md)). Steps for adding a model, and what to know about each sign-in, are in [models and sign-in](docs/models.en.md). NVIDIA NIM also offers free prototyping tokens for chat, vision, reasoning and decision models with automatic live model discovery.
 
 </details>
 

@@ -9,6 +9,7 @@ All of Mika's documentation lives here. If you're new, reading the "Getting star
 | Doc | What it covers | When to read it |
 | --- | --- | --- |
 | [Models and sign-in](models.en.md) | Adding a model provider, signing in with an account, reasoning effort, models on your own computer or LAN | First thing after installing |
+| [Meta Muse & Muse Connector guide](muse.en.md) ([Tiếng Việt](muse.vi.md)) | On-device serverless Meta Muse sign-in (1B multi-account pool, chat, images, video) and remote phone control from `muse.ai` Custom Connector | When using Meta Muse without an API key or controlling Mika from Muse |
 | [Setting up phone control](setup-guide.en.md) | Pairing wireless debugging, accessibility, starting from a computer over USB, step by step | When you want Mika to operate phone apps; skip it if you only chat, browse and work with files |
 | [Autonomous and Ask](modes.en.md) | Autonomous mode (on by default) and which steps Mika checks with you first when it's off | Before you hand it real work |
 

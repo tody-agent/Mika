@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ja.dark.svg" /><img src="../media/readme/download.ja.light.svg" height="102" alt="APK をダウンロード" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ja.dark.svg" /><img src="../media/readme/star.ja.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · オープンソースで無料 · サーバーなし · Root 不要</sub><br/>
-<sub><a href="#3-ステップで始める">3 ステップで始める ↓</a> · <a href="../README.en.md">ドキュメント</a> · <a href="../../CHANGELOG.md">変更履歴</a></sub>
+<sub><a href="#3-ステップで始める">3 ステップで始める ↓</a> · <a href="../README.en.md">ドキュメント</a> · <a href="../muse.en.md">Meta Muse ガイド</a> · <a href="../../CHANGELOG.md">変更履歴</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89&color=2ea043" alt="ダウンロード数" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3" alt="バージョン" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20デイリー%2Fウィークリー%201位-555" alt="Trendshift" /></a>
 
@@ -115,7 +115,7 @@
 ## 3 ステップで始める
 
 1. **インストール**：[Releases](https://github.com/wangzan101/Mika/releases/latest) から APK をダウンロード。
-2. **モデルをつなぐ**：設定 › モデル で API キーを入力するか、ChatGPT・xAI・OpenRouter のアカウントでそのままログイン（[モデルとログイン](../models.en.md)）。モデルの料金はプロバイダーの価格どおりにかかり、Mika 自体は無料です。
+2. **モデルをつなぐ**：設定 › モデル で API キーを入力するか、ChatGPT・xAI・OpenRouter・Meta Muse のアカウントでそのままログイン（[モデルとログイン](../models.en.md)、[Meta Muse ガイド](../muse.en.md)）。モデルの料金はプロバイダーの価格どおりにかかり、Mika 自体は無料です。
 3. **スマホのアプリを操作させたいとき**：設定の「Set up phone control」ウィザードに沿って、ワイヤレスデバッグを一度だけペアリング（[セットアップガイド](../setup-guide.en.md)）。チャット、ウェブ、ファイル処理だけならこの手順は不要です。
 
 あとは話しかけてみてください：「明日の朝 9:40 と 10:00 にアラームをセットして」。
@@ -154,7 +154,7 @@
 
 内蔵のプロバイダープリセットと、「Custom」で接続できる API の種類は、英語版 README の [And more](../../README.md#and-more) に一覧があり、コードに合わせて自動で更新されます。
 
-API キーなしで、ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter のアカウントでログインすることもできます。モデルの追加手順や、各サービスでログインするときの注意点は[モデルとログイン](../models.en.md)にまとめています。 NVIDIA NIM では、チャット・画像認識・推論・意思決定モデル向けの無料プロトタイピングトークンも利用でき、最新のモデル一覧を自動で取得します。
+API キーなしで、ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter、Meta Muse のアカウントでログインすることもできます。Meta Muse は端末内で完結し、WebView Cookie 自動取得や Cookie/JSON 貼り付け、複数アカウントのローテーション、チャット・画像・動画生成、双方向カスタムコネクターに対応しています（[Meta Muse ガイド](../muse.en.md)）。モデルの追加手順や、各サービスでログインするときの注意点は[モデルとログイン](../models.en.md)にまとめています。 NVIDIA NIM では、チャット・画像認識・推論・意思決定モデル向けの無料プロトタイピングトークンも利用でき、最新のモデル一覧を自動で取得します。
 
 </details>
 

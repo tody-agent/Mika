@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 3b65f96a6310 -->
+<!-- translated-from: README.md @ bc060181eb64 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ko.dark.svg" /><img src="../media/readme/download.ko.light.svg" height="102" alt="APK 다운로드" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ko.dark.svg" /><img src="../media/readme/star.ko.light.svg" height="102" alt="Star" /></picture></a>
 
 <sub>Android 10+ · 오픈 소스, 무료 · 서버 없음 · 루팅 불필요</sub><br/>
-<sub><a href="#3단계로-시작하기">시작하기 ↓</a> · <a href="../README.en.md">문서</a> · <a href="../../CHANGELOG.md">변경 기록</a></sub>
+<sub><a href="#3단계로-시작하기">시작하기 ↓</a> · <a href="../README.en.md">문서</a> · <a href="../muse.en.md">Meta Muse 가이드</a> · <a href="../../CHANGELOG.md">변경 기록</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=2ea043" alt="다운로드" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%EB%B2%84%EC%A0%84" alt="버전" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20%EC%9D%BC%EA%B0%84%C2%B7%EC%A3%BC%EA%B0%84%201%EC%9C%84-555" alt="Trendshift" /></a>
 
@@ -115,7 +115,7 @@
 ## 3단계로 시작하기
 
 1. **설치**: [Releases](https://github.com/wangzan101/Mika/releases/latest)에서 APK를 내려받습니다.
-2. **모델 연결**: 설정 › 모델에서 API 키를 입력하거나, ChatGPT, xAI, OpenRouter 계정으로 바로 로그인합니다([모델과 로그인](../models.en.md)). 모델 요금은 제공업체 가격대로 청구되며, Mika 자체는 무료입니다.
+2. **모델 연결**: 설정 › 모델에서 API 키를 입력하거나, ChatGPT, xAI, OpenRouter, Meta Muse 계정으로 바로 로그인합니다([모델과 로그인](../models.en.md), [Meta Muse 가이드](../muse.en.md)). 모델 요금은 제공업체 가격대로 청구되며, Mika 자체는 무료입니다.
 3. **휴대폰 앱을 조작하게 하려면**: 설정의 "Set up phone control" 마법사를 따라 휴대폰에서 무선 디버깅을 한 번 페어링합니다([설정 가이드](../setup-guide.en.md)). 채팅, 웹, 파일 작업만 할 거라면 이 단계는 건너뛰어도 됩니다.
 
 이제 말을 걸어 보세요: "내일 아침 9시 40분이랑 10시에 알람 맞춰 줘".
@@ -154,7 +154,7 @@
 
 내장된 제공업체 프리셋과 "Custom"으로 연결할 수 있는 API 종류는 영어판 README의 [And more](../../README.md#and-more)에 목록이 있으며, 코드에 맞춰 자동으로 갱신됩니다.
 
-API 키 없이 ChatGPT(Go / Plus / Pro / Business), xAI / Grok, OpenRouter 계정으로 로그인할 수도 있습니다. 모델을 추가하는 방법과 서비스별 로그인 시 주의할 점은 [모델과 로그인](../models.en.md)에 정리해 두었습니다. NVIDIA NIM은 채팅, 비전, 추론, 결정 모델용 무료 프로토타이핑 토큰도 제공하며 실시간 모델 목록을 자동으로 가져옵니다.
+API 키 없이 ChatGPT(Go / Plus / Pro / Business), xAI / Grok, OpenRouter, Meta Muse 계정으로 로그인할 수도 있습니다. Meta Muse는 기기 내에서 100% 직접 동작하며 WebView 쿠키 자동 수집 또는 Cookie/JSON 붙여넣기, 멀티 계정 순환, 채팅·이미지·비디오 모델 및 양방향 커스텀 커넥터를 지원합니다([Meta Muse 가이드](../muse.en.md)). 모델을 추가하는 방법과 서비스별 로그인 시 주의할 점은 [모델과 로그인](../models.en.md)에 정리해 두었습니다. NVIDIA NIM은 채팅, 비전, 추론, 결정 모델용 무료 프로토타이핑 토큰도 제공하며 실시간 모델 목록을 자동으로 가져옵니다.
 
 </details>
 
