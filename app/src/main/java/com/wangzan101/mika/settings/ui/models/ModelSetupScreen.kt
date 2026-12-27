@@ -726,6 +726,7 @@ fun ModelSetupContent(
                         GenerateSection(actions.openImage, actions.openVideo)
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
+                    DecisionModelSection(actions.openDecision)
                     WebSearchSection(actions.openWebSearch)
                     // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {

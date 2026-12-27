@@ -229,4 +229,8 @@
     <string name="phone_computer_run">ケーブルでパソコンにつなぎ、一度実行</string>
     <string name="phone_computer_hint">「USB デバッグを許可しますか？」と聞かれたら「常に許可」にチェック</string>
     <string name="phone_computer_waiting">パソコンでのコマンド実行を待っています…</string>
+    <string name="phone_direct_mode">直接ユーザー補助モード（ワイヤレスデバッグ不要）</string>
+    <string name="phone_direct_mode_sub">ワイヤレスデバッグ、Shizuku、PCを使わずにメイン画面のアプリを操作します</string>
+    <string name="phone_direct_ready_sub">メイン画面の直接操作モード（ワイヤレスデバッグ不要）</string>
+    <string name="phone_use_direct_a11y">ユーザー補助のみで使用（ワイヤレスデバッグ不要）</string>
 </resources>

@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Sanliq melumat simi bilen kompyutërgha ulap, bir qëtim ijra qiling</string>
     <string name="phone_computer_hint">Tëlëfon «USB sazlashqa yol qoyamsiz?» Dep sorighanda, «hemishe yol qoyush» ni tallang</string>
     <string name="phone_computer_waiting">Kompyutërning buyruqni ijra qilishini kütüwatidu…</string>
+    <string name="phone_direct_mode">Biwasite qolayliq haliti (simsiz sazlashsiz)</string>
+    <string name="phone_direct_mode_sub">Simsiz sazlash, Shizuku yaki kompyutërsiz asasiy ëkranda ep meshghulat qilish</string>
+    <string name="phone_direct_ready_sub">Biwasite asasiy ëkran bashqurushi (simsiz sazlash hajetsiz)</string>
+    <string name="phone_use_direct_a11y">Peqet qolayliq bilen ishlitish (simsiz sazlashsiz)</string>
 </resources>

@@ -306,6 +306,7 @@
     <string name="provider_url_save_failed">نشانی ذخیره نشد؛ دوباره تلاش کنید</string>
     <string name="models_group_generate">تولید</string>
     <string name="models_decision">مدل تصمیم</string>
+    <string name="models_decision_sub">مدل کوچک و سریع برای مراحل ساده رابط، تطبیق مسیر و دسته‌بندی اعلان‌ها</string>
     <string name="models_fallbacks">مدل‌های پشتیبان</string>
     <string name="models_advanced">تنظیمات پیشرفته</string>
     <string name="models_advanced_sub">مدل سبک، میزان تفکر، مدل‌های پشتیبان و موارد دیگر</string>

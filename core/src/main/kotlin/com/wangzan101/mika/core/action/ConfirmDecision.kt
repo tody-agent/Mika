@@ -101,12 +101,13 @@ class ConfirmDecision(
     private fun outward(hit: Irreversible?, screen: ScreenSnapshot?): String? =
         if (hit?.action == IrrevAction.send || hit?.action == IrrevAction.submit) OutwardPacing.siteOf(screen?.packageName, screen?.web != null) else null
 
-    /** 写操作作用在 Mika 自己身上:屏上是 Mika,或要打开 Mika(含它的应用详情页)。 */
+    /** 写操作作用在 Mika 自己身上:要打开 Mika(含它的应用详情页),或非离开本应用的写操作落在 Mika 自己屏上。 */
     private fun ownApp(tool: String, args: JsonObject, screen: ScreenSnapshot?): Boolean {
         val self = selfPackage ?: return false
         if (!tools.writesScreen(tool)) return false
-        if (screen?.packageName == self) return true
-        return listOf("package", "uri").any { k -> (args[k] as? JsonPrimitive)?.contentOrNull?.let { self in it } == true }
+        if (listOf("package", "uri").any { k -> (args[k] as? JsonPrimitive)?.contentOrNull?.let { self in it } == true }) return true
+        if (tools.verb(tool) in APP_LEAVE_VERBS) return false
+        return screen?.packageName == self
     }
 
     /** 按来源判;要花钱时核对用户的一次性同意。放行为 null。 */
@@ -150,6 +151,17 @@ class ConfirmDecision(
     }
 
     companion object {
+        private val APP_LEAVE_VERBS = setOf(
+            Verb.LaunchApp,
+            Verb.OpenLink,
+            Verb.ShareText,
+            Verb.ShareAudio,
+            Verb.ShareImage,
+            Verb.ShareVideo,
+            Verb.ShowAlarms,
+            Verb.AddCalendarEvent,
+        )
+
         /**
          * 不读屏的预判(大小模型分工用):按上一次读屏,这一步可能是不可逆的,或不知道点的是什么(看图得来、找不到元素);
          * 这样的一步交主模型做。

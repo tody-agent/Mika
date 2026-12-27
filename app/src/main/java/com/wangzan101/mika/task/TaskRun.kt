@@ -411,6 +411,8 @@ class TaskRun(
         internal set
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
+    /** 直接无障碍主屏模式下的手机端口;收尾时清空。 */
+    @Volatile internal var directPhone: com.wangzan101.mika.cap.phone.a11y.DirectAccessibilityScreen? = null
 
     fun cancel() {
         runControl.cancel()
@@ -732,6 +734,7 @@ class TaskRun(
             }
         }
         phone = null
+        directPhone = null
         // 屏释放后、对外报结束前清掉:界面看到任务结束时已经没有屏了
         runState._displayId.value = -1
         // 屏放了座位一起放(onEnded 里还会再放一次,重复放无害):不然两个用手机的任务同时收尾,
@@ -751,6 +754,7 @@ class TaskRun(
             peer.group != null && (service.application as MikaApp).channels.runtimeFor(peer.channelId)?.allowsPhoneTasks(peer) != true
         } ?: false
         phone = null
+        directPhone = null
         val a = RunAssembly(
             traces = (service.application as MikaApp).detailedTraces,
             // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消

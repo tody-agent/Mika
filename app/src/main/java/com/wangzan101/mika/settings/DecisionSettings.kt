@@ -51,6 +51,30 @@ class DecisionSettings(
     private val mutable = MutableStateFlow(runCatching { read()?.first }.getOrNull() ?: DecisionConfig())
     val state: StateFlow<DecisionConfig> = mutable.asStateFlow()
 
+    fun hasSavedConfig(): Boolean = file.isFile
+
+    /**
+     * When no config file has been saved yet, preselect a provider preset whose API key can be
+     * borrowed directly (Gemini by default, else OpenRouter, else NVIDIA NIM).
+     */
+    fun initialConfig(): DecisionConfig {
+        val current = state.value
+        if (hasSavedConfig() || storedGeminiApiKey().isNotEmpty()) return current
+        return when {
+            storedOpenRouterApiKey().isNotEmpty() -> current.copy(
+                endpoint = DecisionConfig.OPEN_ROUTER_ENDPOINT,
+                model = DecisionConfig.OPEN_ROUTER_MODEL,
+                protocol = DecisionProtocol.SystemOne,
+            )
+            storedNvidiaApiKey().isNotEmpty() -> current.copy(
+                endpoint = DecisionConfig.NVIDIA_ENDPOINT,
+                model = DecisionConfig.NVIDIA_MODEL,
+                protocol = DecisionProtocol.SystemOne,
+            )
+            else -> current
+        }
+    }
+
     @Synchronized fun apiKey(): String = runCatching {
         read()?.takeIf { it.first == state.value }?.second.orEmpty()
     }.getOrDefault("")

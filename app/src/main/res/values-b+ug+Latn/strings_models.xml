@@ -301,6 +301,7 @@
     <string name="provider_url_save_failed">Ulanma adrësi saqlanmidi, qayta sinang</string>
     <string name="models_group_generate">Hasil qilish</string>
     <string name="models_decision">Qarar modëli</string>
+    <string name="models_decision_sub">Tëz körünme qedemliri, yol maslashturush we bildürüsh türlesh üchün kichik tëz modël</string>
     <string name="models_fallbacks">Zapas modëllar</string>
     <string name="models_advanced">Aliy tengshekler</string>
     <string name="models_advanced_sub">Yënik modël, oylinish küchi, zapas modël qatarliqlar</string>

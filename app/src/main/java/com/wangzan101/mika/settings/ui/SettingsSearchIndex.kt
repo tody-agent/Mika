@@ -43,6 +43,7 @@ internal object SettingsSearchIndex {
         modelRoute("voice_services", SettingsModelRoute.VoiceServices, R.string.voice_hub_services, listOf(MODEL, R.string.models_providers)),
         modelRoute("image_model", SettingsModelRoute.Image, R.string.role_image),
         modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video),
+        modelRoute("decision_model", SettingsModelRoute.Decision, R.string.models_decision),
         SettingsSearchEntry("web_search", Page(SettingsPage.WebSearch), R.string.web_search_title, listOf(MODEL)),
 
         SettingsSearchEntry("phone_ops", Page(SettingsPage.PhoneOps), R.string.settings_phone_ops, emptyList()),

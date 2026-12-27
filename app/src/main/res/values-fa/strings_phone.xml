@@ -229,4 +229,8 @@
     <string name="phone_computer_run">با کابل به رایانه وصل کنید و یک بار اجرا کنید</string>
     <string name="phone_computer_hint">وقتی گوشی پرسید «اشکال‌زدایی USB مجاز شود؟»، «همیشه اجازه داده شود» را تیک بزنید</string>
     <string name="phone_computer_waiting">در انتظار اجرای فرمان در رایانه…</string>
+    <string name="phone_direct_mode">حالت دسترس‌پذیری مستقیم (بدون اشکال‌زدایی بی‌سیم)</string>
+    <string name="phone_direct_mode_sub">اجرای کارها در صفحه اصلی بدون اشکال‌زدایی بی‌سیم، Shizuku یا رایانه</string>
+    <string name="phone_direct_ready_sub">کنترل مستقیم صفحه اصلی (بدون نیاز به اشکال‌زدایی بی‌سیم)</string>
+    <string name="phone_use_direct_a11y">فقط از دسترس‌پذیری استفاده کن (بدون اشکال‌زدایی بی‌سیم)</string>
 </resources>

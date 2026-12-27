@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Подключите кабелем к компьютеру и выполните один раз</string>
     <string name="phone_computer_hint">Когда телефон спросит «Разрешить отладку по USB?», отметьте «Всегда разрешать»</string>
     <string name="phone_computer_waiting">Ждём выполнения команды на компьютере…</string>
+    <string name="phone_direct_mode">Прямой режим спец. возможностей (без беспроводной отладки)</string>
+    <string name="phone_direct_mode_sub">Управляйте приложениями на основном экране без беспроводной отладки, Shizuku и ПК</string>
+    <string name="phone_direct_ready_sub">Прямое управление основным экраном (без беспроводной отладки)</string>
+    <string name="phone_use_direct_a11y">Использовать только спец. возможности (без отладки)</string>
 </resources>

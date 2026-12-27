@@ -92,7 +92,7 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     ) { connectPhone(a, appAccess, metrics, pace, shellUp, states) }
     val accessedPhone = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
         phoneScreen, appAccess,
-        packages = { phone?.screen?.accessPackages().orEmpty() },
+        packages = { phone?.screen?.accessPackages() ?: directPhone?.accessPackages() ?: emptyList() },
         protectedUi = { appAccess.sensitiveUi }, ownPackage = service.packageName,
         windowToken = { ScreenAccessibility.windowGeneration() },
     ).also { accessGuard = it }
@@ -119,8 +119,8 @@ private suspend fun TaskRun.takePhoneSeat() {
     if (waiting != null && runState._state.value == waiting) publish(before)
 }
 
-/** 接上手机:连内置助手、等无障碍、备好(到第一次 launch_app 才建的)虚拟屏;缺一样就报 phone_unavailable。 */
-internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
+/** 接上手机:按设置走直接无障碍主屏模式,或连内置助手、等无障碍、备好虚拟屏(助手不可用且无障碍已开时自动退回直接模式)。 */
+internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): com.wangzan101.mika.core.screen.uistate.ScreenPort {
     var connection by a::connection
     var mute by a::mute
     var shellDeath by a::shellDeath
@@ -128,12 +128,54 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     var dispatcher by a::dispatcher
     val resources = a.resources
     val side = a.side
+    val preferDirect = FeatureFlags.get(service).directAccessibility()
+    val hasA11yNow = ScreenAccessibility.instance.value != null
     // 版本要求只属于手机操作;旧系统仍可聊天、使用网页和沙箱,也不应被引导去配对不支持的助手。
-    if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
+    if (Build.VERSION.SDK_INT < Prerequisites.DIRECT_MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
+    if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK && !preferDirect && !hasA11yNow) {
+        throw PhoneUnavailable(TaskService.TOO_OLD)
+    }
+    suspend fun connectDirect(): com.wangzan101.mika.cap.phone.a11y.DirectAccessibilityScreen {
+        val a11y = AccessibilityRepair.awaitService(
+            ScreenAccessibility.instance,
+            phoneServices.recovery.accessibilityRepair.phase,
+            A11Y_WAIT_MS,
+        ) ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
+        val screen = com.wangzan101.mika.cap.phone.a11y.DirectAccessibilityScreen(
+            a11y = a11y,
+            defaultWidth = metrics.widthPixels,
+            defaultHeight = metrics.heightPixels,
+            clipLock = service.clipLock,
+            handedOver = { handoverRef?.handedOver == true },
+            appAccess = appAccess,
+            shareAudioFile = { path -> phoneRuntime.shareWorkspaceAudio(path) },
+            shareImageFile = { path -> shareWorkspaceImage(path) },
+            shareVideoFile = { path -> shareWorkspaceVideo(path) },
+        )
+        directPhone = screen
+        return screen
+    }
     takePhoneSeat()
+    if (preferDirect || Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) {
+        return connectDirect()
+    }
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
-    val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
+    val shellTimeout = if (
+        phoneServices.shellControl.status.value != com.wangzan101.mika.core.device.shell.BuiltinShellStatus.Connecting &&
+        ScreenAccessibility.instance.value != null
+    ) {
+        1_500L
+    } else {
+        SHELL_WAIT_MS
+    }
+    val shell = withTimeoutOrNull(shellTimeout) { conn.shell.filterNotNull().first() }
         ?: run {
+            if (ScreenAccessibility.instance.value != null) {
+                com.wangzan101.mika.diag.MikaLog.w(TAG, "phone helper unavailable; falling back to direct accessibility mode")
+                connection = null
+                phoneServices.sharedShell.release()
+                return connectDirect()
+            }
             phoneServices.setupPrompt.request(conversationId, runState.runId.value)
             // 只用 USB 命令起过的助手停了:照实说要再运行命令,不让人去找无线调试
             throw PhoneUnavailable(

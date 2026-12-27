@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
@@ -35,6 +36,25 @@ internal class MikaInputMethod(private val service: ScreenAccessibility) : Input
             override fun select(length: Int) = connection.setSelection(0, length)
             override fun selectAll() = connection.performContextMenuAction(android.R.id.selectAll)
             override fun commit(text: String) = connection.commitText(text, 1, null)
+            override fun performEnter(): Boolean {
+                val action = attribute.imeOptions and EditorInfo.IME_MASK_ACTION
+                if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+                    connection.performEditorAction(action)
+                    return true
+                }
+                return sendKey(KeyEvent.KEYCODE_ENTER)
+            }
+
+            override fun sendKey(keyCode: Int): Boolean {
+                connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                return true
+            }
+
+            override fun deleteSurrounding(beforeLength: Int, afterLength: Int): Boolean {
+                connection.deleteSurroundingText(beforeLength, afterLength)
+                return true
+            }
         }, attribute.fieldId)
     }
 
@@ -149,22 +169,62 @@ private fun ScreenAccessibility.inputFocus(targetPackage: String): A11yInputEdit
 }
 
 /** 任务侧独立指定目标。服务重连、交还用户、目标屏销毁或任一焦点变化时旧连接失效。 */
-internal fun AndroidScreen.inputEditor(node: AccessibilityNodeInfo): A11yInputMethodState.Editor? {
+internal fun ScreenAccessibility.editorOnDisplay(
+    node: AccessibilityNodeInfo,
+    displayId: Int,
+    width: Int,
+    height: Int,
+    appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy,
+    stillValid: () -> Boolean,
+): A11yInputMethodState.Editor? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val service = ScreenAccessibility.instance.value ?: return null
-    val displayAtStart = display.current ?: return null
-    val target = runCatching { node.editorKey(displayAtStart.displayId) }.getOrNull() ?: return null
+    val service = this
+    if (ScreenAccessibility.instance.value !== service) return null
+    val target = runCatching { node.editorKey(displayId) }.getOrNull() ?: return null
     return service.editorState.editor(
         target = target,
         observe = {
-            if (ScreenAccessibility.instance.value !== service || service.inputMethod == null || display.current !== displayAtStart ||
-                handedOver() || service.inputBlocked(target.packageName) || appAccess.current().denial(target.packageName) != null ||
+            if (ScreenAccessibility.instance.value !== service || service.inputMethod == null || !stillValid() ||
+                service.inputBlocked(target.packageName) || appAccess.current().denial(target.packageName) != null ||
                 !node.refresh() || node.editorKey(displayId) != target ||
-                !Rect().also(node::getBoundsInScreen).intersect(0, 0, screenWidth, screenHeight)
+                !Rect().also(node::getBoundsInScreen).intersect(0, 0, width, height)
             ) null else service.inputFocus(target.packageName)
         },
         verifyFieldId = { fieldId, owner -> service.matchesFieldId(fieldId, owner) },
     )
+}
+
+internal suspend fun ScreenAccessibility.awaitEditorOnDisplay(
+    node: AccessibilityNodeInfo,
+    displayId: Int,
+    width: Int,
+    height: Int,
+    appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy,
+    stillValid: () -> Boolean,
+    waitForStart: Boolean = false,
+): A11yInputMethodState.Editor? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    editorOnDisplay(node, displayId, width, height, appAccess, stillValid)?.let { return it }
+    val pkg = node.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return null
+    if (!waitForStart && !editorState.hasPendingFor(pkg)) return null
+    val deadline = SystemClock.uptimeMillis() + AndroidScreen.INPUT_BIND_WAIT_MS
+    while (SystemClock.uptimeMillis() < deadline) {
+        currentCoroutineContext().ensureActive()
+        if (!waitForStart && !editorState.hasPendingFor(pkg)) break
+        delay(AndroidScreen.INPUT_BIND_POLL_MS)
+        if (!node.refresh() || !node.isFocused) return null
+        editorOnDisplay(node, displayId, width, height, appAccess, stillValid)?.let { return it }
+    }
+    return null
+}
+
+/** 任务侧独立指定目标。服务重连、交还用户、目标屏销毁或任一焦点变化时旧连接失效。 */
+internal fun AndroidScreen.inputEditor(node: AccessibilityNodeInfo): A11yInputMethodState.Editor? {
+    val service = ScreenAccessibility.instance.value ?: return null
+    val displayAtStart = display.current ?: return null
+    return service.editorOnDisplay(node, displayAtStart.displayId, screenWidth, screenHeight, appAccess) {
+        display.current === displayAtStart && !handedOver()
+    }
 }
 
 /**
@@ -175,20 +235,13 @@ internal suspend fun AndroidScreen.awaitInputEditor(
     node: AccessibilityNodeInfo,
     waitForStart: Boolean = false,
 ): A11yInputMethodState.Editor? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    inputEditor(node)?.let { return it }
     val service = ScreenAccessibility.instance.value ?: return null
-    val pkg = node.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return null
-    if (!waitForStart && !service.editorState.hasPendingFor(pkg)) return null
-    val deadline = SystemClock.uptimeMillis() + AndroidScreen.INPUT_BIND_WAIT_MS
-    while (SystemClock.uptimeMillis() < deadline) {
-        currentCoroutineContext().ensureActive()
-        if (!waitForStart && !service.editorState.hasPendingFor(pkg)) break
-        delay(AndroidScreen.INPUT_BIND_POLL_MS)
-        if (!node.refresh() || !node.isFocused) return null
-        inputEditor(node)?.let { return it }
-    }
-    return null
+    val displayAtStart = display.current ?: return null
+    return service.awaitEditorOnDisplay(
+        node, displayAtStart.displayId, screenWidth, screenHeight, appAccess,
+        stillValid = { display.current === displayAtStart && !handedOver() },
+        waitForStart = waitForStart,
+    )
 }
 
 internal val AccessibilityNodeInfo.secretEditor: Boolean

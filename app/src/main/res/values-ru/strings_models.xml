@@ -319,6 +319,7 @@
     <string name="provider_url_save_failed">Не удалось сохранить URL; попробуйте снова</string>
     <string name="models_group_generate">Генерация</string>
     <string name="models_decision">Модель решений</string>
+    <string name="models_decision_sub">Быстрая малая модель для простых шагов UI, выбора маршрута и разбора уведомлений</string>
     <string name="models_fallbacks">Резервные модели</string>
     <string name="models_advanced">Расширенные настройки</string>
     <string name="models_advanced_sub">Лёгкая модель, глубина размышлений, резервные модели и другое</string>

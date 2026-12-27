@@ -166,6 +166,9 @@ internal interface EditorConnection {
     fun select(length: Int)
     fun selectAll()
     fun commit(text: String)
+    fun performEnter(): Boolean = false
+    fun sendKey(keyCode: Int): Boolean = false
+    fun deleteSurrounding(beforeLength: Int, afterLength: Int): Boolean = false
 }
 
 /** 每次 start(包括同框重启)都创建新会话。慢查询不持有状态锁,允许 finish / 断连立即作废旧会话。 */
@@ -406,6 +409,21 @@ internal class A11yInputMethodState {
                     Delivery.Uncertain
                 }
             }
+        }
+
+        fun performEnter(): Boolean = synchronized(session) {
+            if (!valid()) return false
+            runCatching { session.connection.performEnter() }.getOrDefault(false)
+        }
+
+        fun sendKey(keyCode: Int): Boolean = synchronized(session) {
+            if (!valid()) return false
+            runCatching { session.connection.sendKey(keyCode) }.getOrDefault(false)
+        }
+
+        fun deleteSurrounding(beforeLength: Int, afterLength: Int): Boolean = synchronized(session) {
+            if (!valid()) return false
+            runCatching { session.connection.deleteSurrounding(beforeLength, afterLength) }.getOrDefault(false)
         }
     }
 }

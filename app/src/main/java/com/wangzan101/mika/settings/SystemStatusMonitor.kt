@@ -60,6 +60,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         shell.status.onEach { _status.value = read() }.launchIn(s)
         val manager = PhoneServices.of(app).shellManager
         manager.shizuku.state.onEach { _status.value = read() }.launchIn(s)
+        FeatureFlags.get(app).directAccessibilityChanges().onEach { _status.value = read() }.launchIn(s)
         refresh()
     }
 
@@ -98,6 +99,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             shizuku = shizukuState,
             wirelessPaired = shell.paired,
             shizukuStart = shell.shizukuStart,
+            directAccessibility = FeatureFlags.get(app).directAccessibility(),
         )
     }
 

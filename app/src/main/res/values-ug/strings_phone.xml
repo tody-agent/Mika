@@ -229,4 +229,8 @@
     <string name="phone_computer_run">سانلىق مەلۇمات سىمى بىلەن كومپيۇتېرغا ئۇلاپ، بىر قېتىم ئىجرا قىلىڭ</string>
     <string name="phone_computer_hint">تېلېفون «USB سازلاشقا يول قويامسىز؟» دەپ سورىغاندا، «ھەمىشە يول قويۇش» نى تاللاڭ</string>
     <string name="phone_computer_waiting">كومپيۇتېرنىڭ بۇيرۇقنى ئىجرا قىلىشىنى كۈتۈۋاتىدۇ…</string>
+    <string name="phone_direct_mode">بىۋاسىتە قولايلىق ھالىتى (سىمسىز سازلاشسىز)</string>
+    <string name="phone_direct_mode_sub">سىمسىز سازلاش، Shizuku ياكى كومپيۇتېرسىز ئاساسىي ئېكراندا ئەپ مەشغۇلات قىلىش</string>
+    <string name="phone_direct_ready_sub">بىۋاسىتە ئاساسىي ئېكران باشقۇرۇشى (سىمسىز سازلاش ھاجەتسىز)</string>
+    <string name="phone_use_direct_a11y">پەقەت قولايلىق بىلەن ئىشلىتىش (سىمسىز سازلاشسىز)</string>
 </resources>

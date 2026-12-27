@@ -148,6 +148,32 @@ internal fun AdvancedModelsContent(ui: ModelSetupUi, actions: ModelSetupActions)
     FooterNote(stringResource(R.string.models_advanced_note))
 }
 
+/** 模型主页面上的「决策模型」入口:展示开关状态及当前启用的模型简称,便于一键开启加速决策。 */
+@Composable
+internal fun DecisionModelSection(onOpen: (() -> Unit)?) {
+    if (onOpen == null) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val decision by remember { com.wangzan101.mika.settings.DecisionSettings.get(context) }.state.collectAsState()
+    val status = if (decision.enabled) {
+        decision.model.trim().substringAfterLast('/').ifBlank { stringResource(R.string.state_on) }
+    } else {
+        stringResource(R.string.state_turned_off)
+    }
+    GroupCard {
+        ListRow(
+            MikaIcons.Route,
+            stringResource(R.string.models_decision),
+            stringResource(R.string.models_decision_sub),
+            first = true,
+            onClick = onOpen,
+            modifier = Modifier.testTag("models-decision"),
+        ) {
+            RowValue(status)
+            RowChevron()
+        }
+    }
+}
+
 /** 模型页上的「网页搜索」一行:右边写开没开、用的哪家;页面本身在设置里([com.wangzan101.mika.settings.ui.SettingsPage.WebSearch])。 */
 @Composable
 internal fun WebSearchSection(onOpen: (() -> Unit)?) {

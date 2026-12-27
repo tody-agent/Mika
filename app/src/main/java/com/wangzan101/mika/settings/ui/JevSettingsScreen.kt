@@ -121,11 +121,11 @@ internal suspend fun probeDecisionConnection(model: DecisionModel, primaryModel:
 @Composable
 fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var config by remember(settings) { mutableStateOf(settings.state.value) }
+    var config by remember(settings) { mutableStateOf(settings.initialConfig()) }
     // 输入框里显示的是「从 Gemini / OpenRouter / NVIDIA NIM 服务商借用的 Key」还是「用户手填的显式 Key」(见 [JevKeyInput])。
     // 借用态下点保存/测试传空串,真正走「持久化空显式 Key + 运行时按对应服务商密钥池轮换」。
     // Secrets deliberately stay out of rememberSaveable and the saved-state bundle.
-    var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
+    var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings, config)) }
     val key = keyInput.text
     var preset by remember(settings) { mutableStateOf(JevPreset.of(config)) }
     var fallbacksText by remember(settings) { mutableStateOf(config.fallbacks.joinToString(", ")) }

@@ -192,6 +192,8 @@ class Takeover(
             }
             handed = id
             handedPackage = port.packageOf(id) ?: port.targetPackage()
+        } else {
+            handedPackage = port.targetPackage()
         }
         stopTimer()
         handedAt = now()

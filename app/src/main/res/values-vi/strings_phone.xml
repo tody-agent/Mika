@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Cắm cáp vào máy tính và chạy một lần</string>
     <string name="phone_computer_hint">Khi hỏi «Cho phép gỡ lỗi USB?», hãy chọn «Luôn cho phép»</string>
     <string name="phone_computer_waiting">Đang chờ chạy lệnh trên máy tính…</string>
+    <string name="phone_direct_mode">Chế độ Trợ năng trực tiếp (không cần Gỡ lỗi không dây)</string>
+    <string name="phone_direct_mode_sub">Điều khiển ứng dụng ngay trên màn hình chính, không cần Gỡ lỗi không dây, Shizuku hay máy tính</string>
+    <string name="phone_direct_ready_sub">Điều khiển trực tiếp trên màn hình chính (không cần Gỡ lỗi không dây)</string>
+    <string name="phone_use_direct_a11y">Chỉ dùng Trợ năng (không cần Gỡ lỗi không dây)</string>
 </resources>

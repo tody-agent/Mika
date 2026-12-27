@@ -264,4 +264,42 @@ class JevSettingsTest {
             assertEquals(emptySet<String>(), s.rejectedKeys.first())
         }
     }
+
+    @Test fun initialConfigPreselectsOpenRouterOrNvidiaWhenUnsavedAndKeepsSavedConfig() {
+        val openRouterDir = tmp.newFolder("or-initial")
+        val orSettings = DecisionSettings(
+            openRouterDir,
+            AesGcmKeyCipher { aes },
+            openRouterKeyProvider = { "sk-or-borrowed" },
+            nvidiaKeyProvider = { "nvapi-borrowed" },
+        )
+        val orInitial = orSettings.initialConfig()
+        assertEquals(DecisionConfig.OPEN_ROUTER_ENDPOINT, orInitial.endpoint)
+        assertEquals(DecisionConfig.OPEN_ROUTER_MODEL, orInitial.model)
+        assertEquals(JevPreset.OpenRouter, JevPreset.of(orInitial))
+        val orKey = JevKeyInput.atStart(orSettings, orInitial)
+        assertTrue(orKey.borrowed)
+        assertEquals("sk-or-borrowed", orKey.text)
+        assertEquals("", orKey.explicit)
+
+        val nvidiaDir = tmp.newFolder("nv-initial")
+        val nvSettings = DecisionSettings(
+            nvidiaDir,
+            AesGcmKeyCipher { aes },
+            nvidiaKeyProvider = { "nvapi-borrowed" },
+        )
+        val nvInitial = nvSettings.initialConfig()
+        assertEquals(DecisionConfig.NVIDIA_ENDPOINT, nvInitial.endpoint)
+        assertEquals(DecisionConfig.NVIDIA_MODEL, nvInitial.model)
+        assertEquals(JevPreset.Nvidia, JevPreset.of(nvInitial))
+        val nvKey = JevKeyInput.atStart(nvSettings, nvInitial)
+        assertTrue(nvKey.borrowed)
+        assertEquals("nvapi-borrowed", nvKey.text)
+        assertEquals("", nvKey.explicit)
+
+        val customSaved = DecisionConfig(enabled = true, endpoint = "https://example.com/v1/systemone", model = "custom-decider")
+        orSettings.save(customSaved, "explicit-key")
+        assertTrue(orSettings.hasSavedConfig())
+        assertEquals(customSaved, orSettings.initialConfig())
+    }
 }

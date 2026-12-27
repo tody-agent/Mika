@@ -95,19 +95,39 @@ fun PhoneOpsScreen(
     onOpenPace: () -> Unit = {},
     /** 手机有距离和光线传感器时,「做事时」下面说一句口袋模式(一直开着)。 */
     pocketAvailable: Boolean = false,
+    /** 直接无障碍主屏模式(无需无线调试 / ADB / Shizuku，Android 11+)。 */
+    directAccessibility: Boolean = status.directAccessibility,
+    onDirectAccessibility: ((Boolean) -> Unit)? = null,
     /** 「熄屏和锁屏时」一组(自动解锁、电池、精确闹钟),排在连接方式下面;安卓 12 以下也显示,提醒照样要靠它按时响。 */
     screenOff: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefreshShizuku() }
-    val check = Prerequisites.check(status, hasMainModel = true)
+    val effectiveStatus = if (status.directAccessibility == directAccessibility) status else status.copy(directAccessibility = directAccessibility)
+    val check = Prerequisites.check(effectiveStatus, hasMainModel = true)
     PageScaffold(stringResource(R.string.settings_phone_ops), onBack, scrollState = scrollState) {
-        val modern = status.sdkInt >= Prerequisites.MIN_SDK
-        PhoneOpsStatusCard(status, check.problems, onProblem)
-        // 安卓 12 以下手机操作不可用(状态卡已说明),不列连接方式、应用访问和开屏广告
-        if (modern) {
+        val modern = effectiveStatus.sdkInt >= Prerequisites.DIRECT_MIN_SDK
+        val shellModern = effectiveStatus.sdkInt >= Prerequisites.MIN_SDK
+        PhoneOpsStatusCard(effectiveStatus, check.problems, onProblem)
+        if (modern && onDirectAccessibility != null) {
+            GroupCard(Modifier.padding(top = 12.dp)) {
+                val label = stringResource(R.string.phone_direct_mode)
+                ListRow(
+                    MikaIcons.TouchControl,
+                    label,
+                    stringResource(R.string.phone_direct_mode_sub),
+                    first = true,
+                    onClick = { onDirectAccessibility(!directAccessibility) },
+                    modifier = Modifier.testTag("phone-direct-a11y"),
+                ) {
+                    MikaSwitch(directAccessibility, onDirectAccessibility, Modifier.semantics { contentDescription = label })
+                }
+            }
+        }
+        // 安卓 12 以上且未开启直接模式时,展示内置助手连接方式
+        if (shellModern && !directAccessibility) {
             Spacer(Modifier.height(12.dp))
-            ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
+            ConnectionRows(effectiveStatus, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
         }
         WorkRows(
             blockedApps.takeIf { modern }, onOpenAppAccess, folders, onOpenFolders,
@@ -117,7 +137,8 @@ fun PhoneOpsScreen(
         screenOff?.invoke()
         // 不常改的几项合成一张卡,不另起组标题
         val splash = if (modern) onSplashSkip else null
-        if (splash != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
+        val showSelfCheck = shellModern && !directAccessibility
+        if (splash != null || showSelfCheck) GroupCard(Modifier.padding(top = 12.dp)) {
             var first = true
             fun takeFirst(): Boolean = first.also { first = false }
             splash?.let { change ->
@@ -130,7 +151,7 @@ fun PhoneOpsScreen(
                     MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
                 }
             }
-            if (modern) {
+            if (showSelfCheck) {
                 ListRow(
                     MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = takeFirst(),
                     onClick = onOpenSelfCheck, modifier = Modifier.testTag("phone-self-check"),
@@ -299,10 +320,14 @@ private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, on
     val problem = problems.firstOrNull { it is Problem.SystemTooOld || it is Problem.PhoneHelper || it is Problem.Accessibility }
         ?: problems.firstOrNull { it == Problem.FocusMayLeak }
     if (problem == null) {
-        val via = if (status.builtinShell == BuiltinShellStatus.Running) helperChannel(status) else null
+        val via = when {
+            status.directAccessibility -> stringResource(R.string.phone_direct_ready_sub)
+            status.builtinShell == BuiltinShellStatus.Running -> helperChannel(status)?.let { stringResource(R.string.phone_helper_via, it) }
+            else -> null
+        }
         StateCard(
             MikaIcons.Check, stringResource(R.string.phone_ops_ready),
-            via?.let { stringResource(R.string.phone_helper_via, it) }, TileTone.Ok, Modifier.testTag("phone-ops-status").focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),
+            via, TileTone.Ok, Modifier.testTag("phone-ops-status").focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),
         )
         return
     }

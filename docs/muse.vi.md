@@ -73,7 +73,14 @@ Sau khi kết nối, Meta Muse có thể gọi 3 công cụ MCP chuẩn của Mi
 
 ---
 
-## 4. Khắc phục sự cố thường gặp
+## 4. Kết hợp Chế độ Trợ năng trực tiếp & Model quyết định
+
+- **Chế độ Trợ năng trực tiếp (không cần Gỡ lỗi không dây, Android 11+)**: mở **Cài đặt › Điều khiển điện thoại** và bật **Chế độ Trợ năng trực tiếp (không cần Gỡ lỗi không dây)** — hoặc bấm **Chỉ dùng Trợ năng (không cần Gỡ lỗi không dây)** ngay ở màn hình hướng dẫn ban đầu. Mika sẽ thao tác trực tiếp trên màn hình chính qua Trợ năng (`DirectAccessibilityScreen`) mà không cần ADB, Shizuku hay máy tính. Khi trợ lý không dây chưa sẵn sàng nhưng Trợ năng đang bật, Mika cũng tự động chuyển sang chế độ trực tiếp.
+- **Ghép Meta Muse với Model quyết định**: truy cập nhanh tại **Cài đặt › Mô hình › Mô hình quyết định** (cũng tìm thấy qua thanh tìm kiếm cài đặt). Bạn có thể dùng **Meta Muse** làm mô hình Chính / Thị giác / Nhẹ và bật một Model quyết định nhanh (Gemini, OpenRouter hoặc NVIDIA NIM) để tăng tốc các bước giao diện đơn giản, chọn lộ trình và lọc thông báo. Nếu bạn đã thêm key OpenRouter hoặc NVIDIA NIM mà chưa có key Gemini, Mika sẽ tự chọn sẵn cấu hình và mượn key tương ứng ngay khi mở trang.
+
+---
+
+## 5. Khắc phục sự cố thường gặp
 
 - **Tài khoản CVM hoặc lượt đầu hơi chậm**: tài khoản Confidential VM tự động chuyển sang kênh WebView ẩn (`MuseWebViewFallback`); nên giữ Mika ở nền trước khi xác minh lần đầu.
 - **Lỗi hết phiên (`401`)**: bấm **Thêm tài khoản** để đăng nhập lại hoặc dán cookie mới xuất từ `muse.ai`.

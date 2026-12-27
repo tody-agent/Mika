@@ -378,6 +378,10 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         assistDeveloperOptions = assistDeveloperOptions,
         onManualDeveloperOptions = { onFix(Fix.OpenAboutPhone) },
         assistFailed = assistFailed,
+        onDirectAccessibility = {
+            com.wangzan101.mika.settings.FeatureFlags.get(context).setDirectAccessibility(true)
+            if (status.accessibility != AccessibilityState.On) openAccessibility() else close()
+        },
     )
     // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
     if (diagnosticsOpen) {
@@ -474,6 +478,7 @@ fun PhoneSetupContent(
     assistDeveloperOptions: Boolean = false,
     onManualDeveloperOptions: () -> Unit = {},
     assistFailed: Boolean = false,
+    onDirectAccessibility: (() -> Unit)? = null,
 ) {
     val canRevisit = view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
@@ -574,6 +579,14 @@ fun PhoneSetupContent(
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
                     if (onboarding) ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Phone), Modifier.padding(bottom = 14.dp))
                     val later = @Composable {
+                        onDirectAccessibility?.let { useDirect ->
+                            MikaButton(
+                                stringResource(R.string.phone_use_direct_a11y),
+                                useDirect,
+                                Modifier.padding(top = 10.dp).fillMaxWidth().testTag("setup-direct-a11y"),
+                                kind = ButtonKind.Tonal,
+                            )
+                        }
                         MikaButton(PhoneSetupCopy.LATER, onClose, Modifier.fillMaxWidth().testTag("setup-later"), kind = ButtonKind.Text, size = ButtonSize.Medium)
                     }
                     when {

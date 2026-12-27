@@ -303,6 +303,7 @@
     <string name="provider_url_save_failed">Không thể lưu URL; hãy thử lại</string>
     <string name="models_group_generate">Tạo nội dung</string>
     <string name="models_decision">Mô hình quyết định</string>
+    <string name="models_decision_sub">Model nhỏ siêu nhanh cho bước giao diện đơn giản, chọn lộ trình và lọc thông báo</string>
     <string name="models_fallbacks">Mô hình dự phòng</string>
     <string name="models_advanced">Cài đặt nâng cao</string>
     <string name="models_advanced_sub">Mô hình nhẹ, mức độ suy luận, mô hình dự phòng và hơn thế nữa</string>

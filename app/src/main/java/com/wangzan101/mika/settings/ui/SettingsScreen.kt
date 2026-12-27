@@ -206,6 +206,7 @@ fun SettingsScreen(
     val slack = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).slack }
     val flags = remember { FeatureFlags.get(context) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
+    var directAccessibility by remember { mutableStateOf(flags.directAccessibility()) }
     var operatingPace by remember { mutableStateOf(flags.operatingPace()) }
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
@@ -404,6 +405,8 @@ fun SettingsScreen(
                 onAutonomous = { (context.applicationContext as com.wangzan101.mika.MikaApp).approvalControl.setAutonomous(it) },
                 operatingPace = operatingPace, onOpenPace = { page = SettingsPage.AppPace },
                 pocketAvailable = remember { com.wangzan101.mika.pocket.PocketGuardManager.sensorsAvailable(context) },
+                directAccessibility = directAccessibility,
+                onDirectAccessibility = { flags.setDirectAccessibility(it); directAccessibility = it },
                 screenOff = {
                     com.wangzan101.mika.task.ui.ScreenOffGroup((context.applicationContext as com.wangzan101.mika.MikaApp).deviceAccess.settings) {
                         openPermission(SettingsPage.PhoneOps, it)
@@ -765,12 +768,14 @@ fun AdvancedSettingsContent(
     }
 }
 
-/** 「手机操作」一行尾部的状态胶囊:无障碍和内置助手都就绪才是「可用」。 */
+/** 「手机操作」一行尾部的状态胶囊:手机操作就绪才是「可用」。 */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
+    val minSdk = Prerequisites.effectiveMinSdk(status.directAccessibility)
+    val check = Prerequisites.check(status, hasMainModel = true)
     when {
-        status.sdkInt < Prerequisites.MIN_SDK -> StatusPill(stringResource(R.string.pill_unsupported), PillTone.Neutral)
-        status.builtinShell == BuiltinShellStatus.Running && status.accessibility == AccessibilityState.On -> StatusPill(stringResource(R.string.pill_available), PillTone.Ok)
+        status.sdkInt < minSdk -> StatusPill(stringResource(R.string.pill_unsupported), PillTone.Neutral)
+        check.phoneReady -> StatusPill(stringResource(R.string.pill_available), PillTone.Ok)
         else -> StatusPill(stringResource(R.string.pill_needs_attention), PillTone.Warn)
     }
 }

@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Connect to a computer with a cable and run this once</string>
     <string name="phone_computer_hint">When the phone asks “Allow USB debugging?”, tick “Always allow”</string>
     <string name="phone_computer_waiting">Waiting for the command on the computer…</string>
+    <string name="phone_direct_mode">Direct accessibility mode (no wireless debugging)</string>
+    <string name="phone_direct_mode_sub">Operate apps on the main screen without wireless debugging, Shizuku, or a computer</string>
+    <string name="phone_direct_ready_sub">Direct main-screen control (no wireless debugging needed)</string>
+    <string name="phone_use_direct_a11y">Use Accessibility only (no wireless debugging)</string>
 </resources>

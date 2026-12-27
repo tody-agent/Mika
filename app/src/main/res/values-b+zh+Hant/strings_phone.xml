@@ -229,4 +229,8 @@
     <string name="phone_computer_run">用傳輸線連上電腦，執行一次</string>
     <string name="phone_computer_hint">手機問「允許 USB 偵錯嗎？」時，勾選「一律允許」</string>
     <string name="phone_computer_waiting">等待電腦執行指令…</string>
+    <string name="phone_direct_mode">直接主螢幕操控（免無線偵錯）</string>
+    <string name="phone_direct_mode_sub">直接在主螢幕操作應用程式，無需無線偵錯、Shizuku 或電腦</string>
+    <string name="phone_direct_ready_sub">直接主螢幕模式（免無線偵錯）</string>
+    <string name="phone_use_direct_a11y">僅用無障礙直接操控（免無線偵錯）</string>
 </resources>

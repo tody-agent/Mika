@@ -229,4 +229,8 @@
     <string name="phone_computer_run">وصّله بالحاسوب بكابل وشغّل هذا مرة واحدة</string>
     <string name="phone_computer_hint">عندما يسأل الهاتف «السماح بتصحيح أخطاء USB؟» اختر «السماح دائمًا»</string>
     <string name="phone_computer_waiting">بانتظار تشغيل الأمر على الحاسوب…</string>
+    <string name="phone_direct_mode">وضع إمكانية الوصول المباشر (بدون تصحيح لاسلكي)</string>
+    <string name="phone_direct_mode_sub">تشغيل التطبيقات على الشاشة الرئيسية دون تصحيح لاسلكي أو Shizuku أو حاسوب</string>
+    <string name="phone_direct_ready_sub">تحكم مباشر على الشاشة الرئيسية (بدون تصحيح لاسلكي)</string>
+    <string name="phone_use_direct_a11y">استخدام إمكانية الوصول فقط (بدون تصحيح لاسلكي)</string>
 </resources>

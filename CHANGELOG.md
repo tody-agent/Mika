@@ -6,7 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Direct Accessibility phone control (100% on-device, Android 11+)**: added `DirectAccessibilityScreen` operating directly on `Display.DEFAULT_DISPLAY` via `ScreenAccessibility` without requiring Wireless Debugging, ADB, Shizuku, or a computer. Includes concealed screenshots with 750ms cache, OCR, gestures, `WheelDriver`, `SplashScan`, native IME / `ACTION_SET_TEXT` / clipboard input, `GLOBAL_ACTION_BACK` + `BackAffordance`, IME enter/delete/navigation keys, and automatic fallback in `connectPhone` when the wireless helper is unavailable while Accessibility is active.
+- **Direct Accessibility settings & 1-tap setup**: added `directAccessibility` flag in `FeatureFlags`, `DIRECT_MIN_SDK = 30` and `effectiveMinSdk` in `Prerequisites`, toggle row in `PhoneOpsScreen` (`phone-direct-a11y`), 1-tap **Use Accessibility only** button in `PhoneSetupScreen` (`setup-direct-a11y`), and 15-locale string resources.
+- **Prominent Decision Model entry & smart borrowed-key preselection**: promoted `DecisionModelSection` onto the main **Settings › Model** screen (outside onboarding, showing live `Off` or active model short name), registered `SettingsModelRoute.Decision` / `Route.DecisionModel` in settings search (`decision_model`), and added `DecisionSettings.initialConfig()` so first-time users with OpenRouter or NVIDIA NIM keys (and no Gemini key) get that preset and borrowed key preselected automatically.
+
 ### Fixed
+- **App-launching verbs on Mika's own screen**: refined `ConfirmDecision.ownApp` to allow `APP_LEAVE_VERBS` (`LaunchApp`, `OpenLink`, `Share*`, `ShowAlarms`, `AddCalendarEvent`) from Mika's chat screen while still blocking self-targeted launches and in-screen writes on `selfPackage`.
 - **Desktop web slider & drag handover (`upstream v0.1.73` / `#1606`)**: merged `FingerMouse` and `TabWebView` so finger drags on desktop-mode web widgets that only listen to mouse events (such as CAPTCHA sliders, sortable lists, and canvas controls) dispatch trusted CDP mouse events while scrollable pages continue scrolling normally.
 
 ### Changed

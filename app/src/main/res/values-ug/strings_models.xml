@@ -301,6 +301,7 @@
     <string name="provider_url_save_failed">ئۇلانما ئادرېسى ساقلانمىدى، قايتا سىناڭ</string>
     <string name="models_group_generate">ھاسىل قىلىش</string>
     <string name="models_decision">قارار مودېلى</string>
+    <string name="models_decision_sub">تېز كۆرۈنمە قەدەملىرى، يول ماسلاشتۇرۇش ۋە بىلدۈرۈش تۈرلەش ئۈچۈن كىچىك تېز مودېل</string>
     <string name="models_fallbacks">زاپاس مودېللار</string>
     <string name="models_advanced">ئالىي تەڭشەكلەر</string>
     <string name="models_advanced_sub">يېنىك مودېل، ئويلىنىش كۈچى، زاپاس مودېل قاتارلىقلار</string>

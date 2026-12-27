@@ -304,6 +304,7 @@
     <string name="provider_url_save_failed">介面網址未儲存，請重試</string>
     <string name="models_group_generate">生成</string>
     <string name="models_decision">決策模型</string>
+    <string name="models_decision_sub">用超快小模型加速常規介面步驟、路線匹配與通知篩選</string>
     <string name="models_fallbacks">備用模型</string>
     <string name="models_advanced">進階設定</string>
     <string name="models_advanced_sub">輕量模型、思考強度、備用模型等</string>

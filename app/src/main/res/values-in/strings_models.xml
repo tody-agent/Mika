@@ -302,6 +302,7 @@
     <string name="provider_url_save_failed">Tidak dapat menyimpan URL; coba lagi</string>
     <string name="models_group_generate">Pembuatan</string>
     <string name="models_decision">Model keputusan</string>
+    <string name="models_decision_sub">Model kecil cepat untuk langkah UI ringan, pencocokan rute, dan pilah notifikasi</string>
     <string name="models_fallbacks">Model cadangan</string>
     <string name="models_advanced">Pengaturan lanjutan</string>
     <string name="models_advanced_sub">Model ringan, tingkat berpikir, model cadangan, dan lainnya</string>

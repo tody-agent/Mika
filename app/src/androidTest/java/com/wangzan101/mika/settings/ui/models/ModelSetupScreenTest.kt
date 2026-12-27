@@ -147,10 +147,10 @@ class ModelSetupScreenTest {
         compose.onNodeWithText(ModelsCopy.OFF).assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.OFF_NOTE).assertIsDisplayed()
         compose.onNodeWithTag("role-light").assertDoesNotExist()
-        compose.onNodeWithTag("models-decision").assertDoesNotExist()
+        compose.onNodeWithTag("models-decision").performScrollTo().performClick()
         compose.onNodeWithTag("models-web-search").performScrollTo().performClick()
         compose.onNodeWithTag("models-advanced").performScrollTo().performClick()
-        assertEquals(listOf("web search", "advanced"), calls)
+        assertEquals(listOf("decision", "web search", "advanced"), calls)
     }
 
     /** 高级设置页:轻量模型、决策模型的入口都在。 */

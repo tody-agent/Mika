@@ -285,4 +285,19 @@ class PaymentOnlyAskTest {
         assertEquals("own_app", m2.result(2).s("error"))
         assertEquals("own_app", m2.result(3).s("error"))
     }
+
+    @Test fun leavingOwnAppWithLaunchVerbIsAllowed() = runTest {
+        // 屏上是 Mika 自己(直接无障碍主屏模式):可以启动别的 App 离开 Mika,但不能启动 Mika 自己也不能点 Mika 界面
+        val s = Chat(app = "com.mika")
+        val m = FakeModel(
+            OBSERVE,
+            tools(call("phone_launch_app", """{"package":"com.mika"}""")),
+            tools(call("phone_launch_app", """{"package":"com.chat"}""")),
+            FINISH,
+        )
+        loop(m, s, self = "com.mika").run("t")
+        assertEquals("own_app", m.result(2).s("error"))
+        assertEquals(listOf("com.chat"), s.opened)
+        assertEquals("true", m.result(3).s("ok"))
+    }
 }

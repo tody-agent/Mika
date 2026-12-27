@@ -753,7 +753,8 @@ private fun MikaRoot(
     fun onboardingInputs() = Onboarding.Inputs(
         hasMainModel = store.roles.value.hasMain,
         modelSetupDone = onboardingState.modelSetupDone(),
-        phoneNeeded = status.builtinShell != BuiltinShellStatus.Running && status.sdkInt >= Prerequisites.MIN_SDK,
+        phoneNeeded = !Prerequisites.check(status, hasMainModel = true).phoneReady &&
+            status.sdkInt >= Prerequisites.effectiveMinSdk(status.directAccessibility),
         phoneGuideSeen = phoneSetup.guideSeen(),
     )
     fun goOnboarding(step: OnboardingStep?) {
@@ -910,6 +911,7 @@ private fun MikaRoot(
                         SettingsModelRoute.VoiceServices -> Route.VoiceServices
                         SettingsModelRoute.Image -> Route.ImageModel
                         SettingsModelRoute.Video -> Route.VideoModel
+                        SettingsModelRoute.Decision -> Route.DecisionModel
                     })
                 })
         }
@@ -935,6 +937,10 @@ private fun MikaRoot(
             com.wangzan101.mika.settings.ui.models.VendorDirectoryRequest.pending.value = ask
             nav.push(Route.Models)
         })
+        Route.DecisionModel -> com.wangzan101.mika.settings.ui.JevSettingsScreen(
+            remember { com.wangzan101.mika.settings.DecisionSettings.get(context) },
+            onBack = back,
+        )
         Route.Persona -> PersonaScreen(app.personas, onBack = back)
         Route.Usage -> UsageScreen(app.usage, store, onBack = back)
         Route.SpeechModel -> SpeechModelScreen(store, onBack = back, onOpenVoicePacks = { nav.push(Route.VoicePacks) }, onAsk = { ask ->

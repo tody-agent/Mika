@@ -48,11 +48,13 @@ data class SystemStatus(
     val wirelessPaired: Boolean? = null,
     /** 此刻是否优先经 Shizuku 启动助手。 */
     val shizukuStart: Boolean = false,
+    /** 直接无障碍主屏模式(无需无线调试 / ADB / Shizuku / 虚拟屏，Android 11+)。 */
+    val directAccessibility: Boolean = false,
 )
 
 
 sealed interface Problem {
-    /** 安卓 12 以下未启用 Mika 的手机操作能力。 */
+    /** 安卓 12 以下(或直接无障碍模式下安卓 11 以下)未启用 Mika 的手机操作能力。 */
     data object SystemTooOld : Problem
     /** 内置助手没在运行(没设置、无线调试关着、正在连、出错)。 */
     data class PhoneHelper(val status: BuiltinShellStatus) : Problem
@@ -69,10 +71,16 @@ sealed interface Problem {
 
 /** 开始任务前的检查;界面据此提示,任务入口据此拦住。 */
 object Prerequisites {
-    /** 手机 App 操作的最低版本;聊天、网页和沙箱不需要这项能力。 */
+    /** 手机 App 操作的最低版本(虚拟屏+内置助手模式);聊天、网页和沙箱不需要这项能力。 */
     const val MIN_SDK = 31
+    /** 直接无障碍主屏模式的最低版本(Android 11 / takeScreenshot + dispatchGesture)。 */
+    const val DIRECT_MIN_SDK = 30
     /** 安卓 14 起虚拟屏能有自己的焦点,不再影响主屏。 */
     const val OWN_FOCUS_SDK = 34
+
+    fun effectiveMinSdk(directAccessibility: Boolean): Int =
+        if (directAccessibility) DIRECT_MIN_SDK else MIN_SDK
+
     private fun isWarning(p: Problem) = p == Problem.NotificationsOff || p == Problem.FocusMayLeak || p is Problem.AttentionLowered
 
     data class Check(val problems: List<Problem>) {
@@ -92,18 +100,19 @@ object Prerequisites {
 
     fun check(status: SystemStatus, hasMainModel: Boolean): Check = Check(
         buildList {
-            if (status.sdkInt < MIN_SDK) add(Problem.SystemTooOld)
-            // 安卓 12 以下手机功能不可用,已由 SystemTooOld 说明
-            if (status.sdkInt >= MIN_SDK && status.builtinShell != BuiltinShellStatus.Running) {
+            val minSdk = effectiveMinSdk(status.directAccessibility)
+            if (status.sdkInt < minSdk) add(Problem.SystemTooOld)
+            // 未达到最低系统版本时手机功能不可用,已由 SystemTooOld 说明
+            if (!status.directAccessibility && status.sdkInt >= MIN_SDK && status.builtinShell != BuiltinShellStatus.Running) {
                 add(Problem.PhoneHelper(status.builtinShell))
             }
-            if (status.sdkInt >= MIN_SDK && status.accessibility != AccessibilityState.On) {
+            if (status.sdkInt >= minSdk && status.accessibility != AccessibilityState.On) {
                 add(Problem.Accessibility(status.accessibility, status.userLocked, status.restrictedSettings))
             }
             if (!hasMainModel) add(Problem.NoModel)
             if (!status.notificationsAllowed) add(Problem.NotificationsOff)
             else if (status.attentionLowered || status.resultLowered) add(Problem.AttentionLowered(status.attentionLowered, status.resultLowered))
-            if (status.sdkInt in MIN_SDK until OWN_FOCUS_SDK) add(Problem.FocusMayLeak)
+            if (!status.directAccessibility && status.sdkInt in MIN_SDK until OWN_FOCUS_SDK) add(Problem.FocusMayLeak)
         },
     )
 }

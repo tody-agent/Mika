@@ -305,6 +305,7 @@
     <string name="provider_url_save_failed">接口地址没存下来，请重试</string>
     <string name="models_group_generate">生成</string>
     <string name="models_decision">决策模型</string>
+    <string name="models_decision_sub">用超快小模型加速常规界面步骤、路线匹配与通知筛选</string>
     <string name="models_fallbacks">备用模型</string>
     <string name="models_advanced">高级设置</string>
     <string name="models_advanced_sub">轻量模型、思考强度、备用模型等</string>

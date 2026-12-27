@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Sambungkan ke komputer dengan kabel dan jalankan sekali</string>
     <string name="phone_computer_hint">Saat ditanya “Izinkan debug USB?”, centang “Selalu izinkan”</string>
     <string name="phone_computer_waiting">Menunggu perintah dijalankan di komputer…</string>
+    <string name="phone_direct_mode">Mode aksesibilitas langsung (tanpa debugging nirkabel)</string>
+    <string name="phone_direct_mode_sub">Kendalikan aplikasi di layar utama tanpa debugging nirkabel, Shizuku, atau komputer</string>
+    <string name="phone_direct_ready_sub">Kontrol langsung layar utama (tanpa debugging nirkabel)</string>
+    <string name="phone_use_direct_a11y">Gunakan Aksesibilitas saja (tanpa debugging nirkabel)</string>
 </resources>

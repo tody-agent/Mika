@@ -211,4 +211,35 @@ class PrerequisitesTest {
         assertFalse(blocked.phoneReady)
         assertEquals(listOf<Problem>(Problem.PhoneHelper(needPerm)), blocked.problems)
     }
+
+    @Test
+    fun directAccessibilityModeAllowsAndroid11WithoutHelper() {
+        val api29 = Prerequisites.check(
+            ready.copy(sdkInt = 29, builtinShell = BuiltinShellStatus.NotPaired, directAccessibility = true),
+            hasMainModel = true,
+        )
+        assertFalse(api29.phoneReady)
+        assertEquals(listOf<Problem>(Problem.SystemTooOld), api29.problems)
+
+        val api30Ready = Prerequisites.check(
+            ready.copy(sdkInt = 30, builtinShell = BuiltinShellStatus.NotPaired, accessibility = AccessibilityState.On, directAccessibility = true),
+            hasMainModel = true,
+        )
+        assertTrue(api30Ready.phoneReady)
+        assertTrue(api30Ready.problems.isEmpty())
+
+        val api30NoA11y = Prerequisites.check(
+            ready.copy(sdkInt = 30, builtinShell = BuiltinShellStatus.NotPaired, accessibility = AccessibilityState.Off, directAccessibility = true),
+            hasMainModel = true,
+        )
+        assertFalse(api30NoA11y.phoneReady)
+        assertEquals(listOf<Problem>(Problem.Accessibility(AccessibilityState.Off)), api30NoA11y.problems)
+
+        val api34Ready = Prerequisites.check(
+            ready.copy(sdkInt = 34, builtinShell = BuiltinShellStatus.NotPaired, accessibility = AccessibilityState.On, directAccessibility = true),
+            hasMainModel = true,
+        )
+        assertTrue(api34Ready.phoneReady)
+        assertTrue(api34Ready.problems.isEmpty())
+    }
 }

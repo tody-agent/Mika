@@ -128,12 +128,12 @@ class LazyPhoneScreen(
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = port?.waitFor(condition, value, timeoutMs) ?: false
     override suspend fun nextEvent(kind: String, packageName: String?, timeoutMs: Long): ScreenEvent? {
         val screen = built() ?: return null
-        if (kind != "notification") (screen as? AndroidScreen)?.ensureDisplay()
+        if (kind != "notification" && (screen is AndroidScreen || screen is DirectAccessibilityScreen)) screen.ensureDisplay()
         return screen.nextEvent(kind, packageName, timeoutMs)
     }
     override suspend fun watchEvents(kind: String, packageName: String?, durationMs: Long, maxEvents: Int): List<ScreenEvent> {
         val screen = built() ?: return emptyList()
-        if (kind != "notification") (screen as? AndroidScreen)?.ensureDisplay()
+        if (kind != "notification" && (screen is AndroidScreen || screen is DirectAccessibilityScreen)) screen.ensureDisplay()
         return screen.watchEvents(kind, packageName, durationMs, maxEvents)
     }
     override suspend fun systemCommand(command: String): SystemCommandResult? {

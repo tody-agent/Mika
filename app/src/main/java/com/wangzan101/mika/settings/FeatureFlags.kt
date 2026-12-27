@@ -30,6 +30,15 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
     }
 
+    /** Direct on-device Accessibility mode (no wireless debugging / ADB / Shizuku / virtual display; Android 11+). */
+    fun directAccessibility(): Boolean = prefs.getBoolean(DIRECT_ACCESSIBILITY, false)
+
+    fun setDirectAccessibility(on: Boolean) {
+        prefs.edit().putBoolean(DIRECT_ACCESSIBILITY, on).commit()
+    }
+
+    fun directAccessibilityChanges(): Flow<Boolean> = changes(setOf(DIRECT_ACCESSIBILITY), ::directAccessibility)
+
     /** 还在实验的开关(见 [SpeedFlags]);存着的已转正开关读到就略过。 */
     fun speedFlags(): SpeedFlags =
         prefs.getString(SPEED_FLAGS, null)?.let { runCatching { SpeedFlags.parse(it) }.getOrNull() } ?: SpeedFlags.OFF
@@ -236,6 +245,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val PROACTIVE = "proactive"
         private const val THEME_MODE = "theme_mode"
         private const val SPLASH_SKIP = "splash_skip"
+        private const val DIRECT_ACCESSIBILITY = "direct_accessibility"
         private const val THEME_ACCENT = "theme_accent"
         private const val SKIN_VERSION = "skin_version"
         private const val SKIN_SCRIM = "skin_scrim"

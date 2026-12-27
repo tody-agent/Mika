@@ -73,7 +73,14 @@ Once connected, Meta Muse gets Mika's standard MCP tools (`mika_send`, `mika_rea
 
 ---
 
-## 4. Troubleshooting
+## 4. Pair with Direct Accessibility Mode & Decision Model
+
+- **Direct accessibility mode (no wireless debugging, Android 11+)**: open **Settings › Phone control** and turn on **Direct accessibility mode (no wireless debugging)** — or tap **Use Accessibility only (no wireless debugging)** right in the phone setup flow. Mika operates apps directly on the main screen via Accessibility (`DirectAccessibilityScreen`) with no ADB, Shizuku, or computer required. If the wireless helper is unavailable while Accessibility is active, Mika also falls back automatically to direct mode.
+- **Pairing Meta Muse with a Decision model**: open **Settings › Model › Decision model** directly (also indexed in Settings search). Keep **Meta Muse** as your Main, Vision, or Light model and enable a fast Decision model (Gemini, OpenRouter, or NVIDIA NIM) to accelerate routine UI steps, route matching, and notice triage. When no Gemini key is stored yet, Mika automatically preselects OpenRouter or NVIDIA NIM and borrows its stored API key on first open.
+
+---
+
+## 5. Troubleshooting
 
 - **CVM account message or slow first turn**: Confidential VM accounts automatically fall back to Mika's hidden WebView transport (`MuseWebViewFallback`). Keep Mika in the foreground for the first verification if needed.
 - **Session expired (`401`)**: Sign in again via **Add account** or paste fresh cookies from `muse.ai`.

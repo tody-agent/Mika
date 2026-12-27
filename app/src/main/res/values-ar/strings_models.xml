@@ -329,6 +329,7 @@
     <string name="provider_url_save_failed">تعذّر حفظ عنوان URL، يرجى المحاولة مرة أخرى</string>
     <string name="models_group_generate">التوليد</string>
     <string name="models_decision">نموذج القرار</string>
+    <string name="models_decision_sub">نموذج صغير وسريع لخطوات الواجهة البسيطة ومطابقة المسارات وفرز الإشعارات</string>
     <string name="models_fallbacks">نماذج احتياطية</string>
     <string name="models_advanced">إعدادات متقدمة</string>
     <string name="models_advanced_sub">النموذج الخفيف، مستوى التفكير، النماذج الاحتياطية وغيرها</string>

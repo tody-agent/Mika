@@ -229,4 +229,8 @@
     <string name="phone_computer_run">케이블로 컴퓨터에 연결하고 한 번 실행</string>
     <string name="phone_computer_hint">「USB 디버깅을 허용하시겠습니까?」가 뜨면 「항상 허용」을 체크하세요</string>
     <string name="phone_computer_waiting">컴퓨터에서 명령 실행을 기다리는 중…</string>
+    <string name="phone_direct_mode">직접 접근성 모드(무선 디버깅 불필요)</string>
+    <string name="phone_direct_mode_sub">무선 디버깅, Shizuku, 컴퓨터 없이 기본 화면에서 앱을 제어합니다</string>
+    <string name="phone_direct_ready_sub">기본 화면 직접 제어 모드(무선 디버깅 불필요)</string>
+    <string name="phone_use_direct_a11y">접근성만 사용(무선 디버깅 불필요)</string>
 </resources>

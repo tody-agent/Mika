@@ -229,4 +229,8 @@
     <string name="phone_computer_run">数据线连上电脑，运行一次</string>
     <string name="phone_computer_hint">手机问「允许 USB 调试吗？」时，勾上「始终允许」</string>
     <string name="phone_computer_waiting">等待电脑运行命令…</string>
+    <string name="phone_direct_mode">直接主屏操控（免无线调试）</string>
+    <string name="phone_direct_mode_sub">直接在主屏操作应用，无需无线调试、Shizuku 或电脑</string>
+    <string name="phone_direct_ready_sub">直接主屏模式（免无线调试）</string>
+    <string name="phone_use_direct_a11y">仅用无障碍直接操控（免无线调试）</string>
 </resources>

@@ -172,7 +172,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
     val handover = Takeover(object : TakeoverPort {
         override suspend fun agentTopTask() = phone?.let { p -> p.display.current?.let { d -> io(-1) { p.shell.topTaskId(d.displayId) } } } ?: -1
         override suspend fun targetTask() = phone?.screen?.target?.value?.taskId ?: -1
-        override fun targetPackage() = phone?.screen?.target?.value?.packageName
+        override fun targetPackage() = phone?.screen?.target?.value?.packageName ?: directPhone?.targetPackage
         override suspend fun packageOf(taskId: Int) = phone?.let { p -> io(null) { p.shell.packageOfTask(taskId) } }
         override suspend fun displayOf(taskId: Int) = phone?.let { p -> io(-1) { p.shell.displayOfTask(taskId) } } ?: -1
         override suspend fun moveToMain(taskId: Int) = moveTask(taskId, Display.DEFAULT_DISPLAY)
@@ -202,7 +202,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             counting?.cancel()
             val c = HandoverActivityCounter(packageName).also { counter = it }
             // 立即订阅:接着发生的第一下操作不能漏
-            val a11y = phone?.a11y ?: return
+            val a11y = phone?.a11y ?: directPhone?.a11y ?: com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility.instance.value ?: return
             counting = side.launch(start = CoroutineStart.UNDISPATCHED) {
                 a11y.eventsFor(Display.DEFAULT_DISPLAY).collect { e ->
                     c.onEvent(Display.DEFAULT_DISPLAY, e.packageName, e.eventType, e.className, e.eventTime, e.windowId to e.source?.hashCode())
@@ -213,7 +213,8 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             val c = counter ?: return null
             val pm = service.packageManager
             val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(c.packageName, 0)).toString() }.getOrNull()
-            return HandoverActivity(c.inputCount, stoppedAt(phone?.a11y?.let { phoneRuntime.mainWindowTitle(it, c.packageName) }, label, c.lastActivity))
+            val a11y = phone?.a11y ?: directPhone?.a11y ?: com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility.instance.value
+            return HandoverActivity(c.inputCount, stoppedAt(a11y?.let { phoneRuntime.mainWindowTitle(it, c.packageName) }, label, c.lastActivity))
         }
         override fun stopWatching() {
             counting?.cancel()

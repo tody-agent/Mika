@@ -314,6 +314,7 @@
     <string name="provider_url_save_failed">No se pudo guardar la URL; inténtalo de nuevo</string>
     <string name="models_group_generate">Generación</string>
     <string name="models_decision">Modelo de decisión</string>
+    <string name="models_decision_sub">Modelo pequeño y rápido para pasos simples de interfaz, rutas y avisos</string>
     <string name="models_fallbacks">Modelos de respaldo</string>
     <string name="models_advanced">Ajustes avanzados</string>
     <string name="models_advanced_sub">Modelo ligero, nivel de razonamiento, modelos de respaldo y más</string>

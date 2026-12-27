@@ -308,6 +308,7 @@
     <string name="provider_url_save_failed">Couldn’t save the URL; try again</string>
     <string name="models_group_generate">Generate</string>
     <string name="models_decision">Decision model</string>
+    <string name="models_decision_sub">Fast small model for quick UI steps, route matching, and notice triage</string>
     <string name="models_fallbacks">Backup models</string>
     <string name="models_advanced">Advanced settings</string>
     <string name="models_advanced_sub">Light model, thinking effort, backup models and more</string>

@@ -302,6 +302,7 @@
     <string name="provider_url_save_failed">URL을 저장하지 못했습니다. 다시 시도하세요</string>
     <string name="models_group_generate">생성</string>
     <string name="models_decision">결정 모델</string>
+    <string name="models_decision_sub">간단한 UI 단계, 경로 매칭, 알림 분류를 가속하는 빠른 소형 모델</string>
     <string name="models_fallbacks">예비 모델</string>
     <string name="models_advanced">고급 설정</string>
     <string name="models_advanced_sub">경량 모델, 추론 강도, 예비 모델 등</string>

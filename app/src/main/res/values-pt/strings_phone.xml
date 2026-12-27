@@ -229,4 +229,8 @@
     <string name="phone_computer_run">Conecte ao computador por cabo e execute isto uma vez</string>
     <string name="phone_computer_hint">Quando perguntar “Permitir depuração USB?”, marque “Sempre permitir”</string>
     <string name="phone_computer_waiting">Aguardando o comando no computador…</string>
+    <string name="phone_direct_mode">Modo de acessibilidade direta (sem depuração sem fio)</string>
+    <string name="phone_direct_mode_sub">Opere apps na tela principal sem depuração sem fio, Shizuku ou computador</string>
+    <string name="phone_direct_ready_sub">Controle direto na tela principal (sem depuração sem fio)</string>
+    <string name="phone_use_direct_a11y">Usar apenas Acessibilidade (sem depuração sem fio)</string>
 </resources>

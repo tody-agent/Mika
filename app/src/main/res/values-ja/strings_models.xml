@@ -304,6 +304,7 @@
     <string name="provider_url_save_failed">URL を保存できませんでした。もう一度お試しください</string>
     <string name="models_group_generate">生成</string>
     <string name="models_decision">判断モデル</string>
+    <string name="models_decision_sub">単純な画面操作・ルート選択・通知トリアージを高速化する小型モデル</string>
     <string name="models_fallbacks">予備モデル</string>
     <string name="models_advanced">詳細設定</string>
     <string name="models_advanced_sub">軽量モデル、思考の深さ、予備モデルなど</string>
